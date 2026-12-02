@@ -999,6 +999,11 @@ gap_line <- function(x) {
              linetype = 'dotted')
 }
 gap_x <- length(core_x) + 0.9
+part_x <- if (pred) match('G6', short_list) + 0.5 else NULL
+part_line <- function() if (is.null(part_x)) NULL else
+  geom_vline(data = tibble(family = unname(fam_labels[c('1', '2', '3', '4')])),
+             aes(xintercept = part_x), inherit.aes = FALSE,
+             linewidth = 0.25, colour = 'grey55', linetype = 'dashed')
 
 fig1_data <- pooled |>
   filter(role == 'null') |>
@@ -1009,6 +1014,7 @@ fig1 <- ggplot(fig1_data, aes(x, value)) +
            fill = 'grey85', alpha = 0.6) +
   geom_hline(yintercept = alpha_level, linewidth = 0.3, colour = 'grey40') +
   gap_line(gap_x) +
+  part_line() +
   point_layers() +
   x_scale +
   scale_y_continuous(limits = c(0, NA), breaks = seq(0, 0.2, 0.05),
@@ -1097,6 +1103,7 @@ fig2_block <- function(fams, show_strip_y = TRUE) {
                              yint = 0),
                aes(yintercept = yint), linewidth = 0.3, colour = 'grey40') +
     gap_line(gap_x) +
+    part_line() +
     geom_blank(data = fig2_blank, aes(x = x, y = value),
                inherit.aes = FALSE) +
     point_layers(breaks = fig2_breaks, labels = fig2_labels) +

@@ -1101,7 +1101,8 @@ cap_fig1 <- paste0(
   'Type I error of the four analyses. Each panel is one scenario family (Table ',
   '\\ref{tab:tab-families}). The vertical axis is the null rejection ',
   'rate pooled over the null cells of the family, weighted by ',
-  'replicates. The horizontal axis lists the analyses A1 to A4. A0, ',
+  'replicates. The horizontal axis lists the analyses A1 to A4; the ',
+  'dashed line separates Part 1 (A1, A2) from Part 2 (A3, A4). A0, ',
   'the starting analysis, is omitted; its size is in the supplement. ',
   'Bars are 2 $\\times$ the Monte Carlo standard error. ',
   'The shaded band is 0.04 to 0.06, the two-standard-error band for ',
@@ -1450,7 +1451,7 @@ pair27 <- function(d, mA, mB, hh, cb = 0.45, nn = 70) {
 
 ```{r tab-ref-cell, echo = FALSE}
 ref_tab <- lapply(c(0, 0.5, 1), function(h) {
-  lapply(c('E0', 'E1', 'E1cr2', 'E2cr2', 'E7null_cr2'), function(m) {
+  lapply(c('E1', 'E1cr2', 'E2cr2', 'E7null_cr2'), function(m) {
     x <- c27('Hybrid', m, h)
     nul <- cell27 |> filter(design == 'Hybrid', method == m, c_bm == 0,
                             t1half == h, N == 70)
@@ -1834,19 +1835,20 @@ dtab <- sD |>
                         dropout_rate, N)) |>
   select(Cell, part, Method, reject) |>
   pivot_wider(names_from = c(part, Method), values_from = reject) |>
-  select(Cell, all_of(paste0('null_', a_order)),
+  select(Cell, all_of(paste0('null_', setdiff(a_order, 'A0'))),
          all_of(paste0('alt_', setdiff(a_order, 'A0')))) |>
   mutate(across(-Cell, fmt3))
 stopifnot(nrow(dtab) == 12)
 kable_r(dtab, booktabs = TRUE, escape = FALSE,
-  col.names = c('Dropout (rate, $N$)', a_order, setdiff(a_order, 'A0')),
+  col.names = c('Dropout (rate, $N$)', setdiff(a_order, 'A0'),
+                setdiff(a_order, 'A0')),
   caption = 'Type I error and power under monotone dropout
     (Hybrid, $t_{1/2} = 0.5$ week; the rate is the fraction of
     patients with an incomplete series; $n_{sim} = 500$; band $[0.031,
-    0.069]$). A0 has no
-    power column because its test is liberal.') |>
+    0.069]$). A0 is
+    reported in the supplement.') |>
   kableExtra::add_header_above(
-    c(' ' = 1, 'Type I error' = 5, 'Power, $c_{bm} = 0.45$' = 4),
+    c(' ' = 1, 'Type I error' = 4, 'Power, $c_{bm} = 0.45$' = 4),
     escape = FALSE) |>
   kableExtra::kable_styling(font_size = 8, latex_options = 'scale_down')
 
@@ -2229,8 +2231,8 @@ tex_cell <- function(x) {
   x
 }
 lad_B2 <- lad_B |>
-  filter(analysis %in% c('E0', 'G1', 'G6', 'G8', 'G10')) |>
-  arrange(match(analysis, c('E0', 'G1', 'G6', 'G8', 'G10'))) |>
+  filter(analysis %in% c('G1', 'G6', 'G8', 'G10')) |>
+  arrange(match(analysis, c('G1', 'G6', 'G8', 'G10'))) |>
   transmute(
     Analysis = to_a(analysis),
     `Families in band` = size_in_band,
@@ -2358,8 +2360,7 @@ margin in `r sum(eq10$equiv)` of the `r nrow(eq10)` families.
 `r eq_out_txt`
 
 The largest cell size of A4 is
-`r sprintf('%.3f', bv('G10', 'max_size'))`. A0 lies in the band in `r bv('E0', 'size_in_band')`, with a largest
-cell size of `r sprintf('%.3f', bv('E0', 'max_size'))`. A1 lies in the
+`r sprintf('%.3f', bv('G10', 'max_size'))`. A1 lies in the
 band in `r bv('G1', 'size_in_band')` and loses up to
 `r sprintf('%.1f', bv('G1', 'worst_cell_power_loss_pp'))` points of
 power against A4 in a single cell.
@@ -2772,6 +2773,18 @@ standard error is calibrated. The recommendation is stated for the correlation
 encoding.
 
 ## Limitations
+
+**TBD: additional simulations requested by the reviewers.** Four
+extensions are in preparation and are not reported here. (1) A fourth
+design, a multiple crossover, carried through the base grid and the
+scenario families, with the recommendation stated by design. (2) A
+graded misspecification grid for the half-life and the decay shape,
+plotted as power against the degree of mismatch. (3) Dropout that
+depends on the response, through the `censordata()` mechanism. (4) A
+two-level factor for the natural-history component. Results and text
+will be added when the runs finish. Until then the recommendation
+applies to the three designs, the fixed misspecification points and the
+dropout mechanisms studied here.
 
 The numbers come from the starting values of Hendrickson et al.
 (parameter set 1, Table \@ref(tab:tab-params)). These values are not

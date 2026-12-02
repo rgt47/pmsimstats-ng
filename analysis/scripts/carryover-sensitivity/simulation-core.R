@@ -24,7 +24,7 @@ suppressPackageStartupMessages({
 ## -----------------------------------------------------------------
 
 design_preset <- function(name) {
-  name <- match.arg(name, c('OL', 'CO', 'Hybrid', 'OLBDC'))
+  name <- match.arg(name, c('OL', 'CO', 'Hybrid', 'OLBDC', 'MCO'))
   switch(name,
     OL = list(
       timepoints    = cumsum(rep(2.5, 8)),
@@ -39,6 +39,16 @@ design_preset <- function(name) {
       ondrug        = list(
         pathA = c(1, 1, 1, 1, 0, 0, 0, 0),
         pathB = c(0, 0, 0, 0, 1, 1, 1, 1)
+      )
+    ),
+    MCO = list(
+      timepoints    = cumsum(rep(2.5, 8)),
+      timeptnames   = c(paste0('P1a', 1:2), paste0('P1b', 1:2),
+                        paste0('P2a', 1:2), paste0('P2b', 1:2)),
+      expectancies  = rep(0.5, 8),
+      ondrug        = list(
+        pathA = c(1, 1, 0, 0, 1, 1, 0, 0),
+        pathB = c(0, 0, 1, 1, 0, 0, 1, 1)
       )
     ),
     OLBDC = list(
@@ -715,7 +725,7 @@ simulate_cell <- function(cell, n_reps, robust = FALSE,
 apply_dropout <- function(dat, design_set, rate, mechanism,
                           per = c('occasion', 'patient')) {
   if (rate == 0) return(dat)
-  mechanism <- match.arg(mechanism, c('MCAR', 'MAR'))
+  mechanism <- match.arg(mechanism, c('MCAR', 'MAR', 'RESP'))
   per <- match.arg(per)
 
   tp_names <- design_set |>
@@ -730,6 +740,18 @@ apply_dropout <- function(dat, design_set, rate, mechanism,
 
   drop_prob <- if (mechanism == 'MCAR') {
     matrix(hazard, nrow = n, ncol = n_tp)
+  } else if (mechanism == 'RESP') {
+    ## Response-dependent: the hazard at occasion j rises with the
+    ## worsening (Sx - BL) observed at occasion j - 1, so patients who are
+    ## not improving leave (the rule of R/censordata.R, in rank form).
+    ## Occasion 1 has no earlier outcome and keeps the average hazard.
+    m <- matrix(hazard, nrow = n, ncol = n_tp)
+    for (j in seq_len(n_tp)[-1]) {
+      worse <- dat[[tp_names[j - 1]]] - dat$BL
+      m[, j] <- pmin(hazard * 2 * rank(worse, na.last = 'keep') / n, 1)
+      m[is.na(m[, j]), j] <- hazard
+    }
+    m
   } else {
     bl_rank <- rank(dat$BL) / n
     base <- hazard * 2 * bl_rank
@@ -1815,6 +1837,11 @@ simulate_cell_g10 <- function(cell, n_reps, specs = G10_BACKFILL_SPECS,
                               stop_on_nonpd = TRUE) {
   design_set <- build_design_set(cell$design)
   resp_param     <- default_resp_param()
+  ## Natural-history amplitude factor (reviewer extension, docs/79 item
+  ## 21); 1 leaves the stored parameter set unchanged.
+  tv_mult <- default_val(cell[['tv_mult']], 1)
+  resp_param$max[resp_param$cat == 'tv'] <-
+    resp_param$max[resp_param$cat == 'tv'] * tv_mult
   baseline_param <- default_baseline_param()
   rho <- default_val(cell[['rho']], 0.7)
   analysis_t1half <- default_val(cell[['analysis_t1half']], cell$t1half)

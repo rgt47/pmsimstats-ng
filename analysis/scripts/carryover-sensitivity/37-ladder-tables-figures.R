@@ -64,7 +64,11 @@ message('Isolation data present: ', iso_present)
 ## figures show only the five rungs, labeled A0 to A4 (to_a()). The CSV
 ## files keep every analysis under its G code.
 source(here::here('analysis/scripts/carryover-sensitivity/spec-labels.R'))
-short_list <- c('E0', 'G1', 'G6', 'G8', 'G10')
+## LADDER_DROP_A0=1 omits A0 from the figures (paper 02 main text, where A0
+## is described in the supplement). The CSV files are unaffected only if
+## LADDER_OUT_DATA points elsewhere; compare before overwriting.
+drop_a0 <- Sys.getenv('LADDER_DROP_A0', '0') == '1'
+short_list <- c(if (!drop_a0) 'E0', 'G1', 'G6', 'G8', 'G10')
 
 analysis_meta <- tibble::tribble(
   ~analysis, ~label, ~rung_type, ~inference,

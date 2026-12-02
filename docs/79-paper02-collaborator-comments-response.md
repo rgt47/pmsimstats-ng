@@ -5,7 +5,7 @@ header-includes:
 ---
 
 # Paper 02: Collaborator Comments on the 2026-11-18 Draft and Authors' Responses {.unlisted .unnumbered}
-*2026-12-02 10:05 PST (status of changes last updated 2026-12-02 10:49 PST)*
+*2026-12-02 10:05 PST (status of changes last updated 2026-12-02 11:06 PST)*
 
 **Author.** pmsimstats team
 
@@ -73,12 +73,12 @@ themself, or an endorsement.
 | 17 | 17 | 2 | Sample size for 80 percent power as a metric | Noted | No change needed |
 | 18 | 22 | 2 | Two brown points per panel | Agreed | Partly made |
 | 19 | 22 | 2 | Misspecified decay results; compare A4 with A2 | Partly addressed | Partly made |
-| 20 | 22 | 2 | Scenarios should be families, not fixed points | Decision needed | Not addressed |
-| 21 | 25 | 2 | Vary the time-varying component | Noted | Not addressed |
+| 20 | 22 | 2 | Scenarios should be families, not fixed points | Decision needed | Simulation running |
+| 21 | 25 | 2 | Vary the time-varying component | Noted | Simulation running |
 | 22 | 26 | 2 | Figure 4 shows no reliability | Agreed | Made |
 | 23 | 26 | 2 | Reliability is in a later table | Agreed | Made |
-| 24 | 28 | 2 | Four designs, including a multiple crossover | Decision needed | Not addressed |
-| 25 | 31 | 2 | Dropout that depends on the response profile | Decision needed | Not addressed |
+| 24 | 28 | 2 | Four designs, including a multiple crossover | Decision needed | Simulation running |
+| 25 | 31 | 2 | Dropout that depends on the response profile | Decision needed | Simulation running |
 
 The numbering below follows the page order of the draft. The five
 decisions are collected in the last section. Decision 2 (items 13 and
@@ -675,9 +675,8 @@ from 0.5 to 2.5) at one or two $c_{bm}$ values. This is new
 simulation. We recommend it, run on the designs chosen under item
 24.
 
-**Status (2026-12-02 10:42 PST).**
-**Not addressed.** This depends on decision 3. No graded
-misspecification grid was designed or run.
+**Status (2026-12-02 11:06 PST).**
+**Simulation submitted, results pending.** Study `graded` of `58-run-reviewer-extensions.R` (decision 3) is queued or running as zeus job 81, 500 replicates per cell, A1 to A4 on the same trials. The manuscript has a TBD paragraph at the start of the Limitations section and no results from this study. The driver was smoke-tested locally with 2 replicates per cell (all fits converged); no production result has been inspected.
 
 ### 21. Varying the time-varying component (p. 25)
 
@@ -699,9 +698,8 @@ the paper does not vary that component on its own. If the design set
 is extended (item 24), a two-level factor for the natural-history
 amplitude could be added to the design comparison at modest cost.
 
-**Status (2026-12-02 10:42 PST).**
-**Not addressed.** This depends on decision 5. No
-natural-history factor was added.
+**Status (2026-12-02 11:06 PST).**
+**Simulation submitted, results pending.** Study `nathist` of `58-run-reviewer-extensions.R` (decision 5) is queued or running as mercury job 59, 500 replicates per cell, A1 to A4 on the same trials. The manuscript has a TBD paragraph at the start of the Limitations section and no results from this study. The driver was smoke-tested locally with 2 replicates per cell (all fits converged); no production result has been inspected.
 
 ### 22. Reliability in Figure 4 (p. 26)
 
@@ -785,9 +783,8 @@ expectancy too. This does not affect paper 02's analyses, which have
 no expectancy terms, but it limits how far the new design can be
 carried into the companion paper.
 
-**Status (2026-12-02 10:42 PST).**
-**Not addressed.** This depends on decision 1. No fourth design
-was specified or simulated.
+**Status (2026-12-02 11:06 PST).**
+**Simulation submitted, results pending.** Study `mco` of `58-run-reviewer-extensions.R` (decision 1) is queued or running as zeus job 80, 500 replicates per cell, A1 to A4 on the same trials. The manuscript has a TBD paragraph at the start of the Limitations section and no results from this study. The driver was smoke-tested locally with 2 replicates per cell (all fits converged); no production result has been inspected. The scenario families (items 9, 24) are not repeated on the fourth design; only the base grid.
 
 ### 25. Dropout that depends on the response (p. 31, l. 922)
 
@@ -823,9 +820,8 @@ mostly driver work. Two choices are needed:
   refer to the same thing; we will use "dropout" and note the
   earlier term once.
 
-**Status (2026-12-02 10:42 PST).**
-**Not addressed.** This depends on decision 4. No
-response-dependent dropout mechanism was added or run.
+**Status (2026-12-02 11:06 PST).**
+**Simulation submitted, results pending.** Study `dropout` of `58-run-reviewer-extensions.R` (decision 4) is queued or running as mercury job 58, 500 replicates per cell, A1 to A4 on the same trials. The manuscript has a TBD paragraph at the start of the Limitations section and no results from this study. The driver was smoke-tested locally with 2 replicates per cell (all fits converged); no production result has been inspected. Only the existing-rule variant (dropout depends on the previous outcome) is run; the block-dependent variant is not.
 
 ## Decisions for the authors
 

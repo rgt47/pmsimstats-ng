@@ -5,7 +5,7 @@ header-includes:
 ---
 
 # Paper 02: Collaborator Comments on the 2026-11-18 Draft and Authors' Responses {.unlisted .unnumbered}
-*2026-12-02 10:05 PST*
+*2026-12-02 10:05 PST (status of changes last updated 2026-12-02 10:49 PST)*
 
 **Author.** pmsimstats team
 
@@ -33,8 +33,16 @@ so and gives the section. Where a comment asks for new analysis, the
 response states what would be required. Responses marked
 **Decision needed** are proposals: they change the scope or structure
 of the paper and need agreement among the authors before work
-starts. No manuscript text or simulation has been changed in
-preparing this document.
+starts. This document was first written before any manuscript
+change; the status lines were added after the first revision phase and
+are updated as work proceeds.
+
+**Manuscript status.** The last column of the summary table, and a
+status line under each item, record what has been done in
+`report.Rmd`, `supplement.Rmd` and script 37. Phase 1 is committed
+(`dbf7a216d`). The restructuring and the items that depend on it are
+made in the working tree and are not committed. The remaining items
+are listed under "What was not made or not addressed".
 
 **Status key.** *Addressed*: the current text answers the comment.
 *Partly addressed*: the current text answers part of it. *Agreed*:
@@ -44,33 +52,33 @@ themself, or an endorsement.
 
 ## Summary of responses
 
-| No. | Page | Reviewer | Topic | Status |
-|---|---|---|---|---|
-| 1 | 5 | 1 | Abstract needs rewriting | Agreed |
-| 2 | 5 | 1 | Biomarker validation is one use of aggregated N-of-1 trials | Agreed |
-| 3 | 5 | 1 | Standard error too small under the alternative | Agreed |
-| 4 | 6 | 1 | Restructure the Introduction | Agreed |
-| 5 | 6 | 1 | Carryover has non-pharmacological components | Agreed |
-| 6 | 7 | 1 | "Both size and power" | Agreed |
-| 7 | 8 | 1 | Lead with a schematic of the response components | Agreed |
-| 8 | 9 | 1 | Table does not track the text | Agreed |
-| 9 | 9 | 1 | Hybrid-only setting is narrow | Decision needed |
-| 10 | 9 | 1 | Second aim | Noted |
-| 11 | 9 | 2 | Aims are uneven in size | Agreed |
-| 12 | 9 | 2 | Introduce the designs by the goals they serve | Agreed |
-| 13 | 13 | 2 | Drop Rung 0 or move it to the supplement | Agreed (2026-12-02) |
-| 14 | 13 | 2 | Replace the rungs with two sections | Agreed (2026-12-02) |
-| 15 | 15 | 2 | Side analysis is unclear | Partly addressed |
-| 16 | 16 | 2 | "Single true decay parameter" | Agreed |
-| 17 | 17 | 2 | Sample size for 80 percent power as a metric | Noted |
-| 18 | 22 | 2 | Two brown points per panel | Agreed |
-| 19 | 22 | 2 | Misspecified decay results; compare A4 with A2 | Partly addressed |
-| 20 | 22 | 2 | Scenarios should be families, not fixed points | Decision needed |
-| 21 | 25 | 2 | Vary the time-varying component | Noted |
-| 22 | 26 | 2 | Figure 4 shows no reliability | Agreed |
-| 23 | 26 | 2 | Reliability is in a later table | Agreed |
-| 24 | 28 | 2 | Four designs, including a multiple crossover | Decision needed |
-| 25 | 31 | 2 | Dropout that depends on the response profile | Decision needed |
+| No. | Page | Reviewer | Topic | Response | Manuscript |
+|---|---|---|---|---|---|
+| 1 | 5 | 1 | Abstract needs rewriting | Agreed | Made, not committed |
+| 2 | 5 | 1 | Biomarker validation is one use of aggregated N-of-1 trials | Agreed | Made |
+| 3 | 5 | 1 | Standard error too small under the alternative | Agreed | Made, not committed |
+| 4 | 6 | 1 | Restructure the Introduction | Agreed | Made |
+| 5 | 6 | 1 | Carryover has non-pharmacological components | Agreed | Made |
+| 6 | 7 | 1 | "Both size and power" | Agreed | Made, not committed |
+| 7 | 8 | 1 | Lead with a schematic of the response components | Agreed | Made |
+| 8 | 9 | 1 | Table does not track the text | Agreed | Made |
+| 9 | 9 | 1 | Hybrid-only setting is narrow | Decision needed | Partly made |
+| 10 | 9 | 1 | Second aim | Noted | No change needed |
+| 11 | 9 | 2 | Aims are uneven in size | Agreed | Made, not committed |
+| 12 | 9 | 2 | Introduce the designs by the goals they serve | Agreed | Made |
+| 13 | 13 | 2 | Drop Rung 0 or move it to the supplement | Agreed (2026-12-02) | Made, not committed |
+| 14 | 13 | 2 | Replace the rungs with two sections | Agreed (2026-12-02) | Made, not committed |
+| 15 | 15 | 2 | Side analysis is unclear | Partly addressed | Not made |
+| 16 | 16 | 2 | "Single true decay parameter" | Agreed | Made |
+| 17 | 17 | 2 | Sample size for 80 percent power as a metric | Noted | No change needed |
+| 18 | 22 | 2 | Two brown points per panel | Agreed | Not made |
+| 19 | 22 | 2 | Misspecified decay results; compare A4 with A2 | Partly addressed | Not made |
+| 20 | 22 | 2 | Scenarios should be families, not fixed points | Decision needed | Not addressed |
+| 21 | 25 | 2 | Vary the time-varying component | Noted | Not addressed |
+| 22 | 26 | 2 | Figure 4 shows no reliability | Agreed | Made |
+| 23 | 26 | 2 | Reliability is in a later table | Agreed | Made |
+| 24 | 28 | 2 | Four designs, including a multiple crossover | Decision needed | Not addressed |
+| 25 | 31 | 2 | Dropout that depends on the response profile | Decision needed | Not addressed |
 
 The numbering below follows the page order of the draft. The five
 decisions are collected in the last section. Decision 2 (items 13 and
@@ -94,6 +102,17 @@ biomarker-by-treatment test handle carryover it cannot observe), the
 designs and scenarios compared, the recommended analysis and its
 conditions, and the practical cost in patients.
 
+**Status (2026-12-02 10:49 PST).**
+**Change made, not committed.** Phase 1 changed the first
+sentence of the Background (commit `dbf7a216d`). The restructuring then
+rewrote the Methods paragraph around the four analyses in two parts,
+labeled the Results sentence's first analysis as the starting analysis
+(A0), and replaced the standard-error sentence (item 3). Every inline
+computed value in the Abstract is unchanged. **Limits.** The Abstract
+was changed by editing sentences, not rewritten from a blank page; its
+Conclusions paragraph is otherwise as before. The changed Abstract has
+not been read by a second person.
+
 ### 2. Framing of aggregated N-of-1 trials (p. 5, l. 161)
 
 > **Highlighted:** "Aggregated N-of-1 trials pool repeated
@@ -110,6 +129,15 @@ statement that aggregated N-of-1 trials are used chiefly to estimate
 average and individual treatment effects, and that this paper
 concerns one further use, testing whether a baseline biomarker
 modifies the treatment effect.
+
+**Status (2026-12-02 10:42 PST).**
+**Change made (commit `dbf7a216d`).** The Abstract's Background now reads:
+"Aggregated N-of-1 trials pool repeated within-patient on/off
+contrasts, chiefly to estimate treatment effects. They can also test
+whether a baseline biomarker modifies the effect. Drug carryover
+attenuates that biomarker-by-treatment interaction." The Introduction
+no longer opens with the biomarker estimand; it states the purpose of
+the designs first.
 
 ### 3. Standard error under the alternative (p. 5, l. 180)
 
@@ -133,6 +161,13 @@ that A4 does not in general estimate the true interaction, because
 the selected half-life is not the true one; it is evaluated as a test
 only. The Abstract will say this in plain terms or leave it to the
 Discussion.
+
+**Status (2026-12-02 10:49 PST).**
+**Change made, not committed.** The sentence now reads: "Its
+$p$-value is reliable. A confidence interval built from its standard
+error is too narrow when an interaction exists, so A4 should be used
+for the test and not for an interval." The Discussion's wording on the
+standard error was not changed.
 
 ### 4. Structure of the Introduction (p. 6)
 
@@ -160,6 +195,14 @@ fourth paragraph. We will reorder it as proposed:
    simulation tests the interaction under carryover.
 5. The analysis questions this paper answers.
 
+**Status (2026-12-02 10:49 PST).**
+**Change made.** The first four paragraphs were reordered in
+commit `dbf7a216d`. The later paragraphs, which introduced the
+analyses, were rewritten after the restructuring (not committed). They
+now describe Part 1 and Part 2, and they no longer use "rung" or
+"ladder". The cited literature is unchanged, and no reference was
+added.
+
 ### 5. Components of carryover (p. 6, l. 197 to 198)
 
 > **Anchored at:** "...does not stop at discontinuation. It decays as
@@ -183,6 +226,14 @@ behavioral change) and state that the exponential and Weibull decay
 forms are a reduced description of all of them, not a
 pharmacokinetic model.
 
+**Status (2026-12-02 10:42 PST).**
+**Change made (commit `dbf7a216d`).** The carryover paragraph of the
+Introduction now names lagged assessment or recall, accumulating
+benefits such as better sleep, and behavioral change as further
+sources. It states that half-lives above the pharmacological range are
+read as behavioral scenarios. **Limit.** The added statement is not
+supported by a citation.
+
 ### 6. "Both size and power" (p. 7, l. 235)
 
 > **Highlighted:** "both size and power."
@@ -199,6 +250,14 @@ power. The previous paragraph of the current text says that carryover
 itself affects only power, so the sentence also reads as a
 contradiction. We will define size at first use and say that the
 size problems come from the working covariance, not from carryover.
+
+**Status (2026-12-02 10:49 PST).**
+**Change made, not committed.** The Introduction now defines
+size (the rejection rate when there is no interaction, nominally 5
+percent) and power (the rate when there is one) before the analyses
+are described. It states that the size problems belong to the working
+covariance and not to carryover, which costs only power. The phrase
+"both size and power" no longer appears in that form.
 
 ### 7. Schematic of the response components (p. 8, l. 291 to 292)
 
@@ -218,6 +277,19 @@ randomization path, with on-drug and off-drug periods shaded and the
 carryover tail marked. The implementation paragraph (multivariate
 normal draw, Gompertz means, covariance structure) follows it.
 
+**Status (2026-12-02 10:42 PST).**
+**Change made (commit `dbf7a216d`).** A new figure opens the Simulation design
+section. It shows the three response components for one patient on
+Hybrid path A over the eight occasions, at the published parameter
+set and a half-life of 1 week, with off-drug occasions shaded and the
+drug-response mean without carryover dashed. It is computed by a new
+script (`analysis/scripts/carryover-sensitivity/57-response-components-
+schematic.R`) from the means function of the implementation that the
+simulations use. The caption states that only means are shown and that
+the biomarker-response correlation is not drawn. **Limits.** It shows
+one path and one parameter set. The figure file was inspected, but the
+rendered page was not.
+
 ### 8. Table placement (p. 9)
 
 > **Highlighted:** "Table"
@@ -233,6 +305,11 @@ to things the reader has not yet met. We will move it to the end of
 the Factorial grid section, where every term in it has been defined,
 and keep only a one-sentence description of the families in the
 Aims.
+
+**Status (2026-12-02 10:42 PST).**
+**Change made (commit `dbf7a216d`).** The scenario-family table now sits at the
+end of the grid section, after every term in it is defined. The Aims
+point forward to it.
 
 ### 9. Hybrid-only setting (p. 9, l. 315)
 
@@ -258,6 +335,13 @@ little or no power to carryover). The cost is simulation time and
 manuscript length. Item 24 proposes the design set; we recommend
 settling the two items together.
 
+**Status (2026-12-02 10:42 PST).**
+**Change made (commit `dbf7a216d`).** The Aims sentence now says that three
+designs are compared and that the recommendation is made for the
+Hybrid design. **Not addressed.** The scenario families and the
+supplementary study were not extended to the crossover and OL+BDC
+designs; that depends on decision 1 (item 24).
+
 ### 10. Second aim (p. 9)
 
 > **Highlighted:** "second aim"
@@ -267,6 +351,10 @@ settling the two items together.
 **Response (Noted).** The second aim (to find where a rung does not
 help) will be kept and given more prominence in the restructured
 Aims (item 11).
+
+**Status (2026-12-02 10:42 PST).**
+**No change needed.** The second aim is kept. It is
+strengthened in the rewrite of the Aims (`docs/80`, WP6).
 
 ## Reviewer 2 (`vhapughendrr`)
 
@@ -287,6 +375,14 @@ analysis alters size and power; (2) where a change does not help;
 commitment moves to the last paragraph of the Introduction, where
 the ADEMP framework is already mentioned.
 
+**Status (2026-12-02 10:49 PST).**
+**Change made, not committed.** The Aims are now three: how each
+analysis changes size and power, where an analysis does not help, and
+a recommended analysis with its conditions. The commitment to report
+the evidence so that a reader can check it moved to the closing
+paragraph of the Introduction, where it states that every table is
+computed from stored simulation output.
+
 ### 12. Introducing the designs (p. 9, Section 2.2)
 
 > **Anchored at:** "2.2 Trial designs. The three designs differ in
@@ -303,6 +399,12 @@ a design with a single late discontinuation, and Hybrid as the
 design with the most on/off transitions and so the most exposure to
 carryover. The closing paragraph on time from discontinuation to the
 first off-drug visit already makes this argument and will move up.
+
+**Status (2026-12-02 10:42 PST).**
+**Change made (commit `dbf7a216d`).** The Trial designs section now opens
+with the role of each design in the study, and the paragraph on the
+time from discontinuation to the first off-drug occasion was moved up
+to follow it.
 
 ### 13. Rung 0 (p. 13, Section 2.4.2)
 
@@ -335,6 +437,35 @@ figures would lose the one analysis that falls outside the band,
 which currently shows why the later rungs are needed. This item
 interacts with item 14.
 
+**Status (2026-12-02 10:49 PST).**
+**Change made, not committed.** A0 is out of the main text's
+analysis sequence. In the main text:
+
+- The specification table lists A1 to A4 with a Part column. The Rung
+  0 subsection of the Methods was removed.
+- A short paragraph at the start of the Part 1 results states the
+  finding: the starting analysis is liberal, the isolation analyses
+  attribute this to the missing residual correlation, and A1 is then
+  conservative.
+- The table of paired increments no longer has the A0 to A1 step.
+- The size and calibration figures were regenerated without A0 (script
+  37 with the new opt-in switch `LADDER_DROP_A0=1`). The CSV outputs
+  were compared with the tracked ones and are identical.
+
+In the supplement, the first section is now "The starting analysis
+(A0)". It holds the definition, the size evidence, the isolation
+analyses, the comparison with the analysis exactly as published, and
+the baseline-row finding, with Tables S1 and S2.
+
+**Not done.** A0 remains as a row or a column in three main-text
+tables: the reference-cell table, the dropout table and the scoreboard
+over scenario families. The Discussion and the first Conclusion still
+state the A0 finding in a sentence or two. The supplement has no
+A0-inclusive size figure; A0 size is in Table S1 and the tables of the
+scenario families. The two derived summaries
+(`two-page-summary.md`, `summary.Rmd` and its template) still describe
+the five-rung ladder.
+
 ### 14. Two sections instead of rungs (p. 13, Section 2.4.4)
 
 > **Anchored at:** "2.4.4 Rung 2: CR2 cluster-robust inference (A2
@@ -363,6 +494,31 @@ The labels A1 to A4 can be kept. The paired step-to-step contrasts
 remain valid within each part; the contrast that matters most across
 the parts is A4 against A2 (item 19).
 
+**Status (2026-12-02 10:49 PST).**
+**Change made, not committed.** The five rungs are replaced by
+Part 1 (a correctly sized test: A1, A2) and Part 2 (carryover in the
+analysis: A3, A4). This applies to the Abstract, Introduction, Aims,
+Methods headings, Results headings, Discussion, Conclusions and
+Glossary. The words "rung" and "ladder" no longer appear in the
+manuscript text, apart from names of scripts, files and chunk labels.
+The rendered manuscript has no undefined references.
+
+**Not done.**
+
+- The misspecified half-life and decay-shape results stay under
+  "Stress scenarios". I had proposed moving them into Part 2, since the
+  reviewer's second section includes the cost of guessing wrong. This
+  was not done, and needs your decision.
+- The Part 1 results have one subsection (A2). The A1 results are
+  carried by the opening paragraphs of Part 1.
+- Chunk labels, figure file names and script names still contain
+  "ladder" (for example `02-ladder-fig1-size`). They are visible only in
+  the Reproducibility section.
+- Other documents that use the old wording were found but not
+  edited: `two-page-summary.md`, `summary.Rmd`, `summary-template.Rmd`.
+  The two referee reports and the split plan are dated records and
+  were left alone.
+
 ### 15. Side analysis (p. 15, Section 2.4.7)
 
 > **Anchored at:** "2.4.7 Side analysis: selecting on the interaction
@@ -386,6 +542,11 @@ other variant, which is why it is reported at all. We propose to
 reduce the subsection to these three sentences in the main text and
 move the numbers to the supplement.
 
+**Status (2026-12-02 10:42 PST).**
+**Not made.** The side-analysis subsection is unchanged. The
+shortening and the move of its numbers to the supplement are planned
+(`docs/80`, WP7).
+
 ### 16. "A single true decay parameter" (p. 16, l. 524)
 
 > **Highlighted:** "We attribute this to the data-generating
@@ -405,6 +566,13 @@ it only adds noise. The sentence will be rewritten in those terms.
 The explanation is our interpretation of the result, not something
 the simulation tested directly, and the text will say so.
 
+**Status (2026-12-02 10:42 PST).**
+**Change made (commit `dbf7a216d`).** The passage was rewritten. It now says
+that the off-drug effect decays at one rate shared by all patients, so
+a second coefficient for the biomarker interacted with carryover adds
+only noise, and it labels this as our interpretation, which the
+simulation did not test directly.
+
 ### 17. Sample size for 80 percent power (p. 17)
 
 > **Highlighted:** "total N that A4 needs for 80 percent power."
@@ -416,6 +584,10 @@ Abstract and in the sample-size figure, which shows power against
 total $N$ for A4 and A2 by design and half-life with fitted probit
 curves. If the paper is restructured (item 14), we propose making it
 the headline summary of each design.
+
+**Status (2026-12-02 10:42 PST).**
+**No change needed.** The metric stays. Its use as the
+headline summary by design depends on the restructuring (`docs/80`).
 
 ### 18. Two brown points per panel (p. 22)
 
@@ -432,6 +604,11 @@ second A4 estimate. The figure explains this only in its caption.
 We will label the rows directly ("Power" and "Change from previous
 analysis") and consider showing the change row as differences with
 named endpoints (for example "A3 to A4").
+
+**Status (2026-12-02 10:42 PST).**
+**Not made.** The row labels of the power-ladder figure are
+unchanged. The change needs a rerun of the figure script (`docs/80`,
+WP8).
 
 ### 19. Misspecified decay; A4 against A2 (p. 22)
 
@@ -475,6 +652,13 @@ A4 minus A2 by cell), but the figure shows only step-to-step
 changes, so A4 is compared with A3. We will add A4 minus A2 to the
 change row, or replace the change row with it.
 
+**Status (2026-12-02 10:42 PST).**
+**Not made.** The figure does not yet show A4 minus A2, and no
+simulation was rerun. The explanation of the error bars and of the
+low power in the misspecified-decay family was given in the response
+above only; the manuscript text was not changed for it. The
+increase in replicates was neither planned nor run.
+
 ### 20. Fixed scenarios versus families (p. 22)
 
 > **Anchored at:** the power-ladder figure
@@ -499,6 +683,10 @@ from 0.5 to 2.5) at one or two $c_{bm}$ values. This is new
 simulation. We recommend it, run on the designs chosen under item
 24.
 
+**Status (2026-12-02 10:42 PST).**
+**Not addressed.** This depends on decision 3. No graded
+misspecification grid was designed or run.
+
 ### 21. Varying the time-varying component (p. 25)
 
 > **Anchored at:** the power table for the three designs at
@@ -519,6 +707,10 @@ the paper does not vary that component on its own. If the design set
 is extended (item 24), a two-level factor for the natural-history
 amplitude could be added to the design comparison at modest cost.
 
+**Status (2026-12-02 10:42 PST).**
+**Not addressed.** This depends on decision 5. No
+natural-history factor was added.
+
 ### 22. Reliability in Figure 4 (p. 26)
 
 > **Anchored at:** Figure 4 (power across half-lives at
@@ -534,6 +726,14 @@ giving the largest Monte Carlo standard error (0.022 at 500
 replicates) and pointing to the table with cell-level values. Adding
 intervals to every number would crowd the figure.
 
+**Status (2026-12-02 10:42 PST).**
+**Change made (commit `dbf7a216d`).** The captions of both power figures
+(Figures 3 and 4 of the 2026-11-18 draft) now state that each value
+is a rejection rate from 500 replicates, give the Monte Carlo standard
+error $\sqrt{p(1 - p)/500}$ and its bound of 0.022, and point to the
+reference-cell table. **Limit.** No intervals were drawn on the
+figures.
+
 ### 23. Reliability in a later table (p. 26)
 
 > **Comment:** actually this is in the later table yes?
@@ -545,6 +745,12 @@ The other cells of Figures 3 and 4 have no printed standard error.
 Since each is a rejection rate from 500 replicates, its standard
 error follows from the rate itself, $\sqrt{p(1 - p)/500}$, and the
 caption in item 22 will give that formula and the 0.022 bound.
+
+**Status (2026-12-02 10:42 PST).**
+**Change made (commit `dbf7a216d`).** The same caption change as item 22. The
+statement in the first version of this document, that a later table
+gives the standard error of every cell, was wrong and was corrected;
+the table covers one cell.
 
 ### 24. Four designs (p. 28)
 
@@ -587,6 +793,10 @@ expectancy too. This does not affect paper 02's analyses, which have
 no expectancy terms, but it limits how far the new design can be
 carried into the companion paper.
 
+**Status (2026-12-02 10:42 PST).**
+**Not addressed.** This depends on decision 1. No fourth design
+was specified or simulated.
+
 ### 25. Dropout that depends on the response (p. 31, l. 922)
 
 > **Anchored at:** "The scenarios so far use complete data. The last
@@ -621,6 +831,10 @@ mostly driver work. Two choices are needed:
   refer to the same thing; we will use "dropout" and note the
   earlier term once.
 
+**Status (2026-12-02 10:42 PST).**
+**Not addressed.** This depends on decision 4. No
+response-dependent dropout mechanism was added or run.
+
 ## Decisions for the authors
 
 The five items below change the scope or structure of the paper.
@@ -653,6 +867,84 @@ figure and caption changes that do not depend on new simulation,
 except the optional replicate increase in item 19. They can proceed
 once decision 2 is made, since it sets the section structure.
 
+## What was changed
+
+**Committed (`dbf7a216d`, 2026-12-02).**
+
+- Abstract, first sentence (items 1 and 2).
+- Introduction: first four paragraphs reordered (item 4); carryover
+  sources named (item 5); the estimand moved to the narrowing
+  paragraph (item 2).
+- New figure of the response components and its script,
+  `57-response-components-schematic.R` (item 7).
+- Scenario-family table moved to the end of the grid section (item 8).
+- Aims sentence on the setting corrected (item 9, agreed part).
+- Trial designs section opened by the role of each design (item 12).
+- Decay-parameter passage rewritten (item 16).
+- Captions of the two power figures extended with the Monte Carlo
+  standard error (items 22 and 23).
+
+**Made, not committed (2026-12-02 10:49 PST).** The two-part restructuring
+(items 13 and 14), with the items that depended on it.
+
+- Methods: overview of the four analyses and two parts, "Part 1" and
+  "Part 2" headings, the specification table without A0, and the Rung 0
+  text removed.
+- Results: new opening, "The four analyses at a glance", "Part 1: a
+  correctly sized test" and "Part 2: carryover in the analysis"; the
+  A0 evidence block removed; the increments table without the A0 step.
+- Introduction and Aims rewritten for the two parts (items 4 in part,
+  6 and 11). Abstract rewritten (items 1 and 3).
+- Discussion, Conclusions, Glossary and Reproducibility wording
+  changed from rungs to analyses and parts.
+- Supplement: first section is now the starting analysis (A0), with
+  the definition and the moved evidence; the other section titles lost
+  the rung wording.
+- Script 37: opt-in `LADDER_DROP_A0` switch. Size, power and
+  calibration figures regenerated without A0.
+
+**How the changes were checked.** Both documents rendered without
+errors, and the text of both PDFs has no undefined references. The
+decimal numbers of the old and new PDFs were compared over the main
+text and the supplement together. Nothing computed changed. The
+differences are the A0-to-A1 row of the increments table (removed on
+purpose), axis ticks of the regenerated figures, section numbers, and
+A0 numbers that now appear in both the main text and the supplement.
+The notation linter reports both files clean. The regenerated CSV
+outputs equal the tracked ones. This is a structural check. The
+rendered pages were not read, the figures other than the new schematic
+and the size figure were not inspected, and the prose was not tested
+against the reviewers' intent.
+
+## What was not made or not addressed
+
+**Agreed but not yet made** (planned in `docs/80`):
+
+- Item 15, the shortened side analysis, with its numbers moved to the
+  supplement (WP7).
+- Items 18 and 19, the labeled rows of the power figure and the A4
+  minus A2 contrast (WP8). The power figure was regenerated without A0,
+  but its rows are not yet labeled and A4 minus A2 is not shown.
+
+**Restructuring items left open.**
+
+- The misspecified-decay results are still under "Stress scenarios"
+  (item 14; needs a decision).
+- A0 still appears in three main-text tables (item 13).
+- The derived summaries (`two-page-summary.md`, `summary.Rmd`,
+  `summary-template.Rmd`) still describe the five-rung ladder.
+
+**Not addressed** (open decisions in the section above; no work done):
+
+- Item 24 and the extension of item 9: a fourth design and the
+  scenario families on all designs (decision 1).
+- Item 20: a graded misspecification grid (decision 3).
+- Item 25: response-dependent dropout (decision 4).
+- Item 21: the natural-history factor (decision 5).
+- The increase in replicates suggested under item 19.
+
+**No change needed:** items 10 and 17.
+
 ## What this document does not cover
 
 - Responses were checked against `report.Rmd` only. The supplement,
@@ -664,4 +956,6 @@ once decision 2 is made, since it sets the section structure.
   from the rendered figure and the manuscript text, not recomputed.
 - Simulation cost estimates (cells and replicates) are approximate
   and assume the existing drivers; no run time was measured.
-- No manuscript, code or simulation was changed.
+- Status lines describe the working tree at the time stamped on each
+  line. Edits made later are not reflected until the line is updated.
+- No simulation was rerun for any item.

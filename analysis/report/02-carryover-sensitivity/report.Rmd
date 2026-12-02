@@ -112,8 +112,9 @@ source(here::here(
 # Abstract {-}
 
 **Background.** Aggregated N-of-1 trials pool repeated within-patient
-on/off contrasts to validate predictive biomarkers. Drug carryover
-attenuates the biomarker-by-treatment interaction. The analyst must
+on/off contrasts, chiefly to estimate treatment effects. They can
+also test whether a baseline biomarker modifies the effect. Drug
+carryover attenuates that biomarker-by-treatment interaction. The analyst must
 decide how to represent residual exposure, how to size the test, and
 whether the half-life must be known.
 
@@ -171,14 +172,17 @@ between on-drug and off-drug periods estimates that patient's
 individual treatment effect. An aggregated N-of-1 trial pools many
 such series. Pooling allows population-level inference at sample
 sizes smaller than a parallel-group trial would require
-[@hendrickson2020]. The estimand here is the biomarker-treatment
-interaction, that is, whether a baseline covariate $B_i$ modifies
-the treatment effect. We evaluate analysis approaches for this
-estimand in the Hybrid N-of-1 design defined in Section \@ref(sec-designs).
+[@hendrickson2020].
 
-The main inferential complication in N-of-1 trials is carryover. A
+The main inferential complication in these designs is carryover. A
 drug's pharmacological effect does not stop at discontinuation. It
-decays as a function of the drug's half-life. Observations taken
+decays as a function of the drug's half-life. Pharmacology is one
+source among several. An outcome measured with a recall window or a
+lagged assessment reflects earlier days. A benefit that accumulates,
+such as better sleep, can persist and feed further improvement after
+the drug is stopped. We describe all of these by one decay in the
+exposure a patient still carries, and we read half-lives above the
+pharmacological range as behavioral scenarios. Observations taken
 after discontinuation therefore still carry part of the treatment
 effect. An exposure regressor that ignores this decay is a
 mismeasured version of what the patient received. The consequences
@@ -202,37 +206,45 @@ slightly more. Carryover misspecification is thus a question of
 efficiency, and rung 3 of the study is framed in terms of recovered
 power.
 
-A companion study [@pmsimstats_dgp_architectures2026] builds on the
-data-generating process of Hendrickson et al. [-@hendrickson2020].
-In that process the interaction is encoded as a correlation between
-the biomarker and the drug response. The correlation is present on
-drug and decays off drug: $\text{Cor}(B_i, BR_{it}) = c_{bm} \cdot
-\phi(t_{sd})$. We call this the correlation encoding of the
-interaction. The companion study shows that carryover reduces power
-under this encoding, and that the reduction depends on the design.
-The loss under a given analysis is governed by the on/off correlation
-difference. That is the on-drug correlation minus the mean off-drug
-correlation, which the analysis's exposure coding determines. At a
-half-life of one week in this study's factorial grid, the binary
-indicator loses `r rl_pct(c('Hybrid', 'OLBDC'))` of its power under the
-Hybrid and OL+BDC designs. Under the crossover design the
-relative loss is `r rl_pct('CO')`, where a negative loss is a gain
-(Section \@ref(sec-rung3)). We restrict attention to the correlation
-encoding. The carryover problem is largest there, and the starting DGP
-uses it. Earlier work under this encoding fixed the decay shape at
-exponential and evaluated only one analysis specification
-[@hendrickson2020]. Simulation studies of aggregated N-of-1 analyses
-under carryover exist [@chen2014; @blackston2019; @gartner2023].
-Percha et al. [-@percha2019] simulate single-patient series with
-carryover. Gärtner et al. [-@gartner2023] include an exponentially
-decaying wash-in and wash-out term. Their simulated treatment effects
-also depend on patient covariates. Their test, however, is of the
-treatment effect averaged over patients. None of these studies tests
-a biomarker-by-treatment interaction, which is the estimand here.
-Liao et al. [-@liao2023] estimate carryover from the data with a
-distributed-lag model, again for the treatment effect. For a binary
-subgroup of equal size, an interaction as large as the main effect
-needs about four times the sample of the main-effect test
+Trials of the average treatment effect address carryover in three
+ways. They separate treatments by a washout period, they balance the
+order of treatments, and they add a term for residual exposure to the
+model. Simulation studies of aggregated N-of-1 analyses under
+carryover exist [@chen2014; @blackston2019; @gartner2023]. Percha et
+al. [-@percha2019] simulate single-patient series with carryover.
+Gärtner et al. [-@gartner2023] include an exponentially decaying
+wash-in and wash-out term. Their simulated treatment effects also
+depend on patient covariates. Their test, however, is of the
+treatment effect averaged over patients. Liao et al. [-@liao2023]
+estimate carryover from the data with a distributed-lag model, again
+for the treatment effect.
+
+None of these studies tests a biomarker-by-treatment interaction.
+That is the estimand here: whether a baseline covariate $B_i$
+modifies the treatment effect. We compare analysis approaches for it
+in three designs and make the recommendation for the Hybrid design
+(Section \@ref(sec-designs)). A companion study
+[@pmsimstats_dgp_architectures2026] builds on the data-generating
+process of Hendrickson et al. [-@hendrickson2020]. In that process
+the interaction is encoded as a correlation between the biomarker and
+the drug response. The correlation is present on drug and decays off
+drug: $\text{Cor}(B_i, BR_{it}) = c_{bm} \cdot \phi(t_{sd})$. We call
+this the correlation encoding of the interaction. The companion study
+shows that carryover reduces power under this encoding, and that the
+reduction depends on the design. The loss under a given analysis is
+governed by the on/off correlation difference. That is the on-drug
+correlation minus the mean off-drug correlation, which the analysis's
+exposure coding determines. At a half-life of one week in this
+study's factorial grid, the binary indicator loses
+`r rl_pct(c('Hybrid', 'OLBDC'))` of its power under the Hybrid and
+OL+BDC designs. Under the crossover design the relative loss is
+`r rl_pct('CO')`, where a negative loss is a gain (Section
+\@ref(sec-rung3)). We restrict attention to the correlation encoding.
+The carryover problem is largest there, and the starting DGP uses it.
+Earlier work under this encoding fixed the decay shape at exponential
+and evaluated only one analysis specification [@hendrickson2020]. For
+a binary subgroup of equal size, an interaction as large as the main
+effect needs about four times the sample of the main-effect test
 [@brookes2004]. The biomarker here is continuous, so the factor is a
 guide only. The correlation encoding is a modeling assumption of this
 project, not a validated description of any trial. Every
@@ -325,6 +337,14 @@ recommendation and its limits.
 
 # Simulation design {#sec-design}
 
+Figure \@ref(fig:fig-components) shows what is simulated for one
+patient. The sections below give the design, the data-generating
+mechanism and the analyses in detail.
+
+```{r fig-components, echo = FALSE, fig.cap = 'The three latent response components for one patient on one Hybrid path (path A), at the published parameter set and a carryover half-life of 1 week. Filled points are on-drug occasions. Open points and the shaded bands are off-drug occasions. Lines join the means at the eight occasions. The dashed line is the drug-response mean without carryover. The figure shows means only. The biomarker-response correlation that carries the interaction belongs to the covariance matrix and is not drawn.', out.width = '90%'}
+knitr::include_graphics('../../figures/02-response-components.png')
+```
+
 The study simulates complete aggregated N-of-1 trials and analyzes
 each one under every specification. A single replicate proceeds as
 follows. Patients are allocated across the randomization paths of
@@ -366,8 +386,9 @@ four-path Hybrid design.
 
 We have four aims. The first is to show how each change to the
 analysis model alters size and power in the biomarker-treatment
-interaction test. The setting is a Hybrid aggregated N-of-1 trial
-under the correlation encoding. The changes form a ladder of five rungs (Table
+interaction test. The setting is the correlation encoding in three
+designs. The recommendation is made for the Hybrid design. The
+changes form a ladder of five rungs (Table
 \@ref(tab:tab-spec-summary)). Rung 0 is the starting analysis. Rung 1
 uses a binary drug indicator with a residual AR(1) correlation. Rung 2
 adds CR2 cluster-robust inference to fix size. Rung 3 replaces the
@@ -380,44 +401,36 @@ trials. A side analysis measures what it costs to
 choose the half-life with the interaction in the model instead.
 
 The second aim is to find where a rung does not help. The scenario
-families of Table \@ref(tab:tab-families) stress the ladder with a
+families (Section \@ref(sec-grid), Table \@ref(tab:tab-families))
+stress the ladder with a
 misspecified half-life and decay shape, serial correlation, dropout
 and a patient-specific slope variance. The third aim is to arrive at
 a recommended analysis for the Hybrid design. We also state its
 conditions and limits. The fourth aim is to document the evidence for
 each rung so that a reader can check it.
 
-```{r tab-families, echo = FALSE}
-tab_fam <- tibble::tribble(
-  ~Family, ~Scenarios, ~Replicates,
-  '1', 'Base 30-cell grid: three designs, $N \\in \\{35, 70\\}$; $c_{bm} \\in \\{0, 0.30, 0.45\\}$ at $t_{1/2} = 1$ week, and $t_{1/2} \\in \\{0, 0.5\\}$ weeks at $c_{bm} = 0.45$', '500',
-  '2', 'Misspecified half-life ($0.2$, $2$ or $4$ weeks) and decay shape (Weibull $k \\in \\{0.5, 2\\}$), analyzed as exponential', '500',
-  '3', 'Serial correlation $\\rho \\in \\{0.5, 0.9\\}$', '500',
-  '4', 'Patient-level dropout, completely at random or by baseline severity', '500',
-  '5', 'Patient slope variance (SD 0.3 per week), Hybrid, $N = 70$', '1,000',
-  'S', 'Hybrid run with independent seeds: A3 and A4, $N \\in \\{35, 70\\}$', '1,000 to 5,000'
-)
-kable_r(tab_fam, booktabs = TRUE, escape = FALSE, linesep = '',
-  caption = 'The six scenario families of the ladder comparisons.
-    Every biomarker is predictive only. Within a cell every analysis
-    is fitted to the same simulated trials. In family 5, A4 was added
-    to the stored trials in a repeat run. Family S has
-    independent seeds for every cell. Section \\ref{sec-grid}
-    describes the cells.') |>
-  kableExtra::column_spec(2, width = '9.5cm') |>
-  kableExtra::kable_styling(font_size = 9)
-```
-
 ## Trial designs {#sec-designs}
 
 The three designs differ in how on-drug and off-drug occasions are
-arranged. They therefore differ in how much post-discontinuation
-information each generates. All three schedule eight measurement
-occasions per patient. Each randomization path is a fixed
-on-drug/off-drug schedule. Each design also carries an expectancy
-weight, defined as the participant's probability of being on drug
-by design. The weight is one during open-label periods and one half
-during blinded periods. It scales the placebo-response component.
+arranged, so they differ in how much post-discontinuation information
+each generates. Each has a role in the study. The crossover design is
+the conventional reference. It has the least post-discontinuation
+information. Open-label followed by blinded discontinuation (OL+BDC)
+has a single late discontinuation. The Hybrid design has the most
+on/off transitions and so the most exposure to carryover. All three
+schedule eight measurement occasions per patient. Each randomization
+path is a fixed on-drug/off-drug schedule. Each design also carries an
+expectancy weight, defined as the participant's probability of being
+on drug by design. The weight is one during open-label periods and one
+half during blinded periods. It scales the placebo-response component.
+
+The first post-discontinuation occasion falls one week after
+switching under OL+BDC and Hybrid, but 2.5 weeks after switching
+under CO. At the half-lives examined here, roughly half the drug
+effect persists into the first off-drug occasion under the two
+non-crossover designs. Less than a fifth persists under CO. The
+designs therefore differ substantially in how much carryover they can
+accumulate.
 
 **Crossover (CO).** A traditional two-period within-patient
 crossover, blinded throughout. Occasions are spaced 2.5 weeks apart
@@ -442,14 +455,6 @@ allows more than one discontinuation per patient. The recommendation
 of this manuscript is made for this design. CO and OL+BDC are
 carried through the factorial grid and the corrected grid. They show
 where the recommendation does and does not transfer.
-
-The first post-discontinuation occasion falls one week after
-switching under OL+BDC and Hybrid, but 2.5 weeks after switching
-under CO. At the
-half-lives examined here, roughly half the drug effect persists into
-the first off-drug occasion under the two non-crossover designs. Less
-than a fifth persists under CO. The designs therefore differ
-substantially in how much carryover they can accumulate.
 
 ## Data-generating mechanism {#sec-dgm}
 
@@ -838,12 +843,13 @@ treatments of drug concentration and two-stage meta-analytic
 combination. None is evaluated here. Section \@ref(sec-related)
 returns to three of them. An earlier draft also tested carryover
 terms interacted with the biomarker (`bm:L` and `bm:t_{sd}`). Both
-had lower power than A1 at every cell. We attribute this to the
-data-generating process, which has a single
-true decay parameter. A second interacted coefficient then adds
-estimation noise with no signal to recover. The terms were dropped in
-favor of choosing the decay half-life from the data (rung 4). That
-choice addresses the same unknown.
+had lower power than A1 at every cell. Our interpretation, which the
+simulation did not test directly, is as follows. In the simulated
+data the off-drug effect decays at one rate that all patients share.
+A second coefficient for the biomarker interacted with carryover then
+has nothing left to explain, and estimating it adds only noise. The
+terms were dropped in favor of choosing the decay half-life from the
+data (A4). That choice addresses the same unknown.
 
 ## Factorial grid and parameter settings {#sec-grid}
 
@@ -944,6 +950,30 @@ repeat reproduced the stored estimate of the side analysis of Section
 \@ref(sec-comparators) (`r sum(rvS_guard$match)` of
 `r nrow(rvS_guard)` trials;
 Reproducibility section).
+
+Table \@ref(tab:tab-families) lists the six scenario families and the
+number of replicates in each.
+
+```{r tab-families, echo = FALSE}
+tab_fam <- tibble::tribble(
+  ~Family, ~Scenarios, ~Replicates,
+  '1', 'Base 30-cell grid: three designs, $N \\in \\{35, 70\\}$; $c_{bm} \\in \\{0, 0.30, 0.45\\}$ at $t_{1/2} = 1$ week, and $t_{1/2} \\in \\{0, 0.5\\}$ weeks at $c_{bm} = 0.45$', '500',
+  '2', 'Misspecified half-life ($0.2$, $2$ or $4$ weeks) and decay shape (Weibull $k \\in \\{0.5, 2\\}$), analyzed as exponential', '500',
+  '3', 'Serial correlation $\\rho \\in \\{0.5, 0.9\\}$', '500',
+  '4', 'Patient-level dropout, completely at random or by baseline severity', '500',
+  '5', 'Patient slope variance (SD 0.3 per week), Hybrid, $N = 70$', '1,000',
+  'S', 'Hybrid run with independent seeds: A3 and A4, $N \\in \\{35, 70\\}$', '1,000 to 5,000'
+)
+kable_r(tab_fam, booktabs = TRUE, escape = FALSE, linesep = '',
+  caption = 'The six scenario families of the ladder comparisons.
+    Every biomarker is predictive only. Within a cell every analysis
+    is fitted to the same simulated trials. In family 5, A4 was added
+    to the stored trials in a repeat run. Family S has
+    independent seeds for every cell. Section \\ref{sec-grid}
+    describes the cells.') |>
+  kableExtra::column_spec(2, width = '9.5cm') |>
+  kableExtra::kable_styling(font_size = 9)
+```
 
 **Sample-size study.** A separate run gives the total $N$ that A4
 needs for 80 percent power. It fits A4 and A2 to the same simulated
@@ -1483,11 +1513,11 @@ show power for A1 to A4 on the corrected 30-cell grid. The
 layout follows Figure 4 of Hendrickson et al. Panel A varies the
 biomarker effect and Panel B varies the carryover half-life.
 
-```{r fig-hendrickson-a, echo = FALSE, fig.cap = "Power by trial design (columns), $N$ (row blocks) and analysis (rows within block) across $c_{bm} \\in \\{0, 0.30, 0.45\\}$ at $t_{1/2} = 1.0$ weeks, exponential DGP, corrected simulation code ($n_{sim} = 500$). The $c_{bm} = 0$ column is Type I error. A0 is omitted because its test is liberal; its size is in Figure \\ref{fig:fig-ladder-size} and Table S1.", out.width = "95%"}
+```{r fig-hendrickson-a, echo = FALSE, fig.cap = "Power by trial design (columns), $N$ (row blocks) and analysis (rows within block) across $c_{bm} \\in \\{0, 0.30, 0.45\\}$ at $t_{1/2} = 1.0$ weeks, exponential DGP, corrected simulation code ($n_{sim} = 500$). The $c_{bm} = 0$ column is Type I error. A0 is omitted because its test is liberal; its size is in Figure \\ref{fig:fig-ladder-size} and Table S1. Each value is a rejection rate from 500 replicates. Its Monte Carlo standard error is $\\sqrt{p(1 - p)/500}$, at most 0.022. Table \\ref{tab:tab-ref-cell} gives the standard errors for the reference cell.", out.width = "95%"}
 knitr::include_graphics(paste0('../../figures/', p02_fig('02-heatmap-ladder-a'), '.pdf'))
 ```
 
-```{r fig-hendrickson-b, echo = FALSE, fig.cap = "Power across $t_{1/2} \\in \\{0, 0.5, 1.0\\}$ weeks at $c_{bm} = 0.45$, exponential DGP, corrected simulation code ($n_{sim} = 500$).", out.width = "95%"}
+```{r fig-hendrickson-b, echo = FALSE, fig.cap = "Power across $t_{1/2} \\in \\{0, 0.5, 1.0\\}$ weeks at $c_{bm} = 0.45$, exponential DGP, corrected simulation code ($n_{sim} = 500$). Each value is a rejection rate from 500 replicates. Its Monte Carlo standard error is $\\sqrt{p(1 - p)/500}$, at most 0.022. Table \\ref{tab:tab-ref-cell} gives the standard errors for the reference cell.", out.width = "95%"}
 knitr::include_graphics(paste0('../../figures/', p02_fig('02-heatmap-ladder-b'), '.pdf'))
 ```
 

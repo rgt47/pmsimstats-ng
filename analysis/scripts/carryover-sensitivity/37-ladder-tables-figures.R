@@ -1000,10 +1000,24 @@ gap_line <- function(x) {
 }
 gap_x <- length(core_x) + 0.9
 part_x <- if (pred) match('G6', short_list) + 0.5 else NULL
-part_line <- function() if (is.null(part_x)) NULL else
-  geom_vline(data = tibble(family = unname(fam_labels[c('1', '2', '3', '4')])),
+part_fams <- unname(fam_labels[c('1', '2', '3', '4')])
+part_line <- function(keep = part_fams) if (is.null(part_x) ||
+    !any(part_fams %in% keep)) NULL else
+  geom_vline(data = tibble(family = intersect(part_fams, keep)),
              aes(xintercept = part_x), inherit.aes = FALSE,
              linewidth = 0.25, colour = 'grey55', linetype = 'dashed')
+part_labels <- function(y, vjust, panel = NULL, keep = part_fams) {
+  if (is.null(part_x) || !any(part_fams %in% keep)) return(NULL)
+  fams <- intersect(part_fams, keep)
+  d <- tibble(family = rep(fams, 2),
+              x = rep(c(mean(x_pos[c('G1', 'G6')]),
+                        mean(x_pos[c('G8', 'G10')])), each = length(fams)),
+              label = rep(c('Part 1', 'Part 2'), each = length(fams)), y = y)
+  if (!is.null(panel)) d$panel <- panel
+  geom_text(data = d, aes(x = x, y = y, label = label), vjust = vjust,
+            size = 2.3, fontface = 'italic', colour = 'grey30',
+            inherit.aes = FALSE)
+}
 
 fig1_data <- pooled |>
   filter(role == 'null') |>
@@ -1015,6 +1029,7 @@ fig1 <- ggplot(fig1_data, aes(x, value)) +
   geom_hline(yintercept = alpha_level, linewidth = 0.3, colour = 'grey40') +
   gap_line(gap_x) +
   part_line() +
+  part_labels(0, -0.6) +
   point_layers() +
   x_scale +
   scale_y_continuous(limits = c(0, NA), breaks = seq(0, 0.2, 0.05),
@@ -1032,9 +1047,10 @@ for (ext in c('pdf', 'png')) {
 ## Paper 02 (2026-11-11): A0 is liberal, so its power is not comparable
 ## and it is left out of the power figure; its size is in figure 1.
 no_power <- if (pred) 'E0' else character(0)
+x_con <- max(x_pos) + 1
 x_scale2 <- scale_x_continuous(
-  breaks = unname(x_pos[setdiff(x_labs$analysis, no_power)]),
-  labels = x_labs$label[!x_labs$analysis %in% no_power],
+  breaks = c(unname(x_pos[setdiff(x_labs$analysis, no_power)]), x_con),
+  labels = c(x_labs$label[!x_labs$analysis %in% no_power], 'A4 vs A2'),
   expand = expansion(add = 0.5))
 
 fig2_power <- pooled |>
@@ -1069,13 +1085,21 @@ empty_note <- tibble(
                             'Change from previous analysis')),
   x = mean(range(x_pos)), value = 0.5, text = 'no alternative cell')
 
+fig2_con <- step_results |>
+  filter(step_id == 'G6>G10', role == 'alt') |>
+  transmute(family = factor(family, levels = fam_levels,
+                            labels = unname(fam_labels[fam_levels])),
+            x = x_con, value = diff, mcse = se,
+            panel = 'Change from previous analysis')
+
 fig2_data <- bind_rows(fig2_power, fig2_diff_src) |>
   mutate(panel = factor(panel, levels = c('Power at reference alternative',
                                           'Change from previous analysis')))
 
 ## One y-range per row (power, change) across every family, so that
 ## heights are comparable between panels and between the two blocks.
-fig2_lims <- fig2_data |>
+fig2_lims <- bind_rows(fig2_data, fig2_con |>
+                         mutate(panel = factor(panel, levels = levels(fig2_data$panel)))) |>
   group_by(panel) |>
   summarise(lo = min(value - 2 * mcse, na.rm = TRUE),
             hi = max(value + 2 * mcse, na.rm = TRUE), .groups = 'drop') |>
@@ -1103,7 +1127,17 @@ fig2_block <- function(fams, show_strip_y = TRUE) {
                              yint = 0),
                aes(yintercept = yint), linewidth = 0.3, colour = 'grey40') +
     gap_line(gap_x) +
-    part_line() +
+    part_line(fl) +
+    part_labels(Inf, 1.5, keep = fl,
+                panel = factor('Power at reference alternative',
+                               levels = levels(d$panel))) +
+    geom_pointrange(data = fig2_con |> filter(family %in% fl) |>
+                      mutate(family = factor(family, levels = fl),
+                             panel = factor(panel, levels = levels(d$panel))),
+                    aes(x = x, y = value, ymin = value - 2 * mcse,
+                        ymax = value + 2 * mcse),
+                    inherit.aes = FALSE, colour = 'grey20', shape = 18,
+                    size = 0.35, linewidth = 0.4) +
     geom_blank(data = fig2_blank, aes(x = x, y = value),
                inherit.aes = FALSE) +
     point_layers(breaks = fig2_breaks, labels = fig2_labels) +

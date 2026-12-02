@@ -608,7 +608,7 @@ analysis") and consider showing the change row as differences with
 named endpoints (for example "A3 to A4").
 
 **Status (2026-12-02 10:55 PST).**
-**Change made, not committed.** The change row of the power figure is labeled 'Change from previous analysis' (it said 'rung'). The size and power figures now carry a dashed line between Part 1 (A1, A2) and Part 2 (A3, A4) in families 1 to 4, explained in the captions. **Not done.** The grouping is a divider, not a labeled axis bracket. I viewed the regenerated size and power figures once; the calibration figure was not viewed.
+**Change made, not committed.** The change row of the power figure is labeled 'Change from previous analysis' (it said 'rung'). The size and power figures carry a dashed line between Part 1 (A1, A2) and Part 2 (A3, A4) with the words 'Part 1' and 'Part 2' above or below each side, in families 1 to 4. I viewed the size, power and calibration figures after the last regeneration. **Not done.** The grouping is not a bracket under the axis.
 
 ### 19. Misspecified decay; A4 against A2 (p. 22)
 
@@ -653,7 +653,7 @@ changes, so A4 is compared with A3. We will add A4 minus A2 to the
 change row, or replace the change row with it.
 
 **Status (2026-12-02 10:55 PST).**
-**Partly made, not committed.** A paired A4 minus A2 step was added to script 37 (optional step G6>G10), and the Part 2 results report it: +0.022 (paired SE 0.013) in the base grid, -0.002 to +0.022 across families 1 to 4. **Not done.** It is reported in the text, not drawn in the figure, and the number of replicates was not increased. The sentence concluding that Part 2 buys little power at the reference alternatives is my reading of that contrast, not yet checked against the A3 gain reported earlier.
+**Partly made, not committed.** A paired A4 minus A2 step was added to script 37 (optional step G6>G10), is drawn as a gray diamond in the change row of the power figure (families 1 to 4), and the Part 2 results report it: +0.022 (paired SE 0.013) in the base grid, -0.002 to +0.022 across families 1 to 4. **Not done.** The number of replicates was not increased. The sentence concluding that Part 2 buys little power at the reference alternatives is my reading of that contrast, not yet checked against the A3 gain reported earlier.
 
 ### 20. Fixed scenarios versus families (p. 22)
 

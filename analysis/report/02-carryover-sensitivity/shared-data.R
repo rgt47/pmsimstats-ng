@@ -373,6 +373,12 @@ hy_max <- max(hy_cells$d)
 ## the 90 percent interval of the equivalence test (M6).
 eqS <- lad_An |> filter(step_id == 'G8>G10', family == 'S')
 eqS_lo <- eqS$size_diff - qnorm(0.95) * eqS$size_se
+## Families in which the A4 minus A3 size interval lies inside the +-0.01
+## margin, for the abstract; the full table (eq, eq10) is built in report.Rmd.
+eq_fam_in <- lad_An |>
+  filter(step_id == 'G8>G10') |>
+  mutate(ok = size_diff - qnorm(0.95) * size_se > -0.01 &
+              size_diff + qnorm(0.95) * size_se < 0.01)
 eqS_hi <- eqS$size_diff + qnorm(0.95) * eqS$size_se
 stopifnot(nrow(eqS) == 1, eqS_lo > -0.01, eqS_hi < 0.01)
 ## OL+BDC CR2 check at 5,000 null datasets per cell, this paper's

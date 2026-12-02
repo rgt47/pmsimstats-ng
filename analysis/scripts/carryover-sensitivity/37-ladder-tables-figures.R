@@ -535,6 +535,8 @@ if (pred) {
     'Binary drug indicator replaced by the exposure-weighted predictor at the true half-life',
     'G8>G10', 'G8', 'G10', 'core',
     'True half-life replaced by the half-life chosen by AIC on the model without the interaction term',
+    'G6>G10', 'G6', 'G10', 'optional',
+    'A4 against A2: exposure weighting with a selected half-life against the binary indicator, both with CR2',
     'G10>G9', 'G10', 'G9', 'side',
     'Half-life selection made on the model with the interaction term',
     'G1>G3', 'G1', 'G3', 'optional',
@@ -1051,19 +1053,19 @@ fig2_diff_src <- step_results |>
   inner_join(step_prev, by = c('to' = 'analysis', 'from' = 'from')) |>
   filter(role == 'alt') |>
   transmute(family, analysis = to, value = diff, mcse = se,
-            panel = 'Change from previous rung') |>
+            panel = 'Change from previous analysis') |>
   prep()
 
 empty_note <- tibble(
   family = factor(fam_labels['6'], levels = unname(fam_labels)),
   panel = factor('Power at reference alternative',
                  levels = c('Power at reference alternative',
-                            'Change from previous rung')),
+                            'Change from previous analysis')),
   x = mean(range(x_pos)), value = 0.5, text = 'no alternative cell')
 
 fig2_data <- bind_rows(fig2_power, fig2_diff_src) |>
   mutate(panel = factor(panel, levels = c('Power at reference alternative',
-                                          'Change from previous rung')))
+                                          'Change from previous analysis')))
 
 ## One y-range per row (power, change) across every family, so that
 ## heights are comparable between panels and between the two blocks.
@@ -1071,8 +1073,8 @@ fig2_lims <- fig2_data |>
   group_by(panel) |>
   summarise(lo = min(value - 2 * mcse, na.rm = TRUE),
             hi = max(value + 2 * mcse, na.rm = TRUE), .groups = 'drop') |>
-  mutate(lo = ifelse(panel == 'Change from previous rung', pmin(lo, 0), lo),
-         hi = ifelse(panel == 'Change from previous rung', pmax(hi, 0), hi))
+  mutate(lo = ifelse(panel == 'Change from previous analysis', pmin(lo, 0), lo),
+         hi = ifelse(panel == 'Change from previous analysis', pmax(hi, 0), hi))
 fig2_blank <- bind_rows(
   fig2_lims |> transmute(panel, value = lo),
   fig2_lims |> transmute(panel, value = hi)) |>
@@ -1090,7 +1092,7 @@ fig2_block <- function(fams, show_strip_y = TRUE) {
                                              levels = fl)) |>
     filter(!is.na(family))
   ggplot(d, aes(x, value)) +
-    geom_hline(data = tibble(panel = factor('Change from previous rung',
+    geom_hline(data = tibble(panel = factor('Change from previous analysis',
                                             levels = levels(d$panel)),
                              yint = 0),
                aes(yintercept = yint), linewidth = 0.3, colour = 'grey40') +
@@ -1105,7 +1107,7 @@ fig2_block <- function(fams, show_strip_y = TRUE) {
     facet_grid(panel ~ family, scales = 'free_y', switch = 'y',
                labeller = labeller(panel = c(
                  'Power at reference alternative' = 'Power',
-                 'Change from previous rung' = 'Change'))) +
+                 'Change from previous analysis' = 'Change'))) +
     labs(x = NULL, y = NULL) +
     fig_theme +
     theme(strip.placement = 'outside',

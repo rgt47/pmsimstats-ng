@@ -68,11 +68,11 @@ themself, or an endorsement.
 | 12 | 9 | 2 | Introduce the designs by the goals they serve | Agreed | Made |
 | 13 | 13 | 2 | Drop Rung 0 or move it to the supplement | Agreed (2026-12-02) | Made, not committed |
 | 14 | 13 | 2 | Replace the rungs with two sections | Agreed (2026-12-02) | Made, not committed |
-| 15 | 15 | 2 | Side analysis is unclear | Partly addressed | Not made |
+| 15 | 15 | 2 | Side analysis is unclear | Partly addressed | Made, not committed |
 | 16 | 16 | 2 | "Single true decay parameter" | Agreed | Made |
 | 17 | 17 | 2 | Sample size for 80 percent power as a metric | Noted | No change needed |
-| 18 | 22 | 2 | Two brown points per panel | Agreed | Not made |
-| 19 | 22 | 2 | Misspecified decay results; compare A4 with A2 | Partly addressed | Not made |
+| 18 | 22 | 2 | Two brown points per panel | Agreed | Partly made |
+| 19 | 22 | 2 | Misspecified decay results; compare A4 with A2 | Partly addressed | Partly made |
 | 20 | 22 | 2 | Scenarios should be families, not fixed points | Decision needed | Not addressed |
 | 21 | 25 | 2 | Vary the time-varying component | Noted | Not addressed |
 | 22 | 26 | 2 | Figure 4 shows no reliability | Agreed | Made |
@@ -542,10 +542,8 @@ other variant, which is why it is reported at all. We propose to
 reduce the subsection to these three sentences in the main text and
 move the numbers to the supplement.
 
-**Status (2026-12-02 10:42 PST).**
-**Not made.** The side-analysis subsection is unchanged. The
-shortening and the move of its numbers to the supplement are planned
-(`docs/80`, WP7).
+**Status (2026-12-02 10:55 PST).**
+**Change made, not committed.** The side analysis in the main text is one short paragraph without numbers. Its size contrast, a range over families, moved to the supplement with the other A4 material. **Not done.** The standard-error calibration remark for the variant was moved with it; its underlying table was not added.
 
 ### 16. "A single true decay parameter" (p. 16, l. 524)
 
@@ -605,10 +603,8 @@ We will label the rows directly ("Power" and "Change from previous
 analysis") and consider showing the change row as differences with
 named endpoints (for example "A3 to A4").
 
-**Status (2026-12-02 10:42 PST).**
-**Not made.** The row labels of the power-ladder figure are
-unchanged. The change needs a rerun of the figure script (`docs/80`,
-WP8).
+**Status (2026-12-02 10:55 PST).**
+**Change made, not committed.** The change row of the power figure is labeled 'Change from previous analysis' (it said 'rung'). **Not done.** The axis is not grouped by Part, and the figure was regenerated but not re-inspected.
 
 ### 19. Misspecified decay; A4 against A2 (p. 22)
 
@@ -652,12 +648,8 @@ A4 minus A2 by cell), but the figure shows only step-to-step
 changes, so A4 is compared with A3. We will add A4 minus A2 to the
 change row, or replace the change row with it.
 
-**Status (2026-12-02 10:42 PST).**
-**Not made.** The figure does not yet show A4 minus A2, and no
-simulation was rerun. The explanation of the error bars and of the
-low power in the misspecified-decay family was given in the response
-above only; the manuscript text was not changed for it. The
-increase in replicates was neither planned nor run.
+**Status (2026-12-02 10:55 PST).**
+**Partly made, not committed.** A paired A4 minus A2 step was added to script 37 (optional step G6>G10), and the Part 2 results report it: +0.022 (paired SE 0.013) in the base grid, -0.002 to +0.022 across families 1 to 4. **Not done.** It is reported in the text, not drawn in the figure, and the number of replicates was not increased. The sentence concluding that Part 2 buys little power at the reference alternatives is my reading of that contrast, not yet checked against the A3 gain reported earlier.
 
 ### 20. Fixed scenarios versus families (p. 22)
 
@@ -922,9 +914,7 @@ against the reviewers' intent.
 
 - Item 15, the shortened side analysis, with its numbers moved to the
   supplement (WP7).
-- Items 18 and 19, the labeled rows of the power figure and the A4
-  minus A2 contrast (WP8). The power figure was regenerated without A0,
-  but its rows are not yet labeled and A4 minus A2 is not shown.
+- Items 18 and 19: the figure axis grouped by Part, the A4 minus A2 contrast drawn in the figure, and more replicates.
 
 **Restructuring items left open.**
 

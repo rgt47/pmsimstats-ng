@@ -457,10 +457,14 @@ In the supplement, the first section is now "The starting analysis
 analyses, the comparison with the analysis exactly as published, and
 the baseline-row finding, with Tables S1 and S2.
 
-**Not done.** A0 remains as a row or a column in three main-text
-tables: the reference-cell table, the dropout table and the scoreboard
-over scenario families. The Discussion and the first Conclusion still
-state the A0 finding in a sentence or two. The supplement has no
+A0 was also removed from the three main-text tables that carried it
+(reference cell, dropout, scoreboard); the dropout caption points to the
+supplement.
+
+**Not done.** The size-adjusted power comparison, the sensitivity
+section, the Discussion and the first Conclusion still state A0 results
+in the main text; these are short comparative statements, kept on
+purpose because they are the finding that motivates Part 1. The supplement has no
 A0-inclusive size figure; A0 size is in Table S1 and the tables of the
 scenario families. The two derived summaries
 (`two-page-summary.md`, `summary.Rmd` and its template) still describe
@@ -604,7 +608,7 @@ analysis") and consider showing the change row as differences with
 named endpoints (for example "A3 to A4").
 
 **Status (2026-12-02 10:55 PST).**
-**Change made, not committed.** The change row of the power figure is labeled 'Change from previous analysis' (it said 'rung'). **Not done.** The axis is not grouped by Part, and the figure was regenerated but not re-inspected.
+**Change made, not committed.** The change row of the power figure is labeled 'Change from previous analysis' (it said 'rung'). The size and power figures now carry a dashed line between Part 1 (A1, A2) and Part 2 (A3, A4) in families 1 to 4, explained in the captions. **Not done.** The grouping is a divider, not a labeled axis bracket. I viewed the regenerated size and power figures once; the calibration figure was not viewed.
 
 ### 19. Misspecified decay; A4 against A2 (p. 22)
 
@@ -910,13 +914,12 @@ against the reviewers' intent.
 
 - Item 15, the shortened side analysis, with its numbers moved to the
   supplement (WP7).
-- Items 18 and 19: the figure axis grouped by Part, the A4 minus A2 contrast drawn in the figure, and more replicates.
+- Items 18 and 19: a labeled axis bracket by Part, the A4 minus A2 contrast drawn in the figure, and more replicates.
 
 **Restructuring items left open.**
 
 - The misspecified-decay results are still under "Stress scenarios"
   (item 14; needs a decision).
-- A0 still appears in three main-text tables (item 13).
 - The derived summaries (`two-page-summary.md`, `summary.Rmd`,
   `summary-template.Rmd`) still describe the five-rung ladder.
 

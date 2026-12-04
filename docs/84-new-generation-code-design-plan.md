@@ -232,8 +232,12 @@ Decided 2026-12-04:
   design field; designs outside the on-off structure are kept on the
   roadmap as runner extensions (E4, E5, E7), not excluded.
 
-Still open: decisions 2 to 6, the 'told versus given' model, and the
-choice of external reproduction targets.
+- 'Told versus given' is modeled as an expectancy mapping.
+- External reproduction targets for the first release: Grenet 2020,
+  Hedges 2023 and the Hendrickson-based stored runs (`docs/85`
+  section 7). Wang 2019 is skipped.
+
+Still open: decisions 2 to 6.
 
 ## 11. Evidence status
 

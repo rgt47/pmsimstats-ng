@@ -336,6 +336,13 @@ Internal (exact):
 - the paper 05 comparators (alternating, parallel, `RCT-OL`,
   `Compact2`) are reproduced.
 
+Decided 2026-12-04: the first release uses three external targets,
+Grenet 2020, Hedges 2023 and the Hendrickson-based stored runs. Wang
+2019 is skipped, so the `analyzed` flag has no external check in the
+first release. Carrozzo 2025 and Kunert 2008 are deferred (Kunert
+needs E1 and E2), and Blackston 2019 is excluded until its record is
+resolved.
+
 External (numbers reported in the sources, full text read):
 
 | Source | Target | Notes |
@@ -406,16 +413,18 @@ Freidlin 2014, Renfro 2017, Tong 2024, Guyatt 1986, Miller 1999.
 Decided 2026-12-04 (items 1, 2 and 4 below): version 1 is static
 two-treatment designs only; `analyzed` is a design field; designs
 outside the on-off structure stay on the roadmap as runner
-extensions. Items 3 and 5 remain open.
+extensions. Item 5 was decided the same day (three external targets,
+section 7). Item 3 ('told versus given') was decided as an expectancy
+mapping.
 
 1. Whether version 1 stops at static two-treatment designs, or
    whether Williams-type designs (E1, E2) belong in the first release.
 2. Whether `analyzed` is a design field or an analysis argument.
 3. Whether 'told versus given' (E3) is modeled as an expectancy
-   mapping or as a separate channel.
+   mapping or as a separate channel. Decided: an expectancy mapping.
 4. Whether designs outside the on-off structure (parallel enrichment
-   trials, stepped wedge) are in scope at all, or excluded explicitly
-   in the paper and the package documentation.
+   trials, stepped wedge) are in scope. Decided: they are kept on the
+   roadmap as runner extensions (E4, E5, E7), not excluded.
 5. Which external reproduction targets (section 7) are worth the
    effort, given that each needs matching the source's analysis.
 

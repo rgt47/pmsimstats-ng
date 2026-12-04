@@ -52,6 +52,8 @@ for (e in parse(here04)) {
       as.character(e[[2]]) %in% keep) eval(e, dgp)
 }
 stopifnot(all(keep %in% ls(dgp)))
+source('analysis/scripts/quick-sim/carryover-closed-form/31-general-sigma-builder.R')
+use_general_builder(dgp)
 
 CBM <- 0.25
 ALPHA <- 0.05

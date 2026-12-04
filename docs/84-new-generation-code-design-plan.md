@@ -291,6 +291,41 @@ What this does not show:
   `DESCRIPTION` says GPL 2.0 and its `LICENSE` file is GPL-3. `gxn1`
   copies no original code and its `License:` field is provisional.
 
+### 7.2 Phase 2 status (2026-12-04)
+
+`gxn1` commit 161eee0 adds `estimand()`, `closed_form()` and their helpers
+(`allocate_n()`, `contrast_weights()`, `path_moments()`,
+`pooled_slope()`, `treatment_moments()`) for the interaction estimator
+(E9, E9b) and the treatment-effect estimator, in base R.
+
+Verified by running:
+
+- Level 4: `closed_form()` equals all 576 stored cells of paper 01
+  (216 interaction, 144 treatment effect, 216 on-drug target; the
+  CO, 2-cycle and Hybrid designs, constructs CS and sep, N = 70) to
+  within 1e-10 (worst 5e-13).
+- Level 3: a self-contained Monte Carlo (4000 replicates per cell) agrees
+  with the closed forms in 15 comparisons of mean, SD and power (three
+  interaction specifications and the treatment effect under the drug and
+  null scenarios). Tolerances were 4 Monte Carlo standard errors for the
+  mean, 4 binomial standard errors for power and 6% for the SD. The draws
+  come from the builder's own matrices, so this checks the moment algebra,
+  not the builder.
+- Test totals: 119 checks without the reference repository, 182 with it.
+
+What this does not show:
+
+- The Monte Carlo check covers the Hybrid design, N = 70 and a few
+  specifications; shifts other than the mean-moderation shift have no
+  closed-form test.
+- The interaction contrast keeps the sign convention of the old scripts
+  (outcome reduction) and the treatment effect the opposite one; the two
+  were not unified.
+- The plan's item 'repair or replace script 01's main body' is not done:
+  script 01 and its figures were left unchanged.
+- The lme and CR2 analysis wrappers are not built (phase 3).
+- `R CMD check` has not been run.
+
 ## 8. Timing
 
 Start after paper 01 is submitted and its repository is tagged

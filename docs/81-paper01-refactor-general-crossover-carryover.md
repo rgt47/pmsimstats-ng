@@ -11,6 +11,8 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 33 (2026-12-04): abstract drafted (Appendix J); banner of the assembled draft updated.
+
 Revision 32 (2026-12-04): introduction and section 2 now list seven choices; roadmap updated; section 7 drafted (Appendix I). Correction: the sentence in section 5.3 saying the design ranking depends on the correlation structure was wrong (the ranking is the same, the gap differs); fixed in `report.Rmd` and Appendices B, C and G.
 
 Revision 31 (2026-12-04): section 6 (reporting checklist) drafted in `report.Rmd` and Appendix H.
@@ -2730,3 +2732,30 @@ Three points are to be emphasized. First, the choices of a data-generating proce
 - Section 7.2 gives advice (for planners, simulator authors) that rests on one design set and uncalibrated values.
 - The abstract is not written.
 - The conclusion repeats earlier points and adds no new result.
+
+
+## Appendix J. Draft text for the manuscript: abstract
+
+**Background.** Trials with carryover are planned by simulation, and a simulation shows only what its data-generating process (DGP) allows. We identify the DGP choices that change what a simulation shows, for the treatment effect and for the biomarker-by-treatment interaction.
+
+**Methods.** We reviewed ten simulation studies. A DGP builder with seven choices as arguments matched the original code, a package, and a second generator to rounding error. We computed closed-form results, confirmed by Monte Carlo (5,000 replicates), for a single-cycle crossover, a two-cycle crossover, and a Hybrid design (published parameters, N = 70).
+
+**Results.** None of the reviewed studies varied the half-life over a grid or checked the covariance matrix. Holding the biomarker-response correlation constant after first exposure biased the interaction estimator by 50%, 75%, and 100% in the three designs at every half-life from 0.1 to 2 weeks, and Hybrid power fell to 0.050. A decaying correlation restored power at 0.1 to 0.2 week. The treatment effect was biased by 4%, 12%, and 51% at a half-life of 1 week. The Hybrid design carried a further 18% bias from natural history and rejected a true null in 36% (compound symmetry) or 17% (separable correlation) of replicates. For 80% power for the interaction at 0.2 week, 87 participants were needed under compound symmetry and 233 under separable correlation.
+
+**Conclusions.** The estimand should be fixed before the DGP, and reports should give bias and size as well as power. We propose an 18-item checklist. Parameter values are not calibrated to a trial.
+
+**Keywords:** crossover design; N-of-1 trial; carryover; simulation; data-generating process; effect modifier
+
+### Notes on Appendix J
+
+| Statement | Source | Status |
+|---|---|---|
+| Ten studies; none varied the half-life over a grid or checked the covariance matrix | Appendix A | Convenience sample; marked [verify] in the body, not in the abstract |
+| Builder matched the original code, a package, and a second generator | Sections 6I and 6L | Mean and covariance only |
+| Closed forms confirmed by Monte Carlo at 5,000 replicates | Section 6H | 11 of 216 and 4 of 144 cells beyond 2 MCSE |
+| Biases 50%, 75%, 100%; power 0.050; restoration at 0.1 to 0.2 week | Sections 6E, 6H, 6J | Verified from stored closed forms |
+| Treatment-effect bias 4%, 12%, 51%; further 18%; null rejection 36% and 17% | Section 6J; 6H | Verified; 16.5% rounded to 17% |
+| 87 and 233 participants | `planning-n80-illustration.csv`, Hybrid, graded, half-life 0.2 | Computed from the closed form; not simulated at those N |
+| 18-item checklist | Section 6, Table 6 | Proposal, untested |
+
+The abstract has 246 words without headings and keywords. Structured, impersonal passive voice, as the journal genre expects; the `use_rgtvoice` register is not applied to the abstract.

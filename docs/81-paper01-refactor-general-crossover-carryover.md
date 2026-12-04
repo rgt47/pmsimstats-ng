@@ -11,6 +11,8 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 35 (2026-12-04): section 3.7 (estimators and closed forms, with derivations) added to the main text; derivation of the feasibility bound added to 2.5, monotonicity to 4.2, decomposition to 4.3; new check script `42-check-moment-formulas.R`.
+
 Revision 34 (2026-12-04): section 2.8 drafted (Appendix K): Hendrickson's process and the ten reviewed studies as special cases, with the level of support for each; section 7.4 shortened.
 
 Revision 33 (2026-12-04): abstract drafted (Appendix J); banner of the assembled draft updated.
@@ -2816,3 +2818,94 @@ Three points follow. First, none of the ten studies was reproduced with its own 
 - Designs of the ten studies (AB/BA, three- and four-cycle N-of-1, parallel group, 120 daily measurements) were not run through the builder.
 - Independent errors (Carrozzo, Cruz, Sturdevant, Blackston) are assumed representable by zero correlation between visits, not tested.
 - The earlier repair count should be rerun or cited from a stored file.
+
+
+## Appendix L. Draft text for the manuscript: section 3.7, estimators and closed forms
+
+Draft only, in the `use_rgtvoice` register. Derivations are in the main text at the user's request (2026-12-04).
+
+## 3.7 The estimators and their closed forms
+
+Both estimands are estimated here from a paired contrast, and power is computed from the distribution of that contrast. We state the results and derive them in this section, because section 4 rests on them.
+
+**The contrast.** Let $S_{it} = TV_{it} + PB_{it} + BR_{it}$ be the summed response of participant $i$ at post-baseline visit $t$, so that $Y_{it} = BL_i - S_{it}$. On a path $p$, let $a_t = 1/n_{on}$ at the on-drug visits and $a_t = -1/n_{off}$ at the off-drug visits, where $n_{on}$ and $n_{off}$ count the post-baseline visits of that path. The weights sum to zero, so the baseline level cancels and
+
+$$
+\Delta_i = \sum_t a_t Y_{it} = -D_i, \qquad D_i = \sum_t a_t S_{it}.
+$$
+
+The estimator of the treatment effect is the mean of $D_i$, the on-minus-off improvement. The estimator of the interaction is the least-squares slope of $\Delta_i$ on the biomarker $B_i$. We call the contrast E9 when it uses the post-baseline visits only. A variant, E9b, counts the baseline as one more off-drug visit, as the published analysis does.
+
+**Mean and variance.** Let $\boldsymbol{\mu}_S$ and $\Sigma_S$ be the mean and covariance of $(S_{it})_t$. Then
+
+$$
+\mathbb{E}[D] = \mathbf{a}^\top \boldsymbol{\mu}_S, \qquad \mathrm{Var}(D) = \mathbf{a}^\top \Sigma_S\, \mathbf{a},
+$$
+
+whatever the structure of $\Sigma_S$. Under compound symmetry with common correlation $\rho_{cs}$ and cross-component correlations $c_1$ (same visit) and $c_\times$ (other visits), write $m_1 = \sum a_t$, $m_2 = \sum a_t^2$, $m_\eta = \sum a_t \eta_t$, $m_{\eta\eta} = \sum a_t^2 \eta_t^2$, and $m_{2\eta} = \sum a_t^2 \eta_t$, with $\eta_t$ the design expectancy. Then
+
+$$
+\begin{aligned}
+\mathrm{Var}(D) = {} & (\sigma_{TV}^2 + \sigma_{BR}^2)\big[\rho_{cs} m_1^2 + (1 - \rho_{cs}) m_2\big]
+ + \sigma_{PB}^2 \big[\rho_{cs} m_\eta^2 + (1 - \rho_{cs}) m_{\eta\eta}\big] \\
+& + 2\sigma_{TV}\sigma_{BR}\big[c_\times m_1^2 + (c_1 - c_\times) m_2\big]
+ + 2(\sigma_{TV} + \sigma_{BR})\sigma_{PB}\big[c_\times m_1 m_\eta + (c_1 - c_\times) m_{2\eta}\big].
+\end{aligned}
+$$
+
+For E9, $m_1 = 0$. Under the separable form of section 2.3, $\mathrm{Cov}(S_t, S_s) = (\mathbf{s}_t^\top K \mathbf{s}_s) A_{ts}$, with $\mathbf{s}_t$ the vector of component standard deviations at visit $t$, and the variance is the corresponding double sum.
+
+**The half-life does not enter the variance.** In the expression above no term depends on $t_{1/2}$. The half-life enters the response block neither through a variance nor through a correlation. It enters through the means $\boldsymbol{\mu}_S$, and under the correlation encoding through the profile $g_t$ of the correlation between the biomarker and the drug response. Hence $\mathrm{Var}(D)$ is free of the half-life. The argument holds for matrices that are not repaired. A repair changes the response block, and the change depends on the half-life through the profile.
+
+**The slope.** Only $BR_t$ is correlated with $B$, with $\mathrm{Cov}(BR_t, B) = c_{bm} g_t \sigma_{BR}\sigma_B$. Therefore $\mathrm{Cov}(\Delta, B) = -\sum_t a_t\, c_{bm} g_t \sigma_{BR}\sigma_B$, and the population slope of $\Delta$ on $B$ is
+
+$$
+\beta = -\,c_{bm}\,\frac{\sigma_{BR}}{\sigma_B} \sum_t a_t g_t = -\,c_{bm}\,\frac{\sigma_{BR}}{\sigma_B}\,(1 - \bar g_{\mathrm{off}}),
+$$
+
+where the second form uses $g_t = 1$ on drug and $\bar g_{\mathrm{off}}$ is the mean of $g_t$ over the post-baseline off-drug visits. The slope is specific to a path. The pooled slope is the allocation-weighted average over paths. The residual variance of the slope regression is $\sigma_\Delta^2 = \mathrm{Var}(D) - \beta^2\sigma_B^2$. For E9b the baseline carries weight $-1/(n_{off}+1)$ and a profile value of zero, so the factor $1 - \bar g_{\mathrm{off}}$ becomes $1 - n_{off}\bar g_{\mathrm{off}}/(n_{off}+1)$.
+
+**Power within a path.** Given the biomarker values of the $n$ participants on a path, $\Delta$ is normal with a mean that is linear in $B$ and a residual variance $\sigma_\Delta^2$ that does not depend on $B$. The least-squares slope is then exactly normal, and its $t$ statistic is exactly noncentral $t$ with $n - 2$ degrees of freedom and noncentrality $\lambda = \beta\sqrt{SS_B}/\sigma_\Delta$, where $SS_B = \sum_i (B_i - \bar B)^2 \sim \sigma_B^2 \chi^2_{n-1}$. Power is the tail probability
+
+$$
+\Pr\big(|T_{n-2}(\lambda)| > t_{n-2,\,1-\alpha/2}\big),
+$$
+
+averaged over the law of $SS_B$. The profile $g_t$ enters only through $\beta$, that is, through $\bar g_{\mathrm{off}}$, and through $\sigma_\Delta^2$, which depends on $g_t$ only through $\beta$. The power of a path depends on the correlation profile only through the gap $1 - \bar g_{\mathrm{off}}$.
+
+**Power for the pooled statistic.** The analysis pools the paths under a common intercept. Let $w_p$ be the share of participants on path $p$, $\beta_p$ the path slope, $\mu_p = -\mathbf{a}_p^\top \boldsymbol{\mu}_{S,p}$ the path mean of $\Delta$, and $\tau_p^2 = \mathrm{Var}(D_p) - \beta_p^2\sigma_B^2$ the residual variance of the path. We treat the differences between path means and path slopes as extra residual variance, so that
+
+$$
+\bar\beta = \sum_p w_p \beta_p, \qquad
+\sigma_{\mathrm{res}}^2 = \sum_p w_p\Big[\tau_p^2 + (\mu_p - \bar\mu)^2 + \sigma_B^2(\beta_p - \bar\beta)^2\Big],
+$$
+
+and the noncentrality is $\lambda = \bar\beta\sqrt{SS_B}/\sigma_{\mathrm{res}}$ with $SS_B \sim \sigma_B^2\chi^2_{N-1}$ and $N - 2$ degrees of freedom. This is an approximation, because it ignores the differences in residual variance between paths. The per-path result is exact. In the Hybrid design the between-path term is under 0.7% of the total residual variance.
+
+**Power for the treatment effect.** Participants are allocated to paths in fixed numbers. Let $m_p = \mathbf{a}_p^\top \boldsymbol{\mu}_{S,p}$ and $v_p = \mathrm{Var}(D_p)$, and let $\bar m = \sum_p w_p m_p$. The estimate $\bar D$ has expected value $\bar m$ and variance $\sum_p w_p v_p / N$, since the path means are fixed by the allocation and do not vary between trials. The sample variance in the $t$ statistic has expected value $V = \sum_p w_p [v_p + (m_p - \bar m)^2]$, because it also contains the spread between path means. With $s^2 = \sum_p w_p v_p / V \le 1$, the statistic is approximately $(\bar m\sqrt{N}/\sqrt{V} + sZ)/\sqrt{\chi^2_{N-1}/(N-1)}$ for a standard normal $Z$. Dividing by $s$ gives a noncentral $t$ with $N - 1$ degrees of freedom and noncentrality $\bar m\sqrt{N}/(s\sqrt{V})$. The test rejects when $|T_{N-1}(\cdot)| > t_{N-1,\,1-\alpha/2}/s$. The approximation is that the sample variance is treated as a scaled chi-square variable. We checked the formula against Monte Carlo in 144 cells (section 4.1). Two consequences follow. If $\bar m = 0$ and the path means differ, as in the crossover designs under the null, then $s < 1$ and the rejection rate is below the nominal level. If $\bar m \ne 0$ under the null, as in the Hybrid design, it can exceed the nominal level, and it did.
+
+**What the means contain.** Write $\theta_p$ for the mean of $\mu_{BR,t}$ over the on-drug visits of path $p$, $\kappa_p = -$ the mean of $\mu_{BR,t}$ over the off-drug visits, $\pi_p = \mathbf{a}_p^\top\boldsymbol{\mu}_{PB}$ and $\nu_p = \mathbf{a}_p^\top\boldsymbol{\mu}_{TV}$. Then $m_p = \theta_p + \kappa_p + \pi_p + \nu_p$, and with $\theta = \sum_p w_p\theta_p$ the treatment effect of section 3.3, the bias of the estimate is $\bar m - \theta = \kappa + \pi + \nu$. The three parts are the carryover, the placebo contrast, and the natural-history contrast. The first depends on the half-life and the other two do not.
+
+### Notes on Appendix L
+
+Text inserted in `report.Rmd` as section 3.7, with additions to sections 2.5, 4.1, 4.2 and 4.3 (derivation of the feasibility bound, the monotonicity result, and the decomposition of the contrast).
+
+| Statement | Source | Status |
+|---|---|---|
+| Compound-symmetry variance of the contrast | Archived pre-refactor report, Appendix A.1; `42-check-moment-formulas.R` check 1 | Verified: the formula equals the builder's value for arm A on every path of three designs, relative difference 6e-16 |
+| Variance free of the half-life | Same; check 2 | Verified numerically for arms A and C over half-lives 0 to 2 weeks (range 0). The separable-form double sum was not checked separately |
+| Slope $\beta$ and the gap form | Archived Appendix A.1, Proposition 2; code `path_moments()` | Inspected; stored estimates agree (Section 6J) |
+| Within-path exact noncentral t | Archived Appendix A.2 | Inspected argument (joint normality); the stored per-path closed forms agree with Monte Carlo in Section 6H |
+| Pooled power approximation; under 0.7% between-path term | Archived Appendix A.2; `pooled()` in `01-e9-closed-form.R` | Approximation as stated there; the 0.7% figure was not rechecked |
+| Treatment-effect power with rescaled noncentral t, the factor s | `te_closed()` in `30-matrix-cells.R` (comments and code) | Inspected; the first version of this formula was wrong (Section 6H) and the corrected version agrees with Monte Carlo in 140 of 144 cells |
+| Conservative size in the crossover designs from s below 1; excess in the Hybrid design from a nonzero mean | Follows from the formula; stored null rejections 0.016, 0.032, 0.356 | Consistent with the stored values; derivation is mine |
+| Decomposition of the contrast mean into four parts | `te_path()` in `30-matrix-cells.R`; check 3 | Verified in 72 drug cells to 1e-14 |
+| Monotonicity derivative and proof | Archived Appendix A.3, Proposition 3; check 4 | Derivative checked numerically on 7 paths; stored power non-increasing in 6 design-structure combinations; pooled monotonicity not proved |
+| Schur complement, Kronecker factorization, bound term | Archived Appendix A.4 and A.5; check 5 | Algebra checked numerically for one profile; eigenvalue statements are standard results |
+
+**Gaps in the draft.**
+
+- The decaying-rule monotonicity is not proved for the pooled statistic.
+- The separable variance double sum and the 0.7% figure were not rechecked.
+- The treatment-effect power formula is approximate, and its size at the nominal level has not been verified for designs other than those of the matrix.
+- Length: the additions take the rendered draft from 37 to 41 pages. The journal's limit is not known (the author guidelines could not be fetched).

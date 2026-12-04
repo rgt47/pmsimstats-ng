@@ -155,8 +155,8 @@
   \renewcommand{\headrulewidth}{0pt}%
   \renewcommand{\footrulewidth}{0.4pt}}
 \renewcommand{\stampsource}{\textasciitilde{}/\allowbreak{}prj/\allowbreak{}res/\allowbreak{}36-pmsimstats-ng/\allowbreak{}pmsimstats-ng/\allowbreak{}analysis/\allowbreak{}report/\allowbreak{}01-dgp-mean-moderation-vs-mvn/\allowbreak{}report.Rmd}
-\renewcommand{\stamptime}{2026-12-04 09:23 PST}
-\renewcommand{\stampversion}{\detokenize{c38830c46-wip}}
+\renewcommand{\stamptime}{2026-12-04 09:35 PST}
+\renewcommand{\stampversion}{\detokenize{8b1db76cb-wip}}
 \usepackage{amssymb}
 \usepackage{booktabs}
 \usepackage{longtable}
@@ -227,7 +227,7 @@ The treatment effect behaves otherwise. Carryover biased the estimate of the dru
 
 These studies are exploratory. We used the published parameter values, a total sample size of 70, and a biomarker-response correlation of 0.25, and we did not calibrate to a real trial.
 
-We begin in section 2 with the framework. In section 3 we discuss the choice of estimand. Section 4 presents the failure modes, each with a derivation and a numerical check. Section 5 gives a worked illustration, section 6 contains the reporting checklist, and section 7 discusses what the results show, the limits of the work, and the forms of carryover that we leave to future work.
+We begin in section 2 with the framework. In section 3 we discuss the choice of estimand and state the estimators and their closed forms. Section 4 presents the failure modes, each with a derivation and a numerical check. Section 5 gives a worked illustration, section 6 contains the reporting checklist, and section 7 discusses what the results show, the limits of the work, and the forms of carryover that we leave to future work.
 
 \subsection{1.1 The prior studies in more detail}\label{the-prior-studies-in-more-detail}
 
@@ -315,7 +315,7 @@ A correlation matrix must be positive definite, and a strong effect modifier can
 
 \[c_{bm}^{\ast} = \left(\mathbf{g}^\top M^{-1} \mathbf{g}\right)^{-1/2},\]
 
-taken as the minimum over the paths of a design. For the Hybrid design without carryover we computed \(c_{bm}^{\ast} = 0.256\) under compound symmetry, 0.480 under separable correlation with \(\rho = 0.7\), and 0.340 with \(\rho = 0.9\). A simulation that specifies a correlation of 0.30 under compound symmetry has asked for a matrix that does not exist.
+taken as the minimum over the paths of a design. To see this, order the biomarker first and partition the correlation matrix as \(\begin{pmatrix} 1 & c_{bm}\tilde{\mathbf{g}}^\top \\ c_{bm}\tilde{\mathbf{g}} & M \end{pmatrix}\), with \(\tilde{\mathbf{g}}\) the profile padded with zeros at the \(TV\) and \(PB\) entries. A symmetric matrix with a positive definite block \(M\) is positive definite if and only if its Schur complement with respect to \(M\), here \(1 - c_{bm}^2\,\tilde{\mathbf{g}}^\top M^{-1}\tilde{\mathbf{g}}\), is positive. That complement is one minus the squared multiple correlation of the biomarker on the whole response trajectory, so no correlation can exceed what the trajectory explains. Under the separable form \(M = K \otimes A\), we have \(M^{-1} = K^{-1} \otimes A^{-1}\) and \(\tilde{\mathbf{g}} = \mathbf{e}_3 \otimes \mathbf{g}\), so that \(\tilde{\mathbf{g}}^\top M^{-1}\tilde{\mathbf{g}} = [K^{-1}]_{33}\,\mathbf{g}^\top A^{-1}\mathbf{g}\) with \([K^{-1}]_{33} = (1 + c_1)/\{(1 - c_1)(1 + 2c_1)\}\). The matrix \(M\) is itself valid for every schedule. The eigenvalues of \(K\) are \(1 + 2c_1\) and \(1 - c_1\) (twice), so \(K\) is positive definite for \(-\tfrac12 < c_1 < 1\). The matrix \(A\) is the correlation matrix of a stationary autoregressive process at distinct times, and it is positive definite. The eigenvalues of a Kronecker product are the products of the eigenvalues of its factors. For the Hybrid design without carryover we computed \(c_{bm}^{\ast} = 0.256\) under compound symmetry, 0.480 under separable correlation with \(\rho = 0.7\), and 0.340 with \(\rho = 0.9\). A simulation that specifies a correlation of 0.30 under compound symmetry has asked for a matrix that does not exist.
 
 What the software does next is a choice. The original DGP repairs the matrix silently and the simulation proceeds on an altered matrix. The extended DGP stops. In our experience the repair is problematic, because an attenuated interaction can then be read as a loss of power {[}verify{]}. One further point needs care. The placebo component has zero variance at a visit with zero expectancy, so the matrix is singular there by construction. We check the positive-variance block only and leave the degenerate components at their means.
 
@@ -478,7 +478,57 @@ Variance of the drug effect & Covariance (random effect), or a covariate-driven 
 \end{longtable}
 }
 
-The part that does not carry the estimand must still be valid. A treatment-effect simulation needs a covariance that is positive definite and realistic, since the covariance sets the variance of the contrast. In our Hybrid design, a natural-history contrast with no drug effect rejected the null in 36\% of replicates under compound symmetry. With the estimand fixed, we turn in section 4 to the choices that distort it.
+The part that does not carry the estimand must still be valid. A treatment-effect simulation needs a covariance that is positive definite and realistic, since the covariance sets the variance of the contrast. In our Hybrid design, a natural-history contrast with no drug effect rejected the null in 36\% of replicates under compound symmetry. With the estimand fixed, we state in section 3.7 the estimators and their closed forms. We then turn in section 4 to the choices that distort the estimates.
+
+\subsection{3.7 The estimators and their closed forms}\label{the-estimators-and-their-closed-forms}
+
+Both estimands are estimated here from a paired contrast, and power is computed from the distribution of that contrast. We state the results and derive them in this section, because section 4 rests on them.
+
+\textbf{The contrast.} Let \(S_{it} = TV_{it} + PB_{it} + BR_{it}\) be the summed response of participant \(i\) at post-baseline visit \(t\), so that \(Y_{it} = BL_i - S_{it}\). On a path \(p\), let \(a_t = 1/n_{on}\) at the on-drug visits and \(a_t = -1/n_{off}\) at the off-drug visits, where \(n_{on}\) and \(n_{off}\) count the post-baseline visits of that path. The weights sum to zero, so the baseline level cancels and
+
+\[\Delta_i = \sum_t a_t Y_{it} = -D_i, \qquad D_i = \sum_t a_t S_{it}.\]
+
+The estimator of the treatment effect is the mean of \(D_i\), the on-minus-off improvement. The estimator of the interaction is the least-squares slope of \(\Delta_i\) on the biomarker \(B_i\). We call the contrast E9 when it uses the post-baseline visits only. A variant, E9b, counts the baseline as one more off-drug visit, as the published analysis does.
+
+\textbf{Mean and variance.} Let \(\boldsymbol{\mu}_S\) and \(\Sigma_S\) be the mean and covariance of \((S_{it})_t\). Then
+
+\[\mathbb{E}[D] = \mathbf{a}^\top \boldsymbol{\mu}_S, \qquad \mathrm{Var}(D) = \mathbf{a}^\top \Sigma_S\, \mathbf{a},\]
+
+whatever the structure of \(\Sigma_S\). Under compound symmetry with common correlation \(\rho_{cs}\) and cross-component correlations \(c_1\) (same visit) and \(c_\times\) (other visits), write \(m_1 = \sum a_t\), \(m_2 = \sum a_t^2\), \(m_\eta = \sum a_t \eta_t\), \(m_{\eta\eta} = \sum a_t^2 \eta_t^2\), and \(m_{2\eta} = \sum a_t^2 \eta_t\), with \(\eta_t\) the design expectancy. Then
+
+\[\begin{aligned}
+\mathrm{Var}(D) = {} & (\sigma_{TV}^2 + \sigma_{BR}^2)\big[\rho_{cs} m_1^2 + (1 - \rho_{cs}) m_2\big]
+ + \sigma_{PB}^2 \big[\rho_{cs} m_\eta^2 + (1 - \rho_{cs}) m_{\eta\eta}\big] \\
+& + 2\sigma_{TV}\sigma_{BR}\big[c_\times m_1^2 + (c_1 - c_\times) m_2\big]
+ + 2(\sigma_{TV} + \sigma_{BR})\sigma_{PB}\big[c_\times m_1 m_\eta + (c_1 - c_\times) m_{2\eta}\big].
+\end{aligned}\]
+
+For E9, \(m_1 = 0\). Under the separable form of section 2.3, \(\mathrm{Cov}(S_t, S_s) = (\mathbf{s}_t^\top K \mathbf{s}_s) A_{ts}\), with \(\mathbf{s}_t\) the vector of component standard deviations at visit \(t\), and the variance is the corresponding double sum.
+
+\textbf{The half-life does not enter the variance.} In the expression above no term depends on \(t_{1/2}\). The half-life enters the response block neither through a variance nor through a correlation. It enters through the means \(\boldsymbol{\mu}_S\), and under the correlation encoding through the profile \(g_t\) of the correlation between the biomarker and the drug response. Hence \(\mathrm{Var}(D)\) is free of the half-life. The argument holds for matrices that are not repaired. A repair changes the response block, and the change depends on the half-life through the profile.
+
+\textbf{The slope.} Only \(BR_t\) is correlated with \(B\), with \(\mathrm{Cov}(BR_t, B) = c_{bm} g_t \sigma_{BR}\sigma_B\). Therefore \(\mathrm{Cov}(\Delta, B) = -\sum_t a_t\, c_{bm} g_t \sigma_{BR}\sigma_B\), and the population slope of \(\Delta\) on \(B\) is
+
+\[\beta = -\,c_{bm}\,\frac{\sigma_{BR}}{\sigma_B} \sum_t a_t g_t = -\,c_{bm}\,\frac{\sigma_{BR}}{\sigma_B}\,(1 - \bar g_{\mathrm{off}}),\]
+
+where the second form uses \(g_t = 1\) on drug and \(\bar g_{\mathrm{off}}\) is the mean of \(g_t\) over the post-baseline off-drug visits. The slope is specific to a path. The pooled slope is the allocation-weighted average over paths. The residual variance of the slope regression is \(\sigma_\Delta^2 = \mathrm{Var}(D) - \beta^2\sigma_B^2\). For E9b the baseline carries weight \(-1/(n_{off}+1)\) and a profile value of zero, so the factor \(1 - \bar g_{\mathrm{off}}\) becomes \(1 - n_{off}\bar g_{\mathrm{off}}/(n_{off}+1)\).
+
+\textbf{Power within a path.} Given the biomarker values of the \(n\) participants on a path, \(\Delta\) is normal with a mean that is linear in \(B\) and a residual variance \(\sigma_\Delta^2\) that does not depend on \(B\). The least-squares slope is then exactly normal, and its \(t\) statistic is exactly noncentral \(t\) with \(n - 2\) degrees of freedom and noncentrality \(\lambda = \beta\sqrt{SS_B}/\sigma_\Delta\), where \(SS_B = \sum_i (B_i - \bar B)^2 \sim \sigma_B^2 \chi^2_{n-1}\). Power is the tail probability
+
+\[\Pr\big(|T_{n-2}(\lambda)| > t_{n-2,\,1-\alpha/2}\big),\]
+
+averaged over the law of \(SS_B\). The profile \(g_t\) enters only through \(\beta\), that is, through \(\bar g_{\mathrm{off}}\), and through \(\sigma_\Delta^2\), which depends on \(g_t\) only through \(\beta\). The power of a path depends on the correlation profile only through the gap \(1 - \bar g_{\mathrm{off}}\).
+
+\textbf{Power for the pooled statistic.} The analysis pools the paths under a common intercept. Let \(w_p\) be the share of participants on path \(p\), \(\beta_p\) the path slope, \(\mu_p = -\mathbf{a}_p^\top \boldsymbol{\mu}_{S,p}\) the path mean of \(\Delta\), and \(\tau_p^2 = \mathrm{Var}(D_p) - \beta_p^2\sigma_B^2\) the residual variance of the path. We treat the differences between path means and path slopes as extra residual variance, so that
+
+\[\bar\beta = \sum_p w_p \beta_p, \qquad
+\sigma_{\mathrm{res}}^2 = \sum_p w_p\Big[\tau_p^2 + (\mu_p - \bar\mu)^2 + \sigma_B^2(\beta_p - \bar\beta)^2\Big],\]
+
+and the noncentrality is \(\lambda = \bar\beta\sqrt{SS_B}/\sigma_{\mathrm{res}}\) with \(SS_B \sim \sigma_B^2\chi^2_{N-1}\) and \(N - 2\) degrees of freedom. This is an approximation, because it ignores the differences in residual variance between paths. The per-path result is exact. In the Hybrid design the between-path term is under 0.7\% of the total residual variance.
+
+\textbf{Power for the treatment effect.} Participants are allocated to paths in fixed numbers. Let \(m_p = \mathbf{a}_p^\top \boldsymbol{\mu}_{S,p}\) and \(v_p = \mathrm{Var}(D_p)\), and let \(\bar m = \sum_p w_p m_p\). The estimate \(\bar D\) has expected value \(\bar m\) and variance \(\sum_p w_p v_p / N\), since the path means are fixed by the allocation and do not vary between trials. The sample variance in the \(t\) statistic has expected value \(V = \sum_p w_p [v_p + (m_p - \bar m)^2]\), because it also contains the spread between path means. With \(s^2 = \sum_p w_p v_p / V \le 1\), the statistic is approximately \((\bar m\sqrt{N}/\sqrt{V} + sZ)/\sqrt{\chi^2_{N-1}/(N-1)}\) for a standard normal \(Z\). Dividing by \(s\) gives a noncentral \(t\) with \(N - 1\) degrees of freedom and noncentrality \(\bar m\sqrt{N}/(s\sqrt{V})\). The test rejects when \(|T_{N-1}(\cdot)| > t_{N-1,\,1-\alpha/2}/s\). The approximation is that the sample variance is treated as a scaled chi-square variable. We checked the formula against Monte Carlo in 144 cells (section 4.1). Two consequences follow. If \(\bar m = 0\) and the path means differ, as in the crossover designs under the null, then \(s < 1\) and the rejection rate is below the nominal level. If \(\bar m \ne 0\) under the null, as in the Hybrid design, it can exceed the nominal level, and it did.
+
+\textbf{What the means contain.} Write \(\theta_p\) for the mean of \(\mu_{BR,t}\) over the on-drug visits of path \(p\), \(\kappa_p = -\) the mean of \(\mu_{BR,t}\) over the off-drug visits, \(\pi_p = \mathbf{a}_p^\top\boldsymbol{\mu}_{PB}\) and \(\nu_p = \mathbf{a}_p^\top\boldsymbol{\mu}_{TV}\). Then \(m_p = \theta_p + \kappa_p + \pi_p + \nu_p\), and with \(\theta = \sum_p w_p\theta_p\) the treatment effect of section 3.3, the bias of the estimate is \(\bar m - \theta = \kappa + \pi + \nu\). The three parts are the carryover, the placebo contrast, and the natural-history contrast. The first depends on the half-life and the other two do not.
 
 \section{4. Failure modes}\label{failure-modes}
 
@@ -486,7 +536,7 @@ Section 2 listed the choices that define the process, and section 3 fixed the tw
 
 \subsection{4.1 The evidence and its limits}\label{the-evidence-and-its-limits}
 
-Unless we say otherwise, the results use the published parameter values, a total sample size of 70, a biomarker-response correlation \(c_{bm} = 0.25\), and the three designs of the matrix: the single-cycle crossover, the two-cycle crossover, and the Hybrid design. The estimators are paired contrasts. For these the expected value and the power follow in closed form from the covariance matrix, and we computed them exactly. We checked the closed forms against Monte Carlo at 5,000 replicates per cell. For the interaction, 11 of 216 cells lay beyond two Monte Carlo standard errors, against about 10 expected. For the treatment effect, 4 of 144 lay beyond, against about 6 expected.
+Unless we say otherwise, the results use the published parameter values, a total sample size of 70, a biomarker-response correlation \(c_{bm} = 0.25\), and the three designs of the matrix: the single-cycle crossover, the two-cycle crossover, and the Hybrid design. The estimators are paired contrasts. For these the expected value and the power follow in closed form from the covariance matrix (section 3.7), and we computed them exactly. We checked the closed forms against Monte Carlo at 5,000 replicates per cell. For the interaction, 11 of 216 cells lay beyond two Monte Carlo standard errors, against about 10 expected. For the treatment effect, 4 of 144 lay beyond, against about 6 expected.
 
 These checks have a limit. The closed form and the Monte Carlo draw on the same builder, so their agreement tests the algebra and not the process. The evidence for the process is of another kind. The builder reproduces the original code in 288 cells, the package implementation in the configurations we tested, and the generator of the carryover-sensitivity study in 120 cells, all to rounding error. In section 4.2 we add a Monte Carlo comparison with the published code itself.
 
@@ -540,6 +590,12 @@ Table 1. Power of the interaction test and relative bias of the estimator's expe
 
 Three features deserve comment. First, under the constant rule the bias is the same at every half-life from 0.1 to 2 weeks. The loss does not grow with the carryover, because the cancellation is exact as soon as the carryover is positive. Second, the loss is not a loss of the interaction. The target did not change, and the estimator stopped returning it. Third, the decaying rule is not free of bias. The estimator's off-drug visits retain part of the coupling at longer half-lives, so the bias rises from 9.4\% at 0.5 week to 44.9\% at 2 weeks in the Hybrid design. We read this as a property of the contrast and not of the process. An analysis that estimates the on-drug slope directly may avoid it, but we did not score such an analysis here.
 
+\textbf{Monotonicity under the decaying rule.} Under the decaying rule, \(g_t = 2^{-t_{sd,t}/t_{1/2}}\) at the off-drug visits after exposure, where \(t_{sd,t}\) is the time since discontinuation. On a path with at least one such visit,
+
+\[\frac{d\bar g_{\mathrm{off}}}{dt_{1/2}} = \frac{\ln 2}{n_{off}\,t_{1/2}^2} \sum_{t\ \mathrm{off}} t_{sd,t}\, 2^{-t_{sd,t}/t_{1/2}} > 0 .\]
+
+By section 3.7 the slope \(|\beta|\) falls strictly as \(\bar g_{\mathrm{off}}\) rises. The variance \(\mathrm{Var}(D)\) does not change, so \(\sigma_\Delta^2 = \mathrm{Var}(D) - \beta^2\sigma_B^2\) rises strictly. The noncentrality of each path therefore falls strictly, and so does its power, because the power of a noncentral \(t\) test increases with \(|\lambda|\). On a path whose off-drug visits all precede the first exposure, \(\bar g_{\mathrm{off}} = 0\) at every half-life and the power is constant. As \(t_{1/2} \to 0\) the gap \(1 - \bar g_{\mathrm{off}}\) tends to 1, the value without carryover. As \(t_{1/2} \to \infty\) it tends to 0, which is the constant rule. For the pooled statistic the residual variance also contains the between-path spread of the means, which depends on the half-life. We did not prove monotonicity there. The stored closed-form power was non-increasing in the half-life from 0.1 to 2 weeks in all six combinations of design and correlation structure.
+
 \textbf{Independent check.} Do the numbers survive a run of the published code? In the Hybrid design the published code and analysis gave power of 0.668 without carryover, and 0.126, 0.092, and 0.094 at half-lives of 0.1, 0.2, and 1 week under the constant rule (500 replicates; Monte Carlo standard error about 0.013). The decaying correlation gave 0.638, 0.656, and 0.462. We redrew these cells from the builder and analyzed them with the published model. The results agreed within Monte Carlo error. At 1 week, 4,000 replicates gave 0.085 (standard error 0.004) under the constant rule and 0.467 (0.008) under the decaying rule. The agreement is statistical. The stored runs could not be reproduced draw for draw, even with the original script, on the machine we used {[}verify{]}.
 
 \textbf{Qualifications.} The value 0.050 is specific to the contrast that excludes the baseline visit. If the baseline is counted as off drug, power under the constant rule is 0.081 in the Hybrid design, and the published mixed model gives 0.08 to 0.11. `Falls to near the test size' is accurate, and `equals the test size' is not. The statement `under any carryover' holds only for designs in which every off-drug visit follows an exposure. The mean-shift encoding is unaffected, because it acts only on drug.
@@ -550,7 +606,7 @@ Three features deserve comment. First, under the constant rule the bias is the s
 
 \textbf{The choice.} Carryover enters the mean of the drug-response component. The treatment effect of section 3.3 is the mean drug response over the on-drug visits, which carryover does not change.
 
-\textbf{What it implies.} The paired on-minus-off contrast has expected value equal to the design contrast. That is the treatment effect plus a carryover term, plus the contrasts of the placebo response and the natural history. We computed the three parts separately. The identity design contrast = treatment effect + carryover term held in all 72 drug cells, to \(10^{-14}\).
+\textbf{What it implies.} By section 3.7, the paired on-minus-off contrast has expected value \(\bar m = \theta + \kappa + \pi + \nu\), where \(\theta\) is the treatment effect, \(\kappa\) the carryover part, \(\pi\) the placebo contrast, and \(\nu\) the natural-history contrast. The bias is \(\kappa + \pi + \nu\). Only \(\kappa\) depends on the half-life. We computed the parts separately. The expected value equalled the sum of the four parts in all 72 drug cells, to \(10^{-14}\).
 
 \textbf{The numbers.} Table 2 gives the bias of the expected value against the treatment effect.
 

@@ -11,6 +11,13 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 19 (2026-12-03): the citation keys of Appendices A to C added to
+`references.bib` (ten entries; fields from Zotero, DOIs checked against
+Crossref). Open points are listed under 'Citation keys' at the end.
+
+Revision 18 (2026-12-03): section 2 (the framework) drafted as Appendix
+C, with the largest feasible correlation recomputed for the Hybrid design.
+
 Revision 17 (2026-12-03): introduction drafted as Appendix B. Section
 6H clarified: the 51 percent treatment-effect bias in D3 is total bias, of
 which carryover is 33 points.
@@ -1641,8 +1648,8 @@ and no code or simulation was run. Section 6 statuses reflect that.
 
 ## Appendix A. Draft text for the manuscript: prior simulation studies
 
-Draft only. Citation keys are placeholders to be created in
-`references.bib`. The wording follows the extraction in Section 6B and
+Draft only. Citation keys are entries of
+`analysis/report/references.bib`. The wording follows the extraction in Section 6B and
 inherits its limits: ten studies, a convenience sample, extractions
 not independently checked. Items marked [verify] should be rechecked
 against the papers before submission.
@@ -1650,27 +1657,27 @@ against the papers before submission.
 > **Prior simulation studies of crossover designs with carryover.**
 > We reviewed ten simulation or analytic studies of crossover,
 > N-of-1 and related designs in which carryover is considered
-> [chen2014; blackston2019; carrozzo2025; gartner2023; sturdevant2021;
-> cruz2024; shi2024; grenet2020; percha2019; liao2023]. They were
+> [chen2014; blackston2019; carrozzoTwoArm2025; gartner2023; sturdevant2021;
+> cruz2026; shi2024; grenet2020; percha2019; liao2023]. They were
 > identified from our reference library and a limited web search, not
 > by a systematic search, so we describe them as examples and make no
 > claim about the literature as a whole.
 >
 > In these studies carryover entered the data-generating process as a
 > term in the mean. It took the form of a fixed fraction of the
-> preceding treatment effect [chen2014; carrozzo2025], a fixed shift
+> preceding treatment effect [chen2014; carrozzoTwoArm2025], a fixed shift
 > [blackston2019], a constant [shi2024], a linear decay over a stated
 > period [sturdevant2021], an exponential wash-in and wash-out at fixed
 > parameter settings [gartner2023; percha2019], lagged coefficients
 > including a geometric curve [liao2023], or a smooth function of time
-> within the period [cruz2024]. One analytic treatment assumed no
+> within the period [cruz2026]. One analytic treatment assumed no
 > carryover [grenet2020]. In none of these studies did carryover act
 > through the covariance structure, and none varied a carryover decay
 > rate or half-life over a grid [verify]. Autoregressive errors were
 > simulated in two studies [chen2014; liao2023]; four used independent
 > errors. The estimand was the treatment effect in seven studies, the
 > carryover parameter or carryover functions in three
-> [sturdevant2021; cruz2024; liao2023], a biomarker-by-treatment
+> [sturdevant2021; cruz2026; liao2023], a biomarker-by-treatment
 > interaction in one [grenet2020], and a correlation parameter in one
 > [liao2023]. We did not find a statement in any of them that the
 > covariance matrix of the simulated data had been checked for
@@ -1681,7 +1688,7 @@ against the papers before submission.
 > influence on estimates [chen2014]. Others reported inflated type I
 > error for N-of-1 and crossover designs [blackston2019] or lost power
 > with type I error controlled only under a sign condition on the
-> carryover [shi2024; carrozzo2025]. A simulator study reported that
+> carryover [shi2024; carrozzoTwoArm2025]. A simulator study reported that
 > adding blocks beyond four increased the effect of carryover on the
 > estimate [percha2019]. These differences coincide with differences
 > in how carryover was specified and analyzed, which is the reason we
@@ -1695,8 +1702,8 @@ against the papers before submission.
 
 ## Appendix B. Draft text for the manuscript: introduction
 
-Draft only. Citation keys are placeholders to be created in
-`references.bib`. Voice follows `analysis/report/STYLE.md`. Items marked
+Draft only. Citation keys are entries of
+`analysis/report/references.bib`. Voice follows `analysis/report/STYLE.md`. Items marked
 [verify] rest on evidence with stated limits. The notes after the quoted
 text give the source of each claim. Numbers are from Sections 6E, 6H and
 6I and were computed with the published parameter values, N = 70 and
@@ -1710,11 +1717,11 @@ $c_{bm}$ = 0.25. The studies are exploratory.
 >
 > Five choices appear to matter most. The first is how the response is divided into processes. The second is where carryover enters, whether in the mean, in the effect, or in the dependence between visits. The third is how the correlation between visits is built. The fourth is what the software does when an effect modifier is specified so strongly that the covariance matrix is not valid. The fifth is which quantity the simulation is meant to estimate.
 >
-> What have others done? We reviewed ten simulation or analytic studies of crossover, N-of-1, and related designs in which carryover is considered [chen2014; blackston2019; carrozzo2025; gartner2023; sturdevant2021; cruz2024; shi2024; grenet2020; percha2019; liao2023]. They came from our reference library and a limited web search, so we regard them as examples and make no claim about the literature as a whole. Where a study states how carryover entered, it was a term in the mean. In none of them did carryover act through the covariance structure, and none varied a decay rate or half-life over a grid [verify]. We found no statement that the covariance matrix had been checked for validity [verify].
+> What have others done? We reviewed ten simulation or analytic studies of crossover, N-of-1, and related designs in which carryover is considered [chen2014; blackston2019; carrozzoTwoArm2025; gartner2023; sturdevant2021; cruz2026; shi2024; grenet2020; percha2019; liao2023]. They came from our reference library and a limited web search, so we regard them as examples and make no claim about the literature as a whole. Where a study states how carryover entered, it was a term in the mean. In none of them did carryover act through the covariance structure, and none varied a decay rate or half-life over a grid [verify]. We found no statement that the covariance matrix had been checked for validity [verify].
 >
-> Their conclusions differ. One study reported that carryover of 20% of the treatment effect had little influence on the estimates [chen2014]. Others reported inflated type I error [blackston2019] or lost power [shi2024; carrozzo2025]. These differences coincide with differences in how carryover was specified and analyzed. Unfortunately, the reports rarely give enough detail for the reader to separate the two.
+> Their conclusions differ. One study reported that carryover of 20% of the treatment effect had little influence on the estimates [chen2014]. Others reported inflated type I error [blackston2019] or lost power [shi2024; carrozzoTwoArm2025]. These differences coincide with differences in how carryover was specified and analyzed. Unfortunately, the reports rarely give enough detail for the reader to separate the two.
 >
-> Hendrickson et al. [hendrickson2020] described a data-generating process that divides the response into a drug-response component, a placebo-response component, and a natural-history component. Each component has its own time clock. Carryover attaches to the drug-response component only. A biomarker effect is encoded as a correlation between the biomarker and that component. Dividing a response in this way is not new. Pharmacometric trial simulation and epilepsy trial simulators combine natural history, placebo response, and drug effect, although for other designs [pharmacometric records; goldenholz]. Classical crossover models divide the response into direct, period, carryover, and subject terms, but on the analysis side [jones2014].
+> Hendrickson et al. [hendrickson2020] described a data-generating process that divides the response into a drug-response component, a placebo-response component, and a natural-history component. Each component has its own time clock. Carryover attaches to the drug-response component only. A biomarker effect is encoded as a correlation between the biomarker and that component. Dividing a response in this way is not new. Pharmacometric trial simulation and epilepsy trial simulators combine natural history, placebo response, and drug effect, although for other designs [wang2019; goldenholz2015]. Classical crossover models divide the response into direct, period, carryover, and subject terms, but on the analysis side [jones2014crossover].
 >
 > To the best of our knowledge, no other simulation framework for crossover or N-of-1 designs combines mechanism-specific processes, carryover on the drug process, and a predictive biomarker. We reached this view from a search of two bibliographic databases, and the search has limits that we describe in the supplement [verify]. We take the structure of the original DGP as our basis because it separates mechanisms that a crossover design confounds. We treat it as a framework for any crossover-type design and not as the description of one design.
 >
@@ -1749,3 +1756,137 @@ not drafted. The introduction promises it. The treatment-effect target
 is not yet defined by paper 04. The mixed-model results (25% to 27%
 rejection in the Hybrid design) are not in the introduction because the
 arm has 300 replicates and a random intercept only.
+
+
+## Appendix C. Draft text for the manuscript: section 2, the framework
+
+Draft only, in the `use_rgtvoice` register. Citation keys are
+entries of `analysis/report/references.bib`. Items marked [verify] rest on project records that were not
+rechecked. Notation follows `analysis/report/NOTATION.md`. The text
+follows the introduction in Appendix B, whose roadmap assigns section 2
+to the framework and section 3 to the estimand.
+
+**2. A framework for the data-generating process**
+
+The introduction named five choices that determine what a simulation can show. Four of them concern the process itself and are taken up in this section, together with two further choices, the encoding of the effect modifier and the design. The fifth, the estimand, is the subject of section 3. We begin with the response model and proceed to carryover, the dependence between visits, the effect modifier, and feasibility.
+
+**2.1 The response model**
+
+We do not simulate the observed score as a single process. For participant $i$ at visit $t$ we write
+
+$$
+Y_{it} = BL_i - \left(BR_{it} + PB_{it} + TV_{it}\right),
+$$
+
+where $BL_i$ is the baseline level and a larger response lowers the score. The drug-response component $BR$ has a modified Gompertz mean $G(t_{od}; m, d, r)$ in the cumulative time on drug $t_{od}$, which restarts at zero when the drug is resumed. The placebo-response component $PB$ has a mean of the same family in the time under positive expectancy, multiplied by the design expectancy $\eta_t$, and a standard deviation of $\sigma_{PB}\eta_t$. The natural-history component $TV$ has a mean of the same family in the time in the trial. Each component therefore runs on its own clock, one driven by exposure, one by expectancy, and one by time alone. The model has no separate error term, since the component variances carry the residual variation.
+
+This division follows Hendrickson et al. [hendrickson2020]. Its value for a crossover design is that the design confounds the three clocks in a known way. A simulation that keeps them apart can attach carryover to the drug and to nothing else. It can also score an estimator against a truth that is known for each component. We shall treat the three components as additive, although a product term for the drug and the placebo is a possible extension.
+
+**2.2 Where carryover enters**
+
+In the studies we reviewed, carryover was a term in the mean. We follow that convention for the drug-response component, and in section 2.4 we shall let it enter the dependence as well. At an off-drug visit after exposure, the anchored form of the mean is
+
+$$
+\mu_{BR,t} = \mu_{BR,\mathrm{last}}\, 2^{-t_{sd}/t_{1/2}} = \mu_{BR,\mathrm{last}}\, e^{-\lambda t_{sd}},
+$$
+
+where $\mu_{BR,\mathrm{last}}$ is the mean at the last on-drug visit, $t_{sd}$ is the time since discontinuation, $t_{1/2}$ is the half-life, and $\lambda = \ln 2 / t_{1/2}$. The original DGP applies the decay to the previous adjusted mean while $t_{sd}$ already accumulates the elapsed time. The elapsed time is then counted twice after the first off-drug visit in a run. We call this the compounding form. It lowers the carryover that a design carries. In our single-cycle, two-cycle, and Hybrid designs, the bias of the treatment effect at a two-week half-life was 29%, 17%, and 19% smaller than under the anchored form. Other decay families, such as linear or Weibull, may be substituted for the exponential. We use the exponential because it is tied to a half-life that can be varied over a grid.
+
+**2.3 Dependence between visits**
+
+The baseline, the biomarker, and the three components are drawn jointly from a multivariate normal distribution. The correlation matrix therefore carries two kinds of dependence. Within a component, the original DGP uses a common correlation $\rho_{cs}$ at every lag (compound symmetry). The alternative is first-order autoregressive correlation $\rho^{|w_t - w_s|}$ in calendar weeks. Between components, the correlation is $c_1$ at the same visit and $c_\times$ at different visits. It can be held constant at $c_\times$, decay as $c_\times \rho^{|w_t - w_s|}$, or follow the separable form $c_1 \rho^{|w_t - w_s|}$. In the separable form the response block is the Kronecker product $M = K \otimes A$ of the cross-component matrix $K$ and the temporal matrix $A$.
+
+But does the choice matter? It does for two quantities. It changes the largest correlation that the matrix can support, as section 2.5 shows. It also changes the absolute power of every design. In our matrix, separable correlation lowered the interaction power without carryover from 0.62, 0.74, and 0.72 to 0.19, 0.39, and 0.33 in the three designs. The pattern across the rules for the effect modifier stayed the same.
+
+**2.4 The effect modifier**
+
+We consider a biomarker $B_i$ that modifies the drug response. The correlation encoding places the modifier in the covariance, as $\mathrm{Cor}(B_i, BR_{it}) = c_{bm} g_t$. The profile $g_t$ states how much of the on-drug correlation remains at visit $t$. The original DGP sets $g_t = 1$ wherever the mean drug response is not zero. Under carryover this holds at every visit after the first exposure, and we call it constant correlation after first exposure. The extended DGP sets $g_t = 1$ on drug, $g_t = \phi_t = e^{-\lambda t_{sd}}$ off drug after exposure, and $g_t = 0$ before the first exposure. We call this the decaying correlation. The mean-shift encoding leaves the covariance alone and adds $\beta_{bm}\sigma_{BR} z_i$ to $BR_{it}$ at on-drug visits, where $z_i$ is the standardized biomarker.
+
+Unfortunately, the constant correlation removes most of the effect it is meant to carry. At a half-life above zero, interaction power under that rule fell to 0.050 in the Hybrid design and to 0.096 in the two-cycle design, against 0.72 and 0.74 without carryover. In the single-cycle design it fell to 0.18 to 0.20, against 0.62. We present the evidence in section 4. The biomarker may also correlate with the placebo response, the natural history, or the baseline. These correlations are confounds of the interaction and not part of it, and the framework treats them as separate settings.
+
+**2.5 Feasibility**
+
+A correlation matrix must be positive definite, and a strong effect modifier can violate this. For a given profile $\mathbf{g}$ the matrix is positive definite if and only if the correlation matrix $M$ of the components is positive definite and $c_{bm}^2\, \mathbf{g}^\top M^{-1} \mathbf{g} < 1$ (the Schur complement). The largest feasible correlation is therefore
+
+$$
+c_{bm}^{\ast} = \left(\mathbf{g}^\top M^{-1} \mathbf{g}\right)^{-1/2},
+$$
+
+taken as the minimum over the paths of a design. For the Hybrid design without carryover we computed $c_{bm}^{\ast} = 0.256$ under compound symmetry, 0.480 under separable correlation with $\rho = 0.7$, and 0.340 with $\rho = 0.9$. A simulation that specifies a correlation of 0.30 under compound symmetry has asked for a matrix that does not exist.
+
+What the software does next is a choice. The original DGP repairs the matrix silently and the simulation proceeds on an altered matrix. The extended DGP stops. In our experience the repair is problematic, because an attenuated interaction can then be read as a loss of power [verify]. One further point needs care. The placebo component has zero variance at a visit with zero expectancy, so the matrix is singular there by construction. We check the positive-variance block only and leave the degenerate components at their means.
+
+**2.6 The design as input**
+
+A design enters through its visit schedule, its expectancy at each visit, and the drug state at each visit along each path. These give the clocks $t_{od}$, $t_{sd}$, and the time under positive expectancy, and so the means and the profile $g_t$. Participants are allocated to paths in fixed numbers, as in the original DGP. We have not examined dropout or randomized allocation in this paper.
+
+**2.7 The choices together**
+
+| Choice | Original DGP | Extended DGP | Other values |
+|---|---|---|---|
+| Components | $BR$, $PB$, $TV$ | same | any set that includes $BR$ |
+| Carryover in the mean | compounding | anchored | other decay families |
+| Correlation within a component | compound symmetry | first-order autoregressive | any function of the lag |
+| Correlation between components | constant | separable | decaying or other |
+| Effect modifier | constant correlation after first exposure | decaying correlation | mean shift; correlations with $PB$, $TV$, $BL$ |
+| Invalid matrix | repair | stop | none |
+| Design | schedule and paths | same | washout, several cycles |
+
+A published matrix is one point in this space. We have written a builder that takes each choice as an argument. It reproduces the original DGP in 288 cells and the package implementation in the configurations we tested, to rounding error. The choice that governs which row of the table matters is the estimand, and we turn to it in section 3.
+
+### Notes on Appendix C
+
+| Statement | Source | Status |
+|---|---|---|
+| No separate error term; $Y = BL - (BR+PB+TV)$ | `R/generateData.R` (outcome is `BL - rowSums(components)`), and `build()`/`draw_path()` in `04` | Inspected. Section 6C writes an $\varepsilon$ term that the code does not have |
+| Component means, clocks, SDs | `buildSigma()`, `04` `build()`, Section 6C | Inspected; the builder reproduces them to rounding error (Section 6I) |
+| Anchored and compounding carryover forms; the double counting of elapsed time | Code comment in `buildSigma()` and `04`; Section 6H | Inspected |
+| Compounding versus anchored difference in TE bias at 2 weeks: 29%, 17%, 19% | Section 6H (relative difference of the compounding bias from the anchored bias) | Verified in the 6H run; the text above says 'of the anchored value', which is how the percentage was computed |
+| Separable correlation lowers no-carryover interaction power from 0.62, 0.74, 0.72 to 0.19, 0.39, 0.33 | Section 6H (CS against separable, E9, no carryover) | Verified; E9 only |
+| Interaction power under the constant rule: 0.050, 0.096, 0.18 to 0.20, against 0.72, 0.74, 0.62 without carryover | Section 6H (E9, compound symmetry, half-lives 0.1 to 2 weeks) | Verified; the numbers replace an earlier looser phrase, 'almost indistinguishable from no interaction', which the single-cycle result does not support |
+| Largest feasible correlation, Hybrid, no carryover: 0.256 (CS), 0.480 ($\rho$ 0.7), 0.340 ($\rho$ 0.9) | Computed with the builder on 2026-12-03 for the four Hybrid paths; the minimum over paths | Verified. The 0.474 in the project notes is a different design's value and was not recomputed |
+| Repair makes an attenuated interaction look like lost power | Project notes (two paper 02 jobs) | [verify]; not rechecked here |
+| Zero-variance placebo block at zero expectancy | `buildSigma()` comment and the 2026-10-26 note in the project guidelines | Inspected |
+| Builder agreement: 288 cells, package configurations | Section 6I | Verified |
+| 'In our experience the repair is problematic' | The author's voice register; not a measurement | Reword if a measurement is wanted |
+
+**Gaps in the draft.**
+
+- The dual-channel (combined) moderation is deliberately not
+  mentioned. The project guidelines say paper 01 must not reference it
+  (it belongs to paper 11). The general paper may revisit this, which is
+  a decision for you.
+- The introduction lists five choices and does not list the encoding of
+  the effect modifier or the design. Section 2 treats both. The
+  introduction should be amended to match.
+- The product term for the drug and the placebo is mentioned without
+  evidence that it has been examined.
+- Section 4 is promised for the evidence on the constant rule. It does
+  not exist yet.
+
+
+### Citation keys (revision 19)
+
+Keys in Appendices A to C now exist in `analysis/report/references.bib`
+(ten entries added 2026-12-03; fields from Zotero, checked against
+Crossref by DOI). Changes of key: `cruz2024` to `cruz2026` (the journal
+version, *Statistics in Medicine* 2026; the arXiv record `SZ53S2VQ` is
+dated 2024); `carrozzo2025` to `carrozzoTwoArm2025` (the existing
+`carrozzo2025` entry has 'and others' and a shortened title and is used
+by other manuscripts, so it was left alone); `jones2014` to
+`jones2014crossover`; and 'pharmacometric records' to `wang2019` and
+`goldenholz2015`. The other pharmacometric records of Section 6D are not
+cited in the introduction.
+
+**Points to check.**
+
+- Zotero item `DEDFYGBL` (Blackston et al. 2019) carries the tag
+  `FABRICATED-no-such-paper` and a Zotero citation key
+  `chenComparisonAggregatedNof12020`. Crossref returns the paper under
+  DOI 10.3390/healthcare7040137 with the same title and authors, so the
+  tag appears to be wrong. I did not change it.
+- Grenet et al.: Zotero lists the second author as Claire Blanc and
+  Crossref as Corentin Blanc. The entry follows Crossref. Not resolved.
+- Cruz et al.: the journal record lists Cruz, Melo, Mylona. Section 6B
+  writes 'Cruz, Mylona and Melo', from the arXiv version.
+- The entries were not compared with the PDFs.

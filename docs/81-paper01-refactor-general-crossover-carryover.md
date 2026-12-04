@@ -11,6 +11,8 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 34 (2026-12-04): section 2.8 drafted (Appendix K): Hendrickson's process and the ten reviewed studies as special cases, with the level of support for each; section 7.4 shortened.
+
 Revision 33 (2026-12-04): abstract drafted (Appendix J); banner of the assembled draft updated.
 
 Revision 32 (2026-12-04): introduction and section 2 now list seven choices; roadmap updated; section 7 drafted (Appendix I). Correction: the sentence in section 5.3 saying the design ranking depends on the correlation structure was wrong (the ranking is the same, the gap differs); fixed in `report.Rmd` and Appendices B, C and G.
@@ -2759,3 +2761,58 @@ Three points are to be emphasized. First, the choices of a data-generating proce
 | 18-item checklist | Section 6, Table 6 | Proposal, untested |
 
 The abstract has 246 words without headings and keywords. Structured, impersonal passive voice, as the journal genre expects; the `use_rgtvoice` register is not applied to the abstract.
+
+
+## Appendix K. Draft text for the manuscript: section 2.8, earlier processes as special cases
+
+Draft only, in the `use_rgtvoice` register. The text is in `analysis/report/01-dgp-mean-moderation-vs-mvn/report.Rmd`, section 2.8. The first paragraphs of section 7.4 were replaced by a pointer to it.
+
+## 2.8 Earlier data-generating processes as special cases
+
+We call the framework a generalization in a limited sense. For a given earlier process, we ask whether some setting of the seven choices produces the same mean and covariance structure. Where it does, the earlier process is a special case. We distinguish two kinds of support. A form is *checked* if we compared the builder's output with the form's definition written out directly. A form is *not tested* if it may be representable and we did not try. A form is *not covered* if the builder cannot produce it. Checking a form against its definition is not the same as reproducing a study. For that we would need the study's parameters and code, and we did not attempt it.
+
+**Hendrickson's process.** The original DGP is one setting of the seven choices. It uses the published schedule and clocks, the components $TV$, $PB$, and $BR$ with Gompertz means, compounding carryover, compound symmetry within a component, a constant correlation between components ($c_1 = 0.2$ at the same visit and $c_\times = 0.1$ elsewhere), a step rule for the biomarker-response correlation, and silent repair of an invalid matrix. The builder reproduces the script that implements this setting in 288 cells, with a largest difference of zero. We compared that script with the published code in two ways. First, data drawn from the builder and analyzed with the published model gave power within Monte Carlo error of the published code in the cells we reran (section 4.2). Second, an earlier count of invalid matrices in the published grid agreed exactly with the published code [verify]. We did not compare the published code's covariance matrices with the builder's directly. The extended DGP of section 2.7 changes five of the seven settings: carryover, the correlation within a component, the correlation between components, the rule for the biomarker, and the treatment of an invalid matrix.
+
+**The ten reviewed studies.** Table 7 gives the setting of the builder that corresponds to the carryover form of each study, and the level of support. The table concerns the mean and the covariance. It does not concern the analysis, which differs among the studies and which the builder does not change.
+
+| Study | Carryover form in the study | Setting in the builder | Support |
+|---|---|---|---|
+| Chen and Chen [@chen2014] | Fixed 20% of the previous period's effect; compound symmetry or first-order autoregressive errors | Half-life equal to the period length divided by $\log_2 5$; either correlation structure | Mean form checked; correlation structures as in the original construct; their designs not run |
+| Carrozzo et al. [@carrozzoTwoArm2025] | Fixed 10% of the treatment effect; independent errors | The same relation with a fraction of 0.1; no correlation between visits | Mean form checked at a fraction of 0.2 only; independent errors not tested |
+| Shi and Ye [@shi2024] | Constant carryover; intraclass correlation | A very long half-life; compound symmetry | Mean form checked; their two-period designs not run |
+| Blackston et al. [@blackston2019] | Fixed additive shift after a new therapy, no decay | A constant carryover resembles it, but a shift of fixed size does not scale with the drug effect | Not tested |
+| Gärtner et al. [@gartner2023] | Exponential wash-in and wash-out at two settings; baseline drift and noise | State model with separate time constants | State model checked against its recursion; their parameters and drift not tested |
+| Percha et al. [@percha2019] | Exponential wash-in and wash-out; Wiener-process drift and noise | State model and a Wiener covariance | Each checked against its definition; their combination not tested |
+| Sturdevant and Lumley [@sturdevant2021] | Linear decay over a stated period; threshold-crossing outcome | Linear decay scaled to a half-life (a washout length needs conversion), or a function | Mean form checked; the outcome is not covered |
+| Cruz et al. [@cruz2026] | Smooth functions of time within a period | A function of time since discontinuation | Accepted as a function; their functions not tested |
+| Liao et al. [@liao2023] | Lagged effects over seven lags; autoregressive errors | A distributed lag; first-order autoregressive correlation | Lag checked against direct convolution, with one geometric case; their five shapes not run |
+| Grenet et al. [@grenet2020] | No carryover; binary biomarker; compound symmetry | A half-life of zero; compound symmetry | No carryover checked; the binary biomarker is not covered |
+
+Table 7. Carryover forms of the reviewed studies and their setting in the framework. 'Checked' means compared with the form's definition written out directly. The study entries come from our extraction of the papers, which was not independently checked.
+
+Three points follow. First, none of the ten studies was reproduced with its own parameters and code. Doing so would test their results, and that is a different task. Second, eight of the ten forms were checked against their definitions, and the carryover checks cover the mean in every case and the covariance of the Wiener form. The correlation structures of three studies are the compound symmetry and autoregressive constructs of section 4.1. The remaining two are not tested (Blackston) or accepted as an arbitrary function (Cruz). Third, we ran no check of one study's form in combination with another's, so a claim about a combination is unsupported. The forms that the framework does not cover are listed in section 7.4.
+
+### Notes on Appendix K
+
+| Statement | Source | Status |
+|---|---|---|
+| Hendrickson's DGP as one setting of seven choices | 'Seven independent choices' table in Section 6I (Published column) | Inspected; `04` arm A with `carryover = 'recursive'` |
+| Builder reproduces that setting in 288 cells, largest difference zero | `32-check-general-builder.R`, Section 6I | Verified |
+| Power within Monte Carlo error of the published code | Section 6N, items 1 and 2 | Verified; statistical, not draw for draw; stored 04 output did not reproduce on this host |
+| Earlier count of invalid matrices agreed exactly with the published code | Archived pre-refactor report, 'Repaired matrices in their grid' | Not rerun; marked [verify] |
+| Published code's covariance matrices not compared directly with the builder | Absence of such a check in Sections 6I and 6N | Stated as a limit |
+| Table 7, columns 2 | Section 6B extraction table | Extracted, not independently checked |
+| Fixed fraction, constant, none | `35-check-special-cases.R` (fraction 0.2 only) | Verified for the mean in one alternating example |
+| Linear decay, state, lag, Wiener | `36-check-extended-forms.R` | Verified against direct formulas; the lag check is a geometric case |
+| Linear decay needs conversion from a washout length | Section 6K limits | Inspected |
+| Blackston's shift not tested; Cruz's functions accepted as arbitrary function | Appendix E notes; `decay` accepts any function (Section 6K) | Inspected; not tested |
+| Grenet's binary biomarker not covered | Section 6K ('Not implemented') | Verified absence |
+| Five of seven settings differ between published and refined | Section 6I table | Inspected |
+| Eight of ten forms checked against definition | Count from Table 7 | Derived from the table |
+
+**Gaps in the draft.**
+
+- No study was reproduced with its own parameters or code.
+- Designs of the ten studies (AB/BA, three- and four-cycle N-of-1, parallel group, 120 daily measurements) were not run through the builder.
+- Independent errors (Carrozzo, Cruz, Sturdevant, Blackston) are assumed representable by zero correlation between visits, not tested.
+- The earlier repair count should be rerun or cited from a stored file.

@@ -11,6 +11,11 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 25 (2026-12-03): builder checked against paper 02's own generator
+(Section 6L, `38-check-builder-vs-paper02-core.R`): 120 cells agree to
+rounding; negative controls detect the wrong cross-factor constant and
+decay form.
+
 Revision 24 (2026-12-03): two estimands (TE and INT), one definition each,
 both on the drug effect during exposure (Section 6J rewritten; 'primary'
 and 'secondary' dropped). INT target -0.1302 in all cells; the original
@@ -1688,6 +1693,39 @@ unchanged.
   decay functions but not necessarily for the lag and state forms.
 - Not implemented: binary biomarker, second active drug, threshold
   outcome with censoring.
+
+## 6L. Builder against paper 02's own simulation core (revision 25)
+
+`38-check-builder-vs-paper02-core.R` compares `build_general()` with
+`build_sigma_matrix()` of `implementations/tidyverse/R/functions.R`,
+which is the generator that `simulation-core.R` of paper 02 calls.
+
+**Settings (inspected from the core):** published response set, rho 0.7
+for all three processes, `c.cf1t = c.cfct = 0.2`, the five design
+presets (OL, CO, MCO, OLBDC, Hybrid), exponential, linear and Weibull
+(shape 0.7) carryover, half-lives 0.2 and 1 week, covariance and
+mean-moderation architectures, and both the decaying and the separable
+cross-factor form of the builder.
+
+**Result (verified).** 120 cells, every path: largest mean difference
+1.8e-15, largest relative covariance difference 2.6e-18. The builder's
+linear and Weibull decay functions use the same scaling as the core's
+`carryover_decay()` (0.5 at one half-life). A negative control confirms
+the comparison can fail: `c.cfct = 0.1`, the value the core used before
+the docs/61 fix, gives a relative covariance difference of 0.0205, and
+exponential decay in place of linear gives a mean difference of 2.55.
+
+**What this establishes.** Paper 02's refined process is a special case
+of the builder, as far as the mean vector and covariance matrix are
+concerned. Because `c.cf1t = c.cfct`, the decaying and separable
+cross-factor forms coincide in these cells, and both match.
+
+**What it does not establish.** The comparison covers the covariance
+and mean only. It does not cover the drawn data, the path allocation,
+dropout, the patient-specific slope variance (`sd_slope`), the
+prognostic options (`c_bl`, `c_tv`, `b_tv`), the combined architecture
+or the analysis models. Script 33 used rho 0.8 and `c.cfct` 0.1, so it
+did not cover these settings.
 
 ## 7. Gaps between the current evidence and a general claim
 

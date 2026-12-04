@@ -250,6 +250,47 @@ speed target is set.
 | 4 | Migrate paper 02's driver core to the package | paper 02's checks (scripts 38, 39) pass on package code |
 | 5 | Retire original-extended, tidyverse, and simple; archive them; document in `docs/legacy/INDEX.md` | no live manuscript or script sources them |
 
+### 7.1 Status (2026-12-04)
+
+Phase 0: license inspected (unresolved, see below); diagnosis of the
+stored `04` mismatch recorded (section 5); benchmark done (section
+6.1); `gxn1` scaffolded locally at `~/prj/sfw/20-gxn1/gxn1` with no
+remote. The tag of the code paper 01 relies on is not made; it waits
+for paper 01's submission.
+
+Phase 1 is complete in the sense of its exit criterion. The package has
+`dgp_spec()`, the covariance builder, `design()` with its constructors
+(docs/85, version 1), and `build()`, in base R with `stats` as the only
+import. Scripts 32 to 36 are ported as tinytest files and level 7 is
+tested. Verified by running: 104 checks pass without reference code (also
+from an installed copy), and 162 pass with `GXN1_REFERENCE` set to this
+repository. The reference run compares the builder with `04`'s `build()`
+in 288 cells (clocks identical; mean, correlation and covariance within
+1e-10, 1e-12 and 1e-12), the stored coupling ceilings, and the package's
+`buildSigma()` and `generateData()` across 15 option cases and 6
+draw-shift checks.
+
+What this does not show:
+
+- The parity files run only when `GXN1_REFERENCE` is set, so a bare
+  `R CMD check` skips them.
+- The refined-construct mean differs from the package's `buildSigma()` by
+  4.5e-6 (relative covariance 3.1e-7), independent of carryover. The
+  tolerance was set just above the observed value; rounding of the
+  extracted parameters is a plausible cause, not verified.
+- `R CMD check` has not been run, and `use_general_builder()` was not
+  ported.
+- `design()` records identifiability conditions as notes on the object,
+  not as warnings, because a warning would fire on the legitimate
+  open-label design (docs/85 says 'warn').
+- Version 1 covers two treatments and static designs only. Estimands,
+  closed forms and the runner (phases 2 and 3) do not exist.
+- No code was taken from the tidyverse or original-extended collections,
+  and those collections were not reviewed for features other than speed.
+- The license of code derived from the original is unresolved: its
+  `DESCRIPTION` says GPL 2.0 and its `LICENSE` file is GPL-3. `gxn1`
+  copies no original code and its `License:` field is provisional.
+
 ## 8. Timing
 
 Start after paper 01 is submitted and its repository is tagged

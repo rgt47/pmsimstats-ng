@@ -11,6 +11,11 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 28 (2026-12-04): Section 6N, half-life 1 week rerun with 4,000
+replicates (`40-old01-comparison.R --items 3`): constant rule 0.085 and
+decaying rule 0.467 agree with the old table (z -0.7 and 0.2); the two
+borderline 500-replicate cells were Monte Carlo tails.
+
 Revision 27 (2026-12-03): Monte Carlo comparison with the old paper 01
 (Section 6N, `40-old01-comparison.R`): 62 feasible cells of the `04` grid
 and the Table 'patch' cells agree within Monte Carlo error; exact
@@ -1780,7 +1785,7 @@ be analyzed with A4 once the builder draws its data.
   wrapper that swaps the generator. I did not write it.
 - The core was sourced as is, and nothing in it was changed.
 
-## 6N. Comparison with the Monte Carlo results of the old paper 01 (revision 27)
+## 6N. Comparison with the Monte Carlo results of the old paper 01 (revisions 27 and 28)
 
 `40-old01-comparison.R` draws data from the builder and analyzes it with
 the published model (`lmerTest::lmer`, outcome on `bm + Db + t + bm * Db`
@@ -1828,10 +1833,16 @@ data (compound symmetry, constant cross form, recursive carryover).**
 - The 4,000-replicate constant-rule cell at 0.1 week: 0.0925 (new) against
   0.0898 (stored 4,000-replicate run); the stored 500-replicate 0.126 was
   the high draw the old paper said it was.
-- Two of eight 500-replicate cells lie at about 2 combined SE (both
-  constant rule, both below the old value). With eight comparisons that is
-  more than the 0.4 expected, but it is modest; I did not run larger
-  replicate counts at half-life 1 week to check it.
+- Two of eight 500-replicate cells lay at about 2 combined SE (both
+  constant rule, both below the old value). The half-life 1 week pair was
+  rerun with 4,000 replicates (seeds 20261401+.I, `--items 3`, output
+  `item1-th1-reps4000.csv`): constant rule 0.085 (MCSE 0.004) against the
+  old 0.094 ($z$ = -0.7); decaying rule 0.467 (MCSE 0.008) against 0.462
+  ($z$ = 0.2). Mean estimates -0.030 and -0.106. The 500-replicate values
+  (0.060 and 0.494) were therefore draws from the tails, and no
+  discrepancy remains at 1 week (verified). The 0.1 week constant-rule
+  cell had already been checked at 4,000 replicates (above); the 0.2 week
+  cell agreed at 500 replicates and was not rerun.
 - The old runs used the 58b32a9 generator's own random-number stream, so
   agreement here is statistical by design.
 

@@ -96,3 +96,13 @@ if ('1' %in% ITEMS) {
   fwrite(s4, file.path(out_dir, 'item1-constant-th0.1-reps4000.csv'))
   cat('Constant rule, 0.1 week, 4,000 replicates: power', s4$power, '\n')
 }
+
+if ('3' %in% ITEMS) {
+  c3 <- CJ(arm = c('A', 'G'), design = 'Hybrid', c.bm = 0.25, t_half = 1)
+  c3[, seed := 20261401L + .I]
+  reps <- 4000L
+  s3 <- run(c3)
+  fwrite(s3, file.path(out_dir, 'item1-th1-reps4000.csv'))
+  s3[, mcse := sqrt(power * (1 - power) / reps)]
+  print(s3[, .(arm, t_half, power, mcse, mean_beta)], digits = 3)
+}

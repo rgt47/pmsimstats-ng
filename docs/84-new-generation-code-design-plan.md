@@ -237,7 +237,20 @@ Decided 2026-12-04:
   Hedges 2023 and the Hendrickson-based stored runs (`docs/85`
   section 7). Wang 2019 is skipped.
 
-Still open: decisions 2 to 6.
+- Decision 2: the package is named `gxn1` ('generalized crossover and
+  N-of-1'). It was free on CRAN on 2026-12-04; GitHub and Bioconductor
+  were not checked.
+- Decision 3: paper 02 migrates to `gxn1` in phase 4. Because paper 02
+  is under collaborator review, phase 4 starts only after its
+  submission and its checks (scripts 38 and 39) pass on the package
+  code.
+- Decision 4: the first release ships the interaction and the
+  treatment effect; the paper 04 main effect follows later.
+- Decision 5: `original-extended`, `tidyverse` and `simple` are
+  retired after an inventory of live dependencies (phase 5).
+- Decision 6: the whole plan, phases 0 to 5, is committed to.
+
+All decisions in this section are now made.
 
 ## 11. Evidence status
 

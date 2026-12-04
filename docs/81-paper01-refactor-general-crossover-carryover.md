@@ -11,6 +11,11 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 16 (2026-12-03): the package options added to the builder
+(unequal rho by process, links to PB, TV and BL, other BR families,
+combined moderation, reduced components, lambda_cor, draw-time shifts)
+and checked against the package (Section 6I).
+
 Revision 15 (2026-12-03): general correlation-matrix builder specified
 and prototyped (Section 6I); it reproduces `build()` of `04` exactly in
 288 cells and the stored ceilings in 60 rows. Drivers `01` and `30`
@@ -1422,10 +1427,10 @@ zero-variance nodes as the package does.
 
 1. It builds matrices; it does not draw data or analyze. The mean
    moderation shift is applied at draw time, as in `04`.
-2. Not covered against the package: separate $\rho$ by process
-   (`c.tv`, `c.pb`, `c.br` differing), links to PB and BL, the
-   non-Gompertz BR families, the 'combined' mode. The prototype accepts
-   a process-specific $\rho$ and a PB link, but they were not compared.
+2. (Done, see 'Package options added' below.) Not covered: the
+   package's other draw-time confounds, if any, beyond those listed
+   there; I read `generateData()` for them but did not search the
+   other collections (`original-extended`, `tidyverse`, `nof1power`).
 3. The package check used the refined construct and anchored carryover
    only. The recursive rule is validated against `04`, not against the
    package.
@@ -1460,6 +1465,42 @@ were redrawn with the key-based seeds; 482 of the other 530 also changed.
 Consequence: the Section 6E and 6H numbers do not move. The stored
 `01` Monte Carlo cells (in `mc-cells-reps5000/`) were replaced by the new
 draws; the old ones are in git history.
+
+### Package options added (revision 16)
+
+`31-general-sigma-builder.R` now covers: a temporal parameter for each
+process; links of the biomarker to PB, TV and BL; any BR trajectory
+(a `curve` function replaces the Gompertz; the package families are
+passed through `trajectoryShape()`); the 'mean' and 'combined'
+moderation types; any subset of the processes that includes BR; an
+explicit decay rate `lambda_cor`; and the draw-time shifts
+(`moderation_shift()`: BR constant or trajectory scaling, TV constant
+and TV trend). `spec_package()` turns the arguments of `buildSigma()`
+and `generateData()` into a specification.
+`34-check-package-options.R` compares each option with the package
+(R files sourced).
+
+| Check | Result (ran it) |
+|---|---|
+| Mean and covariance, 15 configurations: refined construct; unequal $\rho$ (0.5, 0.7, 0.9); links to PB and TV; link to BL, also under mean moderation; mean moderation; combined, also with PB and TV links; components (pb, br), (tv, br), (br); `lambda_cor` = 3; logistic, hyperbolic-tangent and piecewise-linear BR families | largest differences $8.9\times10^{-16}$ (mean) and $6.5\times10^{-19}$ (relative covariance); the Gompertz constants now come from the package dataset, so the rounding seen in the first comparison is absent |
+| Draw-time shifts: BR constant and trajectory under mean moderation and under combined; TV constant; TV trend | `generateData()` run at one seed with the shift off and on; the difference of the draws equals $z \times$ `moderation_shift()` to $4.4\times10^{-15}$ |
+| Earlier checks (`32`, `33`) after the change | unchanged: 288 cells exact; 60 stored ceilings to $1.3\times10^{-15}$ |
+
+**Finding about the package, not the builder.** With unequal temporal
+parameters the package takes the cross-process correlation of a pair at
+two visits from the process observed earlier (the later assignment in
+its loop overwrites only the entries where the other process is
+earlier). The block is therefore not symmetric in time. The builder
+reproduces this rule (`earlier_kernel()`), and in the unequal-$\rho$
+configuration the correlation matrix has minimum eigenvalue
+$-0.015$, so the package refuses it under `stopOnNonPD = TRUE`
+(inspected the loop in `R/generateData.R`; the refusal itself was
+observed in an earlier run of this check). Whether unequal $\rho$ with
+this rule is intended is a question for the package author. With equal
+$\rho$ the rule has no effect.
+
+Because the arm path of the builder is unchanged (exact agreement with
+`04` in 288 cells), the outputs of `01` and `30` were not rerun.
 
 ### Consequence for the paper
 

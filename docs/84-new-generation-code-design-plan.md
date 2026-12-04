@@ -326,6 +326,50 @@ What this does not show:
 - The lme and CR2 analysis wrappers are not built (phase 3).
 - `R CMD check` has not been run.
 
+### 7.3 Phase 3 status (2026-12-04), in progress
+
+`gxn1` commits eed2c16 and 0c0d2b2 add `draw_paths()`, `long_data()`,
+`analysis()` (methods `published`, `car1`, `contrast`), `simulate()` and
+`simulate_grid()` (furrr with an mclapply fallback, one cell per task, the
+seed set inside the cell, one checkpoint file per cell), and helpers for
+paper 01 (`design_paper01()`, `spec_construct()`, `coupling_ceiling()`,
+`n_for_power()`).
+
+Verified by running:
+
+- Level 5: 15 Hybrid cells (arms A to E, half-lives 0, 0.5, 1, c_bm 0.25,
+  500 replicates, lmerTest analysis) agree with the stored `04` power
+  summary; largest |z| 1.87 for power and 2.04 for the mean estimate.
+- Level 6: a coupling above the ceiling is refused; with refusal off the
+  draw itself stops; a zero-expectancy visit is drawn at its mean.
+- 229 checks pass with the reference repository, 147 without it.
+- Paper 01 migration, first part: `50-matrix-cells-gxn1.R` recomputes the
+  closed-form, target, planning (N for 80 percent power) and power-grid
+  files of the matrix on `gxn1`. Compared by
+  `51-compare-gxn1-to-stored.R`, 1,260 rows in five files agree with the
+  stored files to within 4e-15 (planning N80 exactly). Its Monte Carlo
+  (5,000 replicates, contrast analysis) agrees statistically with the
+  stored Monte Carlo files: 216 interaction cells, max |z| 2.48 (mean) and
+  3.36 (power); 144 treatment cells, max |z| 2.43 and 2.32; mean z near 0.
+  The output went to a new directory, `matrix-cells-gxn1/`; the stored
+  files were not overwritten.
+
+What this does not show or has not been done:
+
+- Not migrated: script 01's other outputs and figures (per-path tables,
+  curves, heatmaps, validation against `lmer`), the `lmer` Monte Carlo of
+  script 30, scripts 40 and 43 (43 still reads stored files), and the many
+  other scripts that source script 31 or `04`. Those scripts still run on
+  the old code, so the phase 3 exit criterion is not met.
+- The thin wrappers for the old entry points are not built.
+- The F1 analysis (CR2 standard errors) and the half-life selection
+  methods are not in `gxn1`.
+- Level 5 covers the Hybrid design at c_bm 0.25 only.
+- `simulate()` masks `stats::simulate()` when `gxn1` is attached.
+- BLAS threads are not controlled in code.
+- The migrated script needs `gxn1` installed; `gxn1` has no remote, so a
+  clean checkout of this repository cannot run it yet.
+
 ## 8. Timing
 
 Start after paper 01 is submitted and its repository is tagged

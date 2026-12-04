@@ -11,6 +11,11 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 27 (2026-12-03): Monte Carlo comparison with the old paper 01
+(Section 6N, `40-old01-comparison.R`): 62 feasible cells of the `04` grid
+and the Table 'patch' cells agree within Monte Carlo error; exact
+reproduction of the stored `04` output fails on this host for `04` itself.
+
 Revision 26 (2026-12-03): paper 02's A4 fitting code run on builder data
 (Section 6M, `39-check-paper02-fit-on-builder-data.R`): 24 runs agree
 with the core's own generator under a common seed.
@@ -1774,6 +1779,71 @@ be analyzed with A4 once the builder draws its data.
   couple generation and fitting, so an arm in the matrix needs a small
   wrapper that swaps the generator. I did not write it.
 - The core was sourced as is, and nothing in it was changed.
+
+## 6N. Comparison with the Monte Carlo results of the old paper 01 (revision 27)
+
+`40-old01-comparison.R` draws data from the builder and analyzes it with
+the published model (`lmerTest::lmer`, outcome on `bm + Db + t + bm * Db`
+with a random intercept by participant, baseline as a row with the drug
+indicator off, Satterthwaite p). Installed for this run: `lmerTest` 3.2.1 (the old study 1 version),
+`mmrm` 0.3.19 (old paper: 0.3.17; not used here). Output:
+`analysis/data/quick-sim/carryover-closed-form/old01-comparison/`.
+
+**Item 2: the `04-power-simulation.R` grid (Hybrid, arms A to E, c_bm
+0.25, 0.3, 0.6, half-lives 0 to 1 week, 500 replicates, recursive
+carryover, the same cell seeds).**
+
+- The feasible set is identical: 62 of 75 cells are positive definite in
+  both the new run and the stored file (the other 13 have negative minimum
+  eigenvalues, for example arm A at c_bm 0.3 and no carryover, -0.038).
+- Power differs from the stored values by -0.044 to +0.060; mean $z$ =
+  0.02, SD of $z$ = 0.80, 2 of 62 cells beyond 2 combined Monte Carlo SE
+  (maximum 2.93), none beyond 3 (verified). Arms A to C have SD of $z$
+  about 1.0 to 1.1; arms D and E (mean moderation) about 0.4.
+- Exact reproduction fails (8 of 62 identical), but not because of the
+  builder. Running `04`'s own original `build()` with the same seeds in
+  four cells (arms A and C, c_bm 0.25, half-lives 0.1 and 0.5) gives
+  exactly the builder's numbers (for example 0.064 and 0.390), and all
+  four differ from the stored values (0.108, 0.402 at 0.5 week; 0.080,
+  0.402 at 0.1 week against 0.082 and 0.448). Cause **not established**:
+  the stored file does not reproduce on this host with `04` itself (R
+  4.6.2, MASS 7.3.66, lme4 2.1.0, lmerTest 3.2.1). A version or
+  random-number difference is plausible; I did not test it.
+- Reading: statistical agreement, not draw-for-draw agreement.
+
+**Item 1: Hendrickson's code, constant against decaying rule (the old
+Table 'patch'): Hybrid, N = 70, c_bm = 0.25, 500 replicates, builder
+data (compound symmetry, constant cross form, recursive carryover).**
+
+| Half-life | Constant: power, new / old ($z$) | Decaying: power, new / old ($z$) |
+|---|---|---|
+| 0 | 0.662 / 0.668 (-0.2) | 0.644 / 0.668 (-0.8) |
+| 0.1 | 0.086 / 0.126 (-2.1) | 0.660 / 0.638 (0.7) |
+| 0.2 | 0.092 / 0.092 (0.0) | 0.626 / 0.656 (-1.0) |
+| 1 | 0.060 / 0.094 (-2.0) | 0.494 / 0.462 (1.0) |
+
+- Mean estimates, constant rule: -0.128, -0.027, -0.032, -0.027 (old
+  -0.131, -0.028, -0.029, -0.033); decaying: -0.128, -0.128, -0.129,
+  -0.108 (old -0.131, -0.129, -0.131, -0.107).
+- The 4,000-replicate constant-rule cell at 0.1 week: 0.0925 (new) against
+  0.0898 (stored 4,000-replicate run); the stored 500-replicate 0.126 was
+  the high draw the old paper said it was.
+- Two of eight 500-replicate cells lie at about 2 combined SE (both
+  constant rule, both below the old value). With eight comparisons that is
+  more than the 0.4 expected, but it is modest; I did not run larger
+  replicate counts at half-life 1 week to check it.
+- The old runs used the 58b32a9 generator's own random-number stream, so
+  agreement here is statistical by design.
+
+**What this supports.** The builder-based pipeline reproduces the old
+paper's headline results within Monte Carlo error: constant coupling loses
+almost all interaction power at any positive half-life, and decaying
+coupling keeps it until the half-life reaches about a week.
+
+**What it does not show.** No new evidence about the old results beyond
+agreement, no test of the stress-test (study 2) cells or of A0 fitted
+with `mmrm`, and no explanation of why the stored `04` output does not
+reproduce exactly on this host.
 
 ## 7. Gaps between the current evidence and a general claim
 

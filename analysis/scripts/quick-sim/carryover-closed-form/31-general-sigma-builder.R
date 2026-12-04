@@ -9,8 +9,12 @@
 ##   2. the response processes, each with a mean curve (Gompertz or any
 ##      function), an amplitude, a clock, a standard deviation and its
 ##      own temporal parameter;
-##   3. the mean carryover rule (anchored or recursive);
-##   4. the temporal kernel inside a process;
+##   3. the mean carryover rule (anchored, recursive, cumulative lag or
+##      state model) and the decay function (exponential, linear,
+##      Weibull, or any function of time since discontinuation);
+##   4. the temporal kernel inside a process (compound symmetry, AR(1),
+##      any function of the gap, or the covariance of a Wiener-process
+##      drift with observation noise);
 ##   5. the cross-process block (constant, decaying, separable);
 ##   6. the biomarker links: to any process and to the baseline, each
 ##      with a strength and a rule;
@@ -69,33 +73,98 @@ path_clocks <- function(t_wk, e, on) {
 #'   specification's default is used when NULL.
 #' @param curve Optional function of the clock giving the mean curve
 #'   (any trajectory family).
-process_def <- function(name, clock, max = NA, disp = NA, rate = NA, sd,
+#' @param lag Optional numeric vector of lag coefficients by visit lag
+#'   (lag 0 first). The mean is the convolution of the on-drug indicator
+#'   with the coefficients, so earlier exposures add up (a distributed
+#'   lag). It replaces the curve and the carryover rule.
+#' @param state Optional list(target, tau_in, tau_out) for a first-order
+#'   state model: on drug the level moves toward `target` with time
+#'   constant `tau_in` weeks, off drug it decays with `tau_out`, and it
+#'   resumes from its current level on re-exposure. It replaces the curve
+#'   and the carryover rule.
+#' @param cov_fn Optional function of the calendar weeks returning the
+#'   full covariance matrix of the process over the visits (see
+#'   `wiener_cov()`). It replaces `sd` and the temporal kernel.
+process_def <- function(name, clock, max = NA, disp = NA, rate = NA, sd = NA,
                         scale_by_e = FALSE, carries = FALSE, rho = NULL,
-                        curve = NULL) {
+                        curve = NULL, lag = NULL, state = NULL, cov_fn = NULL) {
   list(name = name, clock = clock, max = max, disp = disp, rate = rate,
        sd = sd, scale_by_e = scale_by_e, carries = carries, rho = rho,
-       curve = curve)
+       curve = curve, lag = lag, state = state, cov_fn = cov_fn)
 }
+
+#' Decay functions of time since discontinuation, each returning the
+#' fraction of the last on-drug mean that remains. `half_life` fixes the
+#' scale as in NOTATION.md: exponential 2^(-t / half_life); linear
+#' max(0, 1 - t / (2 half_life)); Weibull exp(-(lambda_w t)^k) with
+#' lambda_w = (ln 2)^(1 / k) / half_life. A half-life of zero leaves no
+#' carryover.
+decay_exponential <- function(tsd, t_half) {
+  if (t_half <= 0) rep(0, length(tsd)) else 0.5^(tsd / t_half)
+}
+decay_linear <- function(tsd, t_half) {
+  if (t_half <= 0) rep(0, length(tsd)) else pmax(0, 1 - tsd / (2 * t_half))
+}
+decay_weibull <- function(k) {
+  force(k)
+  function(tsd, t_half) {
+    if (t_half <= 0) return(rep(0, length(tsd)))
+    lw <- log(2)^(1 / k) / t_half
+    exp(-(lw * tsd)^k)
+  }
+}
+
+#' Covariance function of a Wiener-process drift observed with noise:
+#' sigma_w^2 min(w_s, w_t) plus sigma_e^2 on the diagonal.
+wiener_cov <- function(sigma_w, sigma_e = 0) {
+  function(w) sigma_w^2 * outer(w, w, pmin) + diag(sigma_e^2, length(w))
+}
+
+#' Geometric lag coefficients: amp * ratio^k for k = 0, ..., n - 1.
+lag_geometric <- function(amp, ratio, n) amp * ratio^(0:(n - 1))
 
 #' Mean curve of one process on one path, with the carryover rule.
 #' @param carryover 'anchored' (decay applied once to the last on-drug
 #'   mean) or 'recursive' (decay applied to the previous adjusted mean,
 #'   the published code).
-process_mean <- function(p, ck, t_half, carryover = 'anchored') {
+#' @param decay Optional function(tsd, t_half) giving the fraction that
+#'   remains; the default is the exponential 2^(-tsd / t_half).
+process_mean <- function(p, ck, t_half, carryover = 'anchored', decay = NULL) {
+  n <- length(ck$on)
+  if (!is.null(p$lag)) {
+    on <- as.numeric(ck$on)
+    mu <- vapply(seq_len(n), function(t) {
+      k <- 0:min(length(p$lag) - 1, t - 1)
+      sum(p$lag[k + 1] * on[t - k])
+    }, 0)
+    return(if (p$scale_by_e) mu * ck$e else mu)
+  }
+  if (!is.null(p$state)) {
+    dt <- diff(c(0, ck$w))
+    lev <- 0
+    mu <- numeric(n)
+    for (i in seq_len(n)) {
+      lev <- if (ck$on[i]) {
+        p$state$target - (p$state$target - lev) * exp(-dt[i] / p$state$tau_in)
+      } else lev * exp(-dt[i] / p$state$tau_out)
+      mu[i] <- lev
+    }
+    return(if (p$scale_by_e) mu * ck$e else mu)
+  }
   t <- switch(p$clock, calendar = ck$w, expectancy = ck$tpb, drug = ck$tod)
   mu <- if (is.null(p$curve)) gompertz_curve(t, p$max, p$disp, p$rate) else p$curve(t)
   if (p$scale_by_e) mu <- mu * ck$e
   if (!p$carries) return(mu)
-  n <- length(mu)
+  frac <- function(tsd) if (is.null(decay)) 0.5^(tsd / t_half) else decay(tsd, t_half)
   if (carryover == 'recursive') {
     for (i in seq_len(n)[-1]) {
-      if (!ck$on[i] && ck$tsd[i] > 0) mu[i] <- mu[i] + mu[i - 1] * 0.5^(ck$tsd[i] / t_half)
+      if (!ck$on[i] && ck$tsd[i] > 0) mu[i] <- mu[i] + mu[i - 1] * frac(ck$tsd[i])
     }
   } else {
     last_on <- 0
     for (i in seq_len(n)) {
       if (ck$on[i]) last_on <- mu[i]
-      else if (ck$tsd[i] > 0) mu[i] <- mu[i] + last_on * 0.5^(ck$tsd[i] / t_half)
+      else if (ck$tsd[i] > 0) mu[i] <- mu[i] + last_on * frac(ck$tsd[i])
     }
   }
   mu
@@ -156,9 +225,11 @@ earlier_kernel <- function(w, Ka, Kb) {
 #' Anchored decay profile: 1 on drug, off drug after an exposure the
 #' factor 2^(-tsd / t_half), or exp(-lambda * tsd) when a decay rate is
 #' given; 0 before any exposure or without carryover.
-decay_profile <- function(ck, t_half, lambda = NULL) {
+decay_profile <- function(ck, t_half, lambda = NULL, decay = NULL) {
   n <- length(ck$on)
-  phi <- if (!is.null(lambda)) {
+  phi <- if (!is.null(decay)) {
+    decay(ck$tsd, t_half)
+  } else if (!is.null(lambda)) {
     if (lambda > 0) exp(-lambda * ck$tsd) else rep(0, n)
   } else if (t_half > 0) 0.5^(ck$tsd / t_half) else rep(0, n)
   phi[ck$on | ck$tsd <= 0] <- 0
@@ -171,12 +242,12 @@ decay_profile <- function(ck, t_half, lambda = NULL) {
 #' since discontinuation, 'on_only' is 1 on drug and 0 elsewhere,
 #' 'constant' is 1 at every visit, 'none' is 0. A function of
 #' (clocks, mean) is accepted.
-link_profile <- function(rule, ck, mu, t_half, lambda = NULL) {
+link_profile <- function(rule, ck, mu, t_half, lambda = NULL, decay = NULL) {
   if (is.function(rule)) return(rule(ck, mu))
   n <- length(ck$on)
   switch(rule,
     step = as.numeric(mu != 0),
-    graded = decay_profile(ck, t_half, lambda),
+    graded = decay_profile(ck, t_half, lambda, decay),
     on_only = as.numeric(ck$on),
     constant = rep(1, n),
     none = rep(0, n),
@@ -206,6 +277,8 @@ link_profile <- function(rule, ck, mu, t_half, lambda = NULL) {
 #'   `c.bm_a` under 'combined').
 #' @param lambda_cor Decay rate of graded links; NULL derives it from
 #'   the half-life.
+#' @param decay Optional decay function (see `decay_linear()`), used for
+#'   the carryover mean and for graded links.
 #' @param shifts Draw-time shifts independent of the moderation type:
 #'   `scaling` ('constant' or 'trajectory') of the BR mean shift,
 #'   `tv_const` (constant TV shift per biomarker SD, in units of the TV
@@ -214,13 +287,13 @@ sigma_spec <- function(processes, kernel = 'ar1', cross = 'separable',
                        rho = 0.8, c1 = 0.2, cx = 0.1, links = list(),
                        bl_link = 0, bm, bl, carryover = 'anchored',
                        moderation = 'covariance', mean_c = 0,
-                       lambda_cor = NULL,
+                       lambda_cor = NULL, decay = NULL,
                        shifts = list(scaling = 'constant', tv_const = 0, tv_trend = 0)) {
   stopifnot(moderation %in% c('covariance', 'mean', 'combined'))
   list(processes = processes, kernel = kernel, cross = cross, rho = rho,
        c1 = c1, cx = cx, links = links, bl_link = bl_link, bm = bm, bl = bl,
        carryover = carryover, moderation = moderation, mean_c = mean_c,
-       lambda_cor = lambda_cor, shifts = shifts)
+       lambda_cor = lambda_cor, decay = decay, shifts = shifts)
 }
 
 #' Build the mean vector and correlation and covariance matrices.
@@ -232,10 +305,18 @@ build_general <- function(ck, spec, t_half) {
   np <- length(spec$processes)
   pn <- vapply(spec$processes, function(p) p$name, '')
   mus <- lapply(spec$processes, process_mean, ck = ck, t_half = t_half,
-                carryover = spec$carryover)
-  sds <- lapply(spec$processes, function(p) rep(p$sd, n) * if (p$scale_by_e) ck$e else 1)
-  kernels <- lapply(spec$processes, function(p)
-    temporal_kernel(ck$w, spec$kernel, if (is.null(p$rho)) spec$rho else p$rho))
+                carryover = spec$carryover, decay = spec$decay)
+  covs <- lapply(spec$processes, function(p) if (is.null(p$cov_fn)) NULL else p$cov_fn(ck$w))
+  sds <- lapply(seq_len(np), function(k) {
+    p <- spec$processes[[k]]
+    base <- if (is.null(covs[[k]])) rep(p$sd, n) else sqrt(diag(covs[[k]]))
+    base * if (p$scale_by_e) ck$e else 1
+  })
+  kernels <- lapply(seq_len(np), function(k) {
+    p <- spec$processes[[k]]
+    if (!is.null(covs[[k]])) return(stats::cov2cor(covs[[k]]))
+    temporal_kernel(ck$w, spec$kernel, if (is.null(p$rho)) spec$rho else p$rho)
+  })
   idx <- lapply(seq_len(np), function(k) 2 + (k - 1) * n + seq_len(n))
   names(idx) <- pn
   R <- diag(2 + np * n)
@@ -250,7 +331,7 @@ build_general <- function(ck, spec, t_half) {
     for (nm in names(spec$links)) {
       k <- match(nm, pn)
       stopifnot(!is.na(k))
-      g <- link_profile(spec$links[[nm]]$rule, ck, mus[[k]], t_half, spec$lambda_cor)
+      g <- link_profile(spec$links[[nm]]$rule, ck, mus[[k]], t_half, spec$lambda_cor, spec$decay)
       R[1, idx[[k]]] <- R[idx[[k]], 1] <- spec$links[[nm]]$c * g
     }
   }

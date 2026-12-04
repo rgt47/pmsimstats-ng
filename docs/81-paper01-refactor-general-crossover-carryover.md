@@ -11,6 +11,23 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 23 (2026-12-03): decay functions, distributed lag, state model and
+Wiener drift added to the builder (Section 6K, `36-check-extended-forms.R`);
+Appendix E shortened to the three remaining limits.
+
+Revision 22 (2026-12-03): section 7 draft (carryover forms not covered, as
+future work) added as Appendix E; the special-case check saved as
+`35-check-special-cases.R`.
+
+Revision 21 (2026-12-03): treatment-effect estimand settled in a proposal
+(Section 6J): primary target net of carryover, secondary target the
+on-minus-off contrast. Awaiting confirmation. Section 6H rounding
+corrected (-0.89, not -0.90, D1 at 2 weeks).
+
+Revision 20 (2026-12-03): section 3 (the estimand) drafted as Appendix D.
+Finding used there: the true value of the E9 interaction slope depends on
+the DGP rule (0.000 in the Hybrid design under the constant rule).
+
 Revision 19 (2026-12-03): the citation keys of Appendices A to C added to
 `references.bib` (ten entries; fields from Zotero, DOIs checked against
 Crossref). Open points are listed under 'Citation keys' at the end.
@@ -1308,7 +1325,7 @@ carryover plus natural history in D3.
 
 | Design | theta | Bias at 0.5 / 1 / 2 wk | Relative to theta at 1 wk | Power at 2 wk |
 |---|---|---|---|---|
-| D1 | 6.70 | -0.04 / -0.27 / -0.90 | 4 percent | 1.00 |
+| D1 | 6.70 | -0.04 / -0.27 / -0.89 | 4 percent | 1.00 |
 | D2 | 3.88 | -0.07 / -0.46 / -1.33 | 12 percent | 0.91 |
 | D3 | 7.23 | -2.23 / -3.69 / -5.57 | 51 percent | 0.54 |
 
@@ -1330,7 +1347,7 @@ carryover plus natural history in D3.
   near 1 except in D3 at the 2-week half-life, so under carryover the
   threat to the treatment effect is bias and, in D3, size.
 - **Anchored versus compounding carryover.** The compounding rule gives
-  smaller carryover bias (at 2 weeks: D1 0.64 against 0.90, D2 1.10
+  smaller carryover bias (at 2 weeks: D1 0.64 against 0.89, D2 1.10
   against 1.33, D3 3.46 against 4.28). The 6F prediction that compounding
   matters more in the two-cycle design was **not supported**: the
   relative difference is 29 percent in D1, 17 percent in D2 and 19 percent
@@ -1537,6 +1554,126 @@ serial-correlation failure mode in Section 6.
   record of what was run.
 - Whether to add the missing package options (item 2 above) before the
   paper relies on the builder for them.
+
+## 6J. Definition of the treatment-effect estimand (revision 21)
+
+**Decision recorded (proposed; awaiting your confirmation).** The
+matrix reports two targets for the treatment effect. The primary target
+is the drug effect net of carryover. The secondary target is the
+contrast the design can deliver. This differs from the recommendation in
+the paper 04 working protocol, which prefers the second.
+
+**Definitions.** For design $d$, with allocation weights $w_p$ over
+paths $p$:
+
+- Primary, $	heta_d$: the allocation-weighted mean over paths of the
+  mean drug-response component $\mathbb{E}[BR_t]$ over the path's on-drug
+  post-baseline visits. It is the effect of the drug at the times the
+  design exposes participants, with carryover excluded.
+- Secondary, $	heta_d^{\mathrm{exp}}$: the same weighted mean of the
+  on-drug mean of $\mathbb{E}[BR_t]$ minus its off-drug mean over the post-baseline
+  visits. This is the second definition of the working protocol
+  ($\beta_D^{\mathrm{exp}}$ in magnitude), net of $PB$ and $TV$ by
+  definition.
+
+**Identity (verified).** $\theta_d^{\mathrm{exp}} = \theta_d +$ the
+stored `carry_part`, and the expected value of the contrast equals
+$\theta_d +$ `carry_part` $+$ `pb_part` $+$ `tv_part`. Checked on the 72
+drug cells of `te-closed-form.csv`, largest difference $1.1\times10^{-14}$.
+The secondary target therefore needs no rerun.
+
+**Values (CS, anchored carryover, closed form).**
+
+| Design | Half-life | Primary target | Secondary target | Expected contrast | Bias, primary (relative) | Bias, secondary (relative) |
+|---|---|---|---|---|---|---|
+| Single cycle | 0.5 | 6.70 | 6.66 | 6.66 | -0.04 (-1%) | 0.00 (0%) |
+| Single cycle | 1.0 | 6.70 | 6.43 | 6.43 | -0.27 (-4%) | 0.00 (0%) |
+| Single cycle | 2.0 | 6.70 | 5.81 | 5.81 | -0.89 (-13%) | 0.00 (0%) |
+| Two cycle | 0.5 | 3.88 | 3.81 | 3.81 | -0.07 (-2%) | 0.00 (0%) |
+| Two cycle | 1.0 | 3.88 | 3.42 | 3.42 | -0.46 (-12%) | 0.00 (0%) |
+| Two cycle | 2.0 | 3.88 | 2.56 | 2.56 | -1.33 (-34%) | 0.00 (0%) |
+| Hybrid | 0.5 | 7.23 | 6.29 | 5.01 | -2.23 (-31%) | -1.29 (-20%) |
+| Hybrid | 1.0 | 7.23 | 4.83 | 3.54 | -3.69 (-51%) | -1.29 (-27%) |
+| Hybrid | 2.0 | 7.23 | 2.95 | 1.66 | -5.57 (-77%) | -1.29 (-44%) |
+
+Recursive against anchored carryover at a half-life of 1 week: the
+primary target is the same (6.702, 3.885, 7.233); the secondary target
+differs (single cycle 6.470 against 6.429; two cycle 3.480 against 3.423;
+Hybrid 5.339 against 4.826).
+
+**Why the primary target (my reasoning).**
+
+1. Under the secondary target the contrast is unbiased for carryover by
+   construction. The bias is zero in the single-cycle and two-cycle
+   designs at every half-life, and in the Hybrid design only the placebo
+   and natural-history parts remain ($-1.29$, from $PB$ $+0.07$ and $TV$
+   $-1.36$). A simulation about carryover then cannot show carryover as
+   a source of bias.
+2. The primary target does not move with the half-life or with the
+   carryover rule. Bias can be compared across half-lives and across
+   rules. The secondary target moves with both, so a change of rule changes
+   the target as well as the estimate.
+3. It matches the 'effect net of carryover' option in the menu of
+   Section 6A. In E9(R1) terms this treats carryover as an intercurrent
+   event handled by a hypothetical strategy (an inferred mapping; the
+   guidance text was not read).
+
+**Costs.**
+
+- No analysis that uses only the on-drug versus off-drug contrast can
+  recover the primary target when the off-drug reference carries drug.
+  That is the point of the comparison, but a method that models carryover
+  can be scored against the primary target only if it targets it.
+- The primary target is still design-specific, because the Gompertz
+  response restarts at each on-drug block (6.70, 3.88, 7.23). Compare
+  relative bias across designs, not absolute bias.
+- It departs from the paper 04 recommendation (working protocol Section
+  4.2, an open decision there). Paper 04 would need either to report both
+  targets or to keep its own.
+
+**Effect on earlier statements.** The claim in 6H that carryover biases
+the treatment effect by 4%, 12% and 51% of the target at a 1-week
+half-life holds against the primary target. Against the secondary target
+the corresponding bias is 0%, 0% and 27% in the Hybrid design, which is
+all natural history. The Hybrid natural-history bias of $-1.29$ does not
+depend on the definition.
+
+**What to confirm.** (a) Primary target as defined; (b) secondary target
+reported beside it; (c) paper 04 left unchanged for now.
+
+## 6K. Extended carryover and covariance forms in the builder (revision 23)
+
+Implemented in `31-general-sigma-builder.R`, checked in
+`36-check-extended-forms.R`. Defaults are unchanged.
+
+| Form | Argument | Check (verified) |
+|---|---|---|
+| Decay as a function of time since discontinuation: exponential, linear, Weibull, or any function | `decay` in `sigma_spec()`; `decay_exponential`, `decay_linear`, `decay_weibull(k)` | Each equals its direct formula; each has fraction 0.5 at one half-life; Weibull with k = 1 equals the exponential |
+| Cumulative carryover (distributed lag) | `lag` in `process_def()`; `lag_geometric()` | Equals the direct convolution; one coefficient gives the on-drug indicator |
+| State model with separate wash-in and wash-out time constants | `state` in `process_def()` | Equals its recursion; instant wash-in equals the anchored rule; gradual wash-in resumes from the current level |
+| Wiener-process drift with observation noise | `cov_fn` in `process_def()`; `wiener_cov()` | Equals sigma_w^2 min(w_s, w_t) + sigma_e^2 I; PD; variance grows |
+
+**Regression (verified).** Checks 32, 33 and 34 pass unchanged after the
+edits, so the defaults reproduce `04`, the stored ceilings and the
+package as before. The drivers were not rerun, since their code path is
+unchanged.
+
+**Limits.**
+
+- The checks compare each form with its definition. They do not show
+  that a form reproduces a given paper's simulation, which would need
+  that paper's parameters and code.
+- The linear decay is scaled so that the fraction is 0.5 at one
+  half-life (zero at two). Papers that parameterize linear decay by a
+  washout length need a conversion.
+- Graded correlation links use the same decay function. This was not
+  checked for the new decay functions beyond the shared code path.
+- The closed forms of section 4 were not rerun for these mean forms.
+  The treatment-effect decomposition (carry, PB, TV parts) assumes the
+  carryover is the off-drug part of the BR mean, which holds for the
+  decay functions but not necessarily for the lag and state forms.
+- Not implemented: binary biomarker, second active drug, threshold
+  outcome with censoring.
 
 ## 7. Gaps between the current evidence and a general claim
 
@@ -1890,3 +2027,125 @@ cited in the introduction.
 - Cruz et al.: the journal record lists Cruz, Melo, Mylona. Section 6B
   writes 'Cruz, Mylona and Melo', from the arXiv version.
 - The entries were not compared with the PDFs.
+
+
+## Appendix D. Draft text for the manuscript: section 3, the estimand
+
+Draft only, in the `use_rgtvoice` register. Citation keys are entries of
+`analysis/report/references.bib`. Items marked [verify] rest on sources
+that were not rechecked. Notation follows `analysis/report/NOTATION.md`.
+The text follows Appendices B and C.
+
+**3. The estimand**
+
+**3.1 Why the estimand comes first**
+
+Section 2 described the process without saying what the simulation is meant to estimate. The omission was deliberate. A choice in the process may be a nuisance for one estimand, the target of a second, and unidentified under a third. We therefore fix the estimand before the process, following the structure of aims, data-generating mechanisms, estimands, methods, and performance measures [morris2019simulation]. The performance measures follow from the estimand. Size and power fit a test of a treatment effect or an interaction. Bias, coverage, and root mean square error fit the estimation of a half-life or a correlation.
+
+**3.2 A menu of estimands**
+
+We consider four families. The first is the treatment effect, the on-drug versus off-drug contrast. The second is the biomarker-by-treatment interaction. The third comprises the carryover parameters, namely the half-life, or the carryover effect at a stated washout length. The fourth comprises the correlation and variance parameters, namely the serial correlation, the intraclass correlation, the biomarker-response correlation, and the between-participant variance of the drug effect. The menu is not exhaustive.
+
+For the treatment effect, the attributes named in the E9(R1) estimand framework are the population, the treatment, the variable, the handling of intercurrent events, and the summary measure. They map naturally onto a crossover design with carryover. Carryover and dropout play the role of intercurrent events. We have not checked this mapping against the guidance text [verify].
+
+**3.3 The treatment effect is not one number**
+
+Under carryover the drug effect is not a single quantity. It rises on the Gompertz curve, restarts at re-exposure, and decays after discontinuation. An analysis with one drug coefficient therefore targets some weighted average of a response that varies across visits. The working protocol for our treatment-effect study considers three definitions. The full-effect contrast is the reduction after long exposure. It is free of the design, but no design observes it. The second is the on-minus-off difference in the mean drug response over the design's own visits. The third restricts that difference to blinded visits, so that expectancy is matched.
+
+The second and third definitions depend on the schedule. Two designs therefore have different estimands for the same drug. It follows that power can be compared across designs at a common drug response, but bias and coverage only against each design's own value.
+
+We use two targets in the matrix of section 4. The primary target is the drug effect net of carryover, the mean drug response over the design's on-drug post-baseline visits. Its value was 6.70 in the single-cycle design, 3.88 in the two-cycle design, and 7.23 in the Hybrid design, and it does not change with the half-life or the carryover rule. The secondary target is the contrast that the design can deliver, which is the second definition above. It equals the primary target plus the carryover term, so it shrinks as the half-life grows. In the Hybrid design it was 4.83 at a half-life of one week, against 7.23 for the primary target. We chose the primary target for two reasons. First, carryover then appears as a measurable bias. Under the secondary target the contrast is unbiased for carryover by construction. Second, the primary target is the same at every half-life, so bias can be compared across half-lives and across carryover rules. We report bias against both targets. This choice differs from the recommendation of the working protocol for the treatment-effect study, which prefers the second definition.
+
+**3.4 The interaction: the value of the estimand moves with the process**
+
+We take the interaction as the slope of the within-participant on-minus-off difference on the biomarker. In the data-generating process its value is
+
+$$
+-\,c_{bm}\,\frac{\sigma_{BR}}{\sigma_B} \sum_t a_t\, g_t,
+$$
+
+where $a_t$ is the contrast weight at visit $t$, $g_t$ is the profile of the biomarker-response correlation, and $\sigma_B$ is the standard deviation of the biomarker. The weights sum to $+1$ over the on-drug visits and to $-1$ over the off-drug visits. Under the original rule, $g_t = 1$ at every visit after first exposure, and the two sums cancel. Only the off-drug visits before first exposure, where $g_t = 0$, remain.
+
+The stored values show the consequence. At $c_{bm} = 0.25$ and a half-life of 0.5 week, the slope was 0.000 in the Hybrid design, $-0.065$ in the single-cycle design, and $-0.033$ in the two-cycle design. Without carryover it was $-0.130$ in all three. With the decaying correlation the slope was $-0.118$, $-0.130$, and $-0.129$, and with the mean shift it stayed at $-0.130$. In the Hybrid design every path starts on drug, so no off-drug visit precedes exposure and the cancellation is exact. We read the single-cycle and two-cycle values as the surviving contribution of the placebo-first path, which is an inference and not a separate test.
+
+The result changes how the loss of power should be described. Under the original rule the interaction is not detected less often. The quantity being estimated has become smaller or zero. Power follows from the value of the estimand. We add a point of scale. The coefficient of a decayed drug indicator depends on the half-life at which the indicator is built, so it cannot be compared across analyses. The difference estimand avoids this.
+
+**3.5 Carryover, correlation, and variance parameters**
+
+The half-life is estimable only if the design has off-drug visits after exposure. We distinguish the half-life of the process from the half-life assumed by the analysis, and we do not treat the two as interchangeable. The performance measures are bias, root mean square error, and coverage. We have not simulated these estimands in this paper.
+
+The correlation and variance parameters are second moments, and the covariance is the only channel that can carry them. The between-participant variance of the drug effect needs one further statement. A given design observes only an average of the drug effect over its exposure. The variance that an analysis can target is then the between-participant variance multiplied by the square of the design's average on-minus-off exposure weight. This derivation is in the working protocol and we have not rechecked it [verify].
+
+**3.6 Which part of the process carries which estimand**
+
+The estimand also decides whether its true value sits in the mean, in the covariance, or in either. A first moment sits in the mean. A second moment sits in the covariance. The interaction is exceptional, because the moderator is a random covariate, and under joint normality its conditional mean follows from the covariance. A correlation between the biomarker and the drug response and a mean shift by the standardized biomarker are then two parameterizations of the same on-drug conditional structure.
+
+| Estimand | Carried by | Null for size | Performance measure |
+|---|---|---|---|
+| Average treatment effect | Mean of the drug response | Drug mean set to zero, variance kept | Size, power, bias |
+| Interaction | Covariance (correlation) or mean (shift) | $c_{bm} = 0$ or shift of zero | Size, power |
+| Carryover half-life | Mean; the correlation profile if a biomarker is present | Not a test | Bias, error, coverage |
+| Correlation parameters | Covariance only | Not a test | Bias, error, coverage |
+| Variance of the drug effect | Covariance (random effect), or a covariate-driven mean shift | Variance of zero | Bias, error, coverage |
+
+The part that does not carry the estimand must still be valid. A treatment-effect simulation needs a covariance that is positive definite and realistic, since the covariance sets the variance of the contrast. In our Hybrid design, a natural-history contrast with no drug effect rejected the null in 36% of replicates under compound symmetry. With the estimand fixed, we turn in section 4 to the choices that distort it.
+
+### Notes on Appendix D
+
+| Statement | Source | Status |
+|---|---|---|
+| Menu of four families; performance measures fit the estimand | Section 6A | Proposed menu; not exhaustive |
+| E9(R1) attributes and the mapping to carryover and dropout | Section 6A | Inferred; the guidance text was not read |
+| Three definitions of the drug effect; schedule dependence; power comparable at a common drug response but bias and coverage only against each design's own value | `analysis/scripts/treatment-main-effect/00-ademp-protocol.md`, Section 4.1 | Inspected. The protocol is a planning document revised 2026-10-09; whether code now exists was not rechecked. Its values were computed there as arithmetic, not rerun here |
+| Matrix target: mean drug response over on-drug post-baseline visits, 6.70, 3.88, 7.23 | Section 6H; `te-closed-form.csv` | Verified for the cells; the definition is this project's and differs from the protocol's second definition |
+| Protocol definition 2 for our cells | Section 6J: equals the primary target plus the stored `carry_part` | Verified identity on 72 cells; values in Section 6J. The choice of primary target is a proposal awaiting confirmation |
+| True interaction slope formula, weights summing to +1 and -1, cancellation under the constant rule | `path_moments()` in `01-e9-closed-form.R` (`gamma = -cbm * sd_BR / sd_B * sum(a * g)`) | Inspected; the stored slopes below are consistent with it |
+| Slopes at $c_{bm}$ 0.25, half-life 0.5, compound symmetry, E9: step 0.000, -0.065, -0.033 (Hybrid, single, two-cycle); no carryover -0.130; graded -0.118, -0.130, -0.129; mean -0.130 | `matrix-cells/int-closed-form.csv`, column `mean`, read 2026-12-03 | Verified. The values are closed-form means, agreed with Monte Carlo in Section 6H |
+| The single-cycle and two-cycle slopes are the surviving contribution of the placebo-first path | Section 6H explanation; the slopes are exactly one half and one quarter of the no-carryover value to three digits | Inferred; not tested separately |
+| Coefficient of a decayed indicator depends on the analysis half-life | `analysis/scripts/treatment-main-effect/00-ademp-protocol.md`, 'The scale of a $D_{bc}$ coefficient' | Inspected |
+| Variance of the design-averaged drug effect equals the between-participant variance times the squared average exposure weight | Protocol Section 4.3 | Reported there as derived; not rechecked |
+| Section 3.6 table (channels by estimand) | The argument in conversation of 2026-12-03 | Inferred from model structure; only the treatment effect and the interaction rows were exercised by runs |
+| Hybrid null rejection 36% under compound symmetry | Section 6H | Verified |
+
+**Gaps in the draft.**
+
+- Paper 04's estimand is not the one used in the matrix. A decision is
+  needed between adopting the protocol's definition 2 and keeping the
+  simpler target, and the cells would need recomputation for the former.
+- Carryover-parameter, correlation, and variance estimands are described
+  and not simulated.
+- The E9(R1) mapping is a hypothesis.
+- The introduction's list of five choices should add the effect-modifier
+  encoding to match section 2.
+
+
+## Appendix E. Draft text for the manuscript: section 7, future work on carryover forms
+
+Draft only, in the `use_rgtvoice` register. This is the part of the
+discussion that states what the framework does not cover, as agreed on
+2026-12-03. Other limits (dropout, calibration, the estimand definition,
+the mixed-model arm) are not included here.
+
+**7. Discussion: carryover forms that the framework does not cover**
+
+The framework contains several earlier carryover forms as special cases. With one visit per period and a constant drug effect, a fixed fraction of the previous period's effect corresponds to one half-life. That half-life is the period length divided by $\log_2$ of the reciprocal of the fraction. A constant carryover corresponds to a very long half-life, and the absence of carryover corresponds to a half-life of zero. We checked these three cases numerically for the mean in an example with alternating periods. This accounts for the forms in several of the studies we reviewed [chen2014; carrozzoTwoArm2025; shi2024].
+
+Some forms are implemented as extensions (decay as a function of time since discontinuation, a distributed lag, a state model with separate wash-in and wash-out, and a Wiener-process drift). We checked each against its definition, but we did not use them in the matrix of section 4. Other forms are not covered, and we leave them to future work. We list three.
+
+First, the outcome or the biomarker may not be normal. Examples are a threshold-crossing outcome [sturdevant2021] and a binary biomarker [grenet2020]. Our process is multivariate normal throughout.
+
+Second, a design may compare two active treatments, each with its own carryover. This requires a second drug process with its own clocks, which the present construction does not provide.
+
+Third, we have not examined whether the closed forms of section 4 extend to the cumulative and state forms, because the treatment-effect decomposition assumes that carryover is the off-drug part of the mean.
+
+### Notes on Appendix E
+
+| Statement | Source | Status |
+|---|---|---|
+| Fixed fraction, constant, and no carryover are reproduced for the mean | `analysis/scripts/quick-sim/carryover-closed-form/35-check-special-cases.R`: ABAB, one visit per period, constant effect 10; means 10, 2, 10, 2 (fraction 0.2), 10, 10, 10, 10 (very long half-life), 10, 0, 10, 0 (half-life 0) | Verified for the mean only; the covariance and the analysis were not part of the check |
+| These forms are those of Chen and Chen, Carrozzo et al., and Shi and Ye | Section 6B extraction table | Inferred from the extraction; the papers were not rechecked for whether each form applies to both treatment orders. Blackston's fixed shift is similar but was not tested |
+| Cumulative geometric lag gives 15 against 10 at the third visit | The same script, a toy geometric lag over earlier exposures | Verified for that toy form. Liao et al.'s lag coefficients are five shapes over seven lags; the toy is one geometric case and is not their model |
+| Percha and Gärtner use a state model | Section 6B extraction table ('exponential wash-in and wash-out toward a target') | Inferred from the table; the instant-restoration case agreeing with the builder was verified in the same script |
+| Our Gompertz curve restarts at zero on re-exposure | `path_clocks()`/`process_mean()` in `31-general-sigma-builder.R`; Section 6C | Inspected |
+| Sturdevant and Lumley: linear decay and a threshold-crossing outcome; Cruz et al.: smooth time-varying carryover; Grenet et al.: binary biomarker | Section 6B | Extraction, not independently checked |
+| Two active treatments need a second drug process with its own clocks | `path_clocks()` has one drug-state sequence | Inspected |

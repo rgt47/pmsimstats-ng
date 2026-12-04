@@ -11,6 +11,12 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 24 (2026-12-03): two estimands (TE and INT), one definition each,
+both on the drug effect during exposure (Section 6J rewritten; 'primary'
+and 'secondary' dropped). INT target -0.1302 in all cells; the original
+constant rule is now bias (50, 75, 100 percent), not a change of truth.
+Appendix D 3.3 and 3.4 and the introduction revised; `37-int-on-drug-target.R`.
+
 Revision 23 (2026-12-03): decay functions, distributed lag, state model and
 Wiener drift added to the builder (Section 6K, `36-check-extended-forms.R`);
 Appendix E shortened to the three remaining limits.
@@ -1555,36 +1561,38 @@ serial-correlation failure mode in Section 6.
 - Whether to add the missing package options (item 2 above) before the
   paper relies on the builder for them.
 
-## 6J. Definition of the treatment-effect estimand (revision 21)
+## 6J. The two estimands: treatment effect and interaction (revision 24)
 
-**Decision recorded (proposed; awaiting your confirmation).** The
-matrix reports two targets for the treatment effect. The primary target
-is the drug effect net of carryover. The secondary target is the
-contrast the design can deliver. This differs from the recommendation in
-the paper 04 working protocol, which prefers the second.
+**Decision (2026-12-03, confirmed).** The study assesses two
+estimands, the treatment effect (TE) and the biomarker-by-treatment
+interaction (INT). Each has one definition, and both are defined on
+the drug effect during exposure. This replaces the primary and
+secondary targets of revision 21.
 
-**Definitions.** For design $d$, with allocation weights $w_p$ over
+**Definitions.** For design $d$ with allocation weights $w_p$ over
 paths $p$:
 
-- Primary, $	heta_d$: the allocation-weighted mean over paths of the
-  mean drug-response component $\mathbb{E}[BR_t]$ over the path's on-drug
-  post-baseline visits. It is the effect of the drug at the times the
-  design exposes participants, with carryover excluded.
-- Secondary, $	heta_d^{\mathrm{exp}}$: the same weighted mean of the
-  on-drug mean of $\mathbb{E}[BR_t]$ minus its off-drug mean over the post-baseline
-  visits. This is the second definition of the working protocol
-  ($\beta_D^{\mathrm{exp}}$ in magnitude), net of $PB$ and $TV$ by
-  definition.
+- **TE** is the allocation-weighted mean over paths of the mean
+  drug-response component $\mathbb{E}[BR_t]$ over the path's on-drug
+  post-baseline visits. It excludes carryover, placebo response (PB)
+  and natural history (TV). Values: 6.70 (single cycle), 3.88 (two
+  cycle), 7.23 (Hybrid), whatever the half-life or the carryover rule.
+- **INT** is the slope of that on-drug effect on the standardized
+  biomarker: $-c_{bm}\,\sigma_{BR}/\sigma_B$ times the mean of the
+  coupling profile over the on-drug visits. Because the coupling on drug
+  is $c_{bm}$ under every rule, the value is $-0.1302$ at
+  $c_{bm} = 0.25$ for every rule, design, half-life and construct
+  (verified: one distinct value in all 216 stored cells).
 
-**Identity (verified).** $\theta_d^{\mathrm{exp}} = \theta_d +$ the
-stored `carry_part`, and the expected value of the contrast equals
-$\theta_d +$ `carry_part` $+$ `pb_part` $+$ `tv_part`. Checked on the 72
-drug cells of `te-closed-form.csv`, largest difference $1.1\times10^{-14}$.
-The secondary target therefore needs no rerun.
+**The design contrast is a decomposition, not an estimand.** The
+on-minus-off contrast (paper 04's second definition) is what the
+plain estimators target in expectation. It is reported only to split
+bias into its sources.
 
-**Values (CS, anchored carryover, closed form).**
+**Treatment effect against the design contrast (CS, anchored
+carryover, closed form).**
 
-| Design | Half-life | Primary target | Secondary target | Expected contrast | Bias, primary (relative) | Bias, secondary (relative) |
+| Design | Half-life | Drug effect during exposure | Design contrast | Expected value of the contrast | Bias against drug effect (relative) | Bias against design contrast (relative) |
 |---|---|---|---|---|---|---|
 | Single cycle | 0.5 | 6.70 | 6.66 | 6.66 | -0.04 (-1%) | 0.00 (0%) |
 | Single cycle | 1.0 | 6.70 | 6.43 | 6.43 | -0.27 (-4%) | 0.00 (0%) |
@@ -1596,50 +1604,56 @@ The secondary target therefore needs no rerun.
 | Hybrid | 1.0 | 7.23 | 4.83 | 3.54 | -3.69 (-51%) | -1.29 (-27%) |
 | Hybrid | 2.0 | 7.23 | 2.95 | 1.66 | -5.57 (-77%) | -1.29 (-44%) |
 
-Recursive against anchored carryover at a half-life of 1 week: the
-primary target is the same (6.702, 3.885, 7.233); the secondary target
-differs (single cycle 6.470 against 6.429; two cycle 3.480 against 3.423;
-Hybrid 5.339 against 4.826).
+At a half-life of 1 week the bias of the TE estimate is 4%, 12% and
+51% of the target. In the Hybrid design 33 points of the 51 are
+carryover and the remainder is placebo and natural history, which do
+not depend on the half-life ($-1.29$: PB $+0.07$, TV $-1.36$). The
+identity design contrast = TE + `carry_part` holds on the 72 drug
+cells of `te-closed-form.csv` (largest difference $1.1\times10^{-14}$).
 
-**Why the primary target (my reasoning).**
+**Interaction (CS, E9, $c_{bm} = 0.25$): expected value of the
+estimator against the INT target $-0.1302$.**
 
-1. Under the secondary target the contrast is unbiased for carryover by
-   construction. The bias is zero in the single-cycle and two-cycle
-   designs at every half-life, and in the Hybrid design only the placebo
-   and natural-history parts remain ($-1.29$, from $PB$ $+0.07$ and $TV$
-   $-1.36$). A simulation about carryover then cannot show carryover as
-   a source of bias.
-2. The primary target does not move with the half-life or with the
-   carryover rule. Bias can be compared across half-lives and across
-   rules. The secondary target moves with both, so a change of rule changes
-   the target as well as the estimate.
-3. It matches the 'effect net of carryover' option in the menu of
-   Section 6A. In E9(R1) terms this treats carryover as an intercurrent
-   event handled by a hypothetical strategy (an inferred mapping; the
-   guidance text was not read).
+| Coupling rule | Single cycle | Two cycle | Hybrid |
+|---|---|---|---|
+| Original constant rule (step) | -0.065 (bias 50%) | -0.033 (bias 75%) | 0.000 (bias 100%) |
+| Decaying correlation, half-life 0.5 week | -0.130 (0.4%) | -0.129 (1.2%) | -0.118 (9.4%) |
+| Decaying correlation, half-life 1 week | -0.127 (2.7%) | -0.120 (7.8%) | -0.098 (24.6%) |
+| Decaying correlation, half-life 2 weeks | 8.8% | 22.4% | 44.9% |
+| Mean shift | 0% | 0% | 0% |
 
-**Costs.**
+The step-rule bias is the same at every half-life from 0.1 to 2 weeks
+(verified from `int-targets.csv`). The estimates come from the stored
+closed form; no simulation was rerun. The script is
+`37-int-on-drug-target.R`; output `matrix-cells/int-targets.csv`.
 
-- No analysis that uses only the on-drug versus off-drug contrast can
-  recover the primary target when the off-drug reference carries drug.
-  That is the point of the comparison, but a method that models carryover
-  can be scored against the primary target only if it targets it.
-- The primary target is still design-specific, because the Gompertz
-  response restarts at each on-drug block (6.70, 3.88, 7.23). Compare
-  relative bias across designs, not absolute bias.
-- It departs from the paper 04 recommendation (working protocol Section
-  4.2, an open decision there). Paper 04 would need either to report both
-  targets or to keep its own.
+**What this changes (important).**
 
-**Effect on earlier statements.** The claim in 6H that carryover biases
-the treatment effect by 4%, 12% and 51% of the target at a 1-week
-half-life holds against the primary target. Against the secondary target
-the corresponding bias is 0%, 0% and 27% in the Hybrid design, which is
-all natural history. The Hybrid natural-history bias of $-1.29$ does not
-depend on the definition.
+1. Revision 20 stated that the DGP rule changes the true value of the
+   interaction. Under the on-drug definition it does not. The rule
+   changes what the estimator returns, so the loss under the original
+   constant rule is bias toward zero (and the power loss follows from
+   that bias). Appendix D, section 3.4, and the introduction are revised
+   accordingly.
+2. TE and INT are now treated alike: carryover and the coupling rule
+   enter as bias against a fixed target.
+3. The mean-shift encoding gives no INT bias because it acts only on
+   drug, so the contrast and the on-drug definitions coincide.
 
-**What to confirm.** (a) Primary target as defined; (b) secondary target
-reported beside it; (c) paper 04 left unchanged for now.
+**Limits.**
+
+- The INT target equals $-c_{bm}\sigma_{BR}/\sigma_B$ by construction
+  of the DGP (coupling equals $c_{bm}$ on drug). It is a property of
+  the data-generating process, not an independent measurement.
+- The estimator is unchanged. A model that estimates the on-drug slope
+  directly (the F1 analysis with a decayed indicator) was not scored
+  here.
+- The TE bias against the drug effect during exposure includes
+  natural history and placebo in the Hybrid design. Whether an
+  analysis can be blamed for that part is a separate question.
+- Coverage was not computed for either estimand.
+- The statement that paper 04 should be left unchanged stands. Its
+  'main effect' is the design contrast.
 
 ## 6K. Extended carryover and covariance forms in the builder (revision 23)
 
@@ -1864,9 +1878,9 @@ $c_{bm}$ = 0.25. The studies are exploratory.
 >
 > We make three contributions. First, we state the data-generating process as a set of independent choices. A single builder reproduces the original DGP and the package implementation exactly in the cases we tested. Second, we measure how selected choices change what a simulation shows. The measurements form a matrix of three designs and two estimands. The designs are a single-cycle crossover, a two-cycle crossover, and the Hybrid design. The estimands are the biomarker-by-treatment interaction and the treatment effect. Third, we propose what a simulation report should state.
 >
-> The same choices affect the two estimands differently. The original DGP keeps the biomarker-response correlation constant after first exposure. For the interaction, power at any half-life above zero was 0.18 to 0.20 in the single-cycle design, 0.093 to 0.096 in the two-cycle design, and 0.050 in the Hybrid design. Without carryover the corresponding values were 0.62, 0.74, and 0.72. When the correlation decays at a half-life of 0.5 week, power was 0.62, 0.73, and 0.63.
+> The same choices affect the two estimands differently. The original DGP keeps the biomarker-response correlation constant after first exposure. For the interaction, power at any half-life above zero was 0.18 to 0.20 in the single-cycle design, 0.093 to 0.096 in the two-cycle design, and 0.050 in the Hybrid design. Without carryover the corresponding values were 0.62, 0.74, and 0.72. When the correlation decays at a half-life of 0.5 week, power was 0.62, 0.73, and 0.63. Measured against the interaction during exposure, the expected value of the estimator was biased by 50%, 75%, and 100% under the original rule at every half-life from 0.1 to 2 weeks, and by 0.4%, 1.2%, and 9% under the decaying correlation at 0.5 week.
 >
-> The treatment effect behaves otherwise. Carryover biased the on-minus-off contrast. At a half-life of one week the bias was 4%, 12%, and 51% of the target in the three designs. In the Hybrid design, 33 points of the 51 came from carryover and the remainder from the natural-history contrast. With no drug effect, that contrast rejected the null hypothesis in 36% of replicates under compound symmetry and in 17% under separable first-order autoregressive correlation. The two crossover designs show no such bias, because their mirror-image sequences cancel the time and expectancy contrasts.
+> The treatment effect behaves otherwise. Carryover biased the estimate of the drug effect during exposure. At a half-life of one week the bias was 4%, 12%, and 51% of that effect in the three designs. In the Hybrid design, 33 points of the 51 came from carryover and the remainder from the natural-history contrast. With no drug effect, that contrast rejected the null hypothesis in 36% of replicates under compound symmetry and in 17% under separable first-order autoregressive correlation. The two crossover designs show no such bias, because their mirror-image sequences cancel the time and expectancy contrasts.
 >
 > These studies are exploratory. We used the published parameter values, a total sample size of 70, and a biomarker-response correlation of 0.25, and we did not calibrate to a real trial.
 >
@@ -2054,21 +2068,29 @@ Under carryover the drug effect is not a single quantity. It rises on the Gomper
 
 The second and third definitions depend on the schedule. Two designs therefore have different estimands for the same drug. It follows that power can be compared across designs at a common drug response, but bias and coverage only against each design's own value.
 
-We use two targets in the matrix of section 4. The primary target is the drug effect net of carryover, the mean drug response over the design's on-drug post-baseline visits. Its value was 6.70 in the single-cycle design, 3.88 in the two-cycle design, and 7.23 in the Hybrid design, and it does not change with the half-life or the carryover rule. The secondary target is the contrast that the design can deliver, which is the second definition above. It equals the primary target plus the carryover term, so it shrinks as the half-life grows. In the Hybrid design it was 4.83 at a half-life of one week, against 7.23 for the primary target. We chose the primary target for two reasons. First, carryover then appears as a measurable bias. Under the secondary target the contrast is unbiased for carryover by construction. Second, the primary target is the same at every half-life, so bias can be compared across half-lives and across carryover rules. We report bias against both targets. This choice differs from the recommendation of the working protocol for the treatment-effect study, which prefers the second definition.
+We take the drug effect during exposure as the treatment effect. It is the mean drug response over the design's on-drug post-baseline visits. Its value was 6.70 in the single-cycle design, 3.88 in the two-cycle design, and 7.23 in the Hybrid design, and it does not change with the half-life or the carryover rule. This matches the usage in the earlier simulation studies we reviewed, where the effect is a constant parameter of the process. The on-minus-off contrast, which is the second definition above, is not a second estimand. It equals the treatment effect plus the carryover term, and we use it only to split the bias into carryover and the placebo and natural-history contrasts. In the Hybrid design the contrast was 4.83 at a half-life of one week, against 7.23 for the treatment effect. This choice differs from the working protocol for the treatment-effect study, which prefers the second definition as its estimand.
 
-**3.4 The interaction: the value of the estimand moves with the process**
+**3.4 The interaction: the process changes what the estimator returns**
 
-We take the interaction as the slope of the within-participant on-minus-off difference on the biomarker. In the data-generating process its value is
+We define the interaction as the slope of the on-drug drug effect on the standardized biomarker. In the data-generating process its value is
+
+$$
+-\,c_{bm}\,\frac{\sigma_{BR}}{\sigma_B}\; \bar g_{\mathrm{on}},
+$$
+
+where $\bar g_{\mathrm{on}}$ is the mean over the on-drug visits of the profile of the biomarker-response correlation, and $\sigma_B$ is the standard deviation of the biomarker. Every coupling rule we consider sets the correlation to $c_{bm}$ on drug, so $\bar g_{\mathrm{on}} = 1$ in units of $c_{bm}$ and the value is $-0.130$ at $c_{bm} = 0.25$. It does not depend on the rule, the half-life, or the design.
+
+The estimator we study is the slope of the within-participant on-minus-off difference. Its expected value is
 
 $$
 -\,c_{bm}\,\frac{\sigma_{BR}}{\sigma_B} \sum_t a_t\, g_t,
 $$
 
-where $a_t$ is the contrast weight at visit $t$, $g_t$ is the profile of the biomarker-response correlation, and $\sigma_B$ is the standard deviation of the biomarker. The weights sum to $+1$ over the on-drug visits and to $-1$ over the off-drug visits. Under the original rule, $g_t = 1$ at every visit after first exposure, and the two sums cancel. Only the off-drug visits before first exposure, where $g_t = 0$, remain.
+where $a_t$ is the contrast weight at visit $t$. The weights sum to $+1$ over the on-drug visits and to $-1$ over the off-drug visits. Under the original rule, $g_t = 1$ at every visit after first exposure, and the two sums cancel. Only the off-drug visits before first exposure, where $g_t = 0$, remain.
 
-The stored values show the consequence. At $c_{bm} = 0.25$ and a half-life of 0.5 week, the slope was 0.000 in the Hybrid design, $-0.065$ in the single-cycle design, and $-0.033$ in the two-cycle design. Without carryover it was $-0.130$ in all three. With the decaying correlation the slope was $-0.118$, $-0.130$, and $-0.129$, and with the mean shift it stayed at $-0.130$. In the Hybrid design every path starts on drug, so no off-drug visit precedes exposure and the cancellation is exact. We read the single-cycle and two-cycle values as the surviving contribution of the placebo-first path, which is an inference and not a separate test.
+The stored values show the consequence. At $c_{bm} = 0.25$ and a half-life of 0.5 week, the expected value was 0.000 in the Hybrid design, $-0.065$ in the single-cycle design, and $-0.033$ in the two-cycle design. These are biases of 100%, 50%, and 75% of the target, and they are the same at every half-life from 0.1 to 2 weeks. With the decaying correlation the values were $-0.118$, $-0.130$, and $-0.129$, which are biases of 9%, 0.4%, and 1.2%, and with the mean shift there was no bias. In the Hybrid design every path starts on drug, so no off-drug visit precedes exposure and the cancellation is exact. We read the single-cycle and two-cycle values as the surviving contribution of the placebo-first path, which is an inference and not a separate test.
 
-The result changes how the loss of power should be described. Under the original rule the interaction is not detected less often. The quantity being estimated has become smaller or zero. Power follows from the value of the estimand. We add a point of scale. The coefficient of a decayed drug indicator depends on the half-life at which the indicator is built, so it cannot be compared across analyses. The difference estimand avoids this.
+This changes how the loss of power should be described. Under the original rule the interaction is not detected less often because its value has changed. The value is fixed by the process, and the estimator returns a quantity that is smaller or zero. Power follows from that bias. We add a point of scale. The coefficient of a decayed drug indicator depends on the half-life at which the indicator is built, so it cannot be compared across analyses. The difference estimand avoids this.
 
 **3.5 Carryover, correlation, and variance parameters**
 
@@ -2098,9 +2120,10 @@ The part that does not carry the estimand must still be valid. A treatment-effec
 | E9(R1) attributes and the mapping to carryover and dropout | Section 6A | Inferred; the guidance text was not read |
 | Three definitions of the drug effect; schedule dependence; power comparable at a common drug response but bias and coverage only against each design's own value | `analysis/scripts/treatment-main-effect/00-ademp-protocol.md`, Section 4.1 | Inspected. The protocol is a planning document revised 2026-10-09; whether code now exists was not rechecked. Its values were computed there as arithmetic, not rerun here |
 | Matrix target: mean drug response over on-drug post-baseline visits, 6.70, 3.88, 7.23 | Section 6H; `te-closed-form.csv` | Verified for the cells; the definition is this project's and differs from the protocol's second definition |
-| Protocol definition 2 for our cells | Section 6J: equals the primary target plus the stored `carry_part` | Verified identity on 72 cells; values in Section 6J. The choice of primary target is a proposal awaiting confirmation |
-| True interaction slope formula, weights summing to +1 and -1, cancellation under the constant rule | `path_moments()` in `01-e9-closed-form.R` (`gamma = -cbm * sd_BR / sd_B * sum(a * g)`) | Inspected; the stored slopes below are consistent with it |
-| Slopes at $c_{bm}$ 0.25, half-life 0.5, compound symmetry, E9: step 0.000, -0.065, -0.033 (Hybrid, single, two-cycle); no carryover -0.130; graded -0.118, -0.130, -0.129; mean -0.130 | `matrix-cells/int-closed-form.csv`, column `mean`, read 2026-12-03 | Verified. The values are closed-form means, agreed with Monte Carlo in Section 6H |
+| Protocol definition 2 for our cells (the design contrast) | Section 6J: equals the treatment effect plus the stored `carry_part` | Verified identity on 72 cells; values in Section 6J. Used for bias decomposition, not as an estimand (decision confirmed 2026-12-03) |
+| Estimator expected value (contrast weights summing to +1 and -1), cancellation under the constant rule; the INT target uses on-drug weights only | `path_moments()` in `01-e9-closed-form.R` (`gamma = -cbm * sd_BR / sd_B * sum(a * g)`) | Inspected; the stored slopes below are consistent with it |
+| INT target -0.1302 in all 216 cells; step-rule bias 50%, 75%, 100% at every half-life 0.1 to 2; graded 0.4%, 1.2%, 9.4% at 0.5 | `matrix-cells/int-targets.csv`, from `37-int-on-drug-target.R` | Verified from stored closed-form means. The target is the DGP's own coupling on drug, not an independent measurement |
+| Estimator expected values at $c_{bm}$ 0.25, half-life 0.5, compound symmetry, E9: step 0.000, -0.065, -0.033 (Hybrid, single, two-cycle); no carryover -0.130; graded -0.118, -0.130, -0.129; mean -0.130 | `matrix-cells/int-closed-form.csv`, column `mean`, read 2026-12-03 | Verified. The values are closed-form means, agreed with Monte Carlo in Section 6H |
 | The single-cycle and two-cycle slopes are the surviving contribution of the placebo-first path | Section 6H explanation; the slopes are exactly one half and one quarter of the no-carryover value to three digits | Inferred; not tested separately |
 | Coefficient of a decayed indicator depends on the analysis half-life | `analysis/scripts/treatment-main-effect/00-ademp-protocol.md`, 'The scale of a $D_{bc}$ coefficient' | Inspected |
 | Variance of the design-averaged drug effect equals the between-participant variance times the squared average exposure weight | Protocol Section 4.3 | Reported there as derived; not rechecked |

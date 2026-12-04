@@ -70,7 +70,9 @@ Non-goals:
   oracle.
 - New statistical methods. Analyses are wrapped, not redesigned.
 - Calibrating to a real trial.
-- Carryover forms outside section 7.4 of paper 01.
+- Carryover forms outside section 7.4 of paper 01, for versions 1 and
+  2. Sequence-specific carryover and more than two treatments are
+  extensions E1 and E2 of `docs/85` and are a possible later phase.
 
 ## 3. Principles
 
@@ -95,7 +97,7 @@ Names are provisional.
 | Object or function | Content | Built from |
 |---|---|---|
 | `dgp_spec()` | processes, kernel, cross-process block, carryover rule and decay, biomarker links, baseline link, moderation type, shifts | `sigma_spec()`, `process_def()`, `spec_*()` in script 31 |
-| `design()` | visit schedule, expectancy, paths, allocation to paths | `path_clocks()` and the `designs` list in `04-power-simulation.R` |
+| `design()` | visit schedule, expectancy, paths, allocation to paths; specified in `docs/85` (low-level fields, randomization points, constructor parameters) | `path_clocks()` and the `designs` list in `04-power-simulation.R` |
 | `build()` | mean vector and covariance for one path, feasibility check, refusal rule | `build_general()`, `check_pd()` |
 | `estimand()` | name, true value given spec and design, estimator, closed form if available, performance measures | new; definitions now in scripts 01, 30, 37 |
 | `analysis()` | the contrast (E9, E9b), the published mixed model, the recommended model with CR2 | existing `lme_analysis()`, script 01, paper 02 core |
@@ -141,6 +143,7 @@ Tests use `tinytest` in `inst/tinytest/`, per the project standard.
 | 4 | Stored paper 01 outputs reproduce exactly (closed forms) | `matrix-cells/` | clean-directory run in `docs/83` (maximum difference 0) |
 | 5 | Draws agree statistically with the original | power at published cells | script 40 (agreement within Monte Carlo error) |
 | 6 | Refusal rule, repair only under the option | package tests | `test_sigma.R` in the package tests, per project notes |
+| 7 | The design constructor rebuilds the stored `CO`, `2-cycle`, `Hybrid`, `OL+BDC` and `OL` designs and the paper 05 comparators exactly (schedule, expectancy, every path) | stored designs | `docs/85` section 7 |
 
 Exact draw-for-draw agreement with the original is not achievable
 across implementations that use different random-number order and,
@@ -175,7 +178,7 @@ No speed target is set here, because no measurement exists.
 | Phase | Work | Exit criterion |
 |---|---|---|
 | 0 | Tag the code that paper 01 relies on; benchmark; diagnose the 04 reproduction problem; resolve the license of code derived from the original | tag exists, benchmark table, written decision on license |
-| 1 | Move `31-general-sigma-builder.R` into the package as `dgp_spec()`, `design()`, `build()` without changing behavior | scripts 32 to 36 pass as tinytest |
+| 1 | Move `31-general-sigma-builder.R` into the package as `dgp_spec()`, `design()`, `build()` without changing behavior; `design()` follows `docs/85` (low-level specification, constructor, validity checks) | scripts 32 to 36 pass as tinytest; level 7 passes |
 | 2 | Add `estimand()` and `closed_form()` from scripts 01, 30, 37; repair or replace script 01's main body | levels 3 and 4 pass |
 | 3 | Add `simulate()` and `analysis()` wrappers; keep old entry points as thin wrappers | level 5 and 6 pass; paper 01 scripts run against the package |
 | 4 | Migrate paper 02's driver core to the package | paper 02's checks (scripts 38, 39) pass on package code |
@@ -213,6 +216,24 @@ before it is redistributed in any form.
 5. Whether the `original-extended` and `tidyverse` collections are
    retired or kept for paper 04 and 11 reproduction.
 6. The effort level: phases 0 to 2 only, or the whole plan.
+7. The design-layer decisions of `docs/85` section 9.3: whether
+   version 1 includes Williams-type designs; whether `analyzed` is a
+   design field or an analysis argument; how 'told versus given' is
+   modeled; whether designs outside the on-off structure are in scope;
+   and which external reproduction targets are worth the effort.
+
+Decided 2026-12-04:
+
+- Decision 1: a separate package, so that the name of the original
+  authors' `pmsimstats` package is not conflated and manuscripts depend
+  on a versioned release.
+- Decision 7, in `docs/85` terms: version 1 covers static
+  two-treatment designs only (E1 and E2 deferred); `analyzed` is a
+  design field; designs outside the on-off structure are kept on the
+  roadmap as runner extensions (E4, E5, E7), not excluded.
+
+Still open: decisions 2 to 6, the 'told versus given' model, and the
+choice of external reproduction targets.
 
 ## 11. Evidence status
 
@@ -229,3 +250,4 @@ before it is redistributed in any form.
 
 - `docs/81-paper01-refactor-general-crossover-carryover.md`
 - `docs/83-paper01-repo-map-and-dependency-test.md`
+- `docs/85-design-framework-whitepaper.md` (design layer)

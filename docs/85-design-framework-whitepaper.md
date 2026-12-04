@@ -403,6 +403,11 @@ Freidlin 2014, Renfro 2017, Tong 2024, Guyatt 1986, Miller 1999.
 
 ### 9.3 Decisions needed
 
+Decided 2026-12-04 (items 1, 2 and 4 below): version 1 is static
+two-treatment designs only; `analyzed` is a design field; designs
+outside the on-off structure stay on the roadmap as runner
+extensions. Items 3 and 5 remain open.
+
 1. Whether version 1 stops at static two-treatment designs, or
    whether Williams-type designs (E1, E2) belong in the first release.
 2. Whether `analyzed` is a design field or an analysis argument.

@@ -318,6 +318,26 @@ Decided 2026-12-04:
 
 All decisions in this section are now made.
 
+Parallelization of `simulate()` (decided 2026-12-04, built in phase 3;
+`gxn1` has no runner yet):
+
+- The backend is `future` with `furrr`, with a fallback to
+  `parallel::mclapply` when `future` is not available.
+- The unit of work is one cell (design, half-life, effect size, N), with
+  the seed set inside the cell as in `04`, so that results do not depend
+  on the number of workers on a given platform.
+- The worker count comes from `parallelly::availableCores()`, not
+  `parallel::detectCores()`, because the simulation host limits each job
+  by a cgroup.
+- BLAS threads are fixed at 1 in the workers.
+- Each cell's result is saved as it finishes, so an interrupted run
+  resumes.
+- Draws are not identical between a container and a local session
+  (different BLAS and LAPACK builds); paired arms must run on the same
+  platform.
+- The benchmark (section 6.1) found 6.9 to 7.6 times speedup on 8 workers
+  for all four existing implementations.
+
 ## 11. Evidence status
 
 - Inspected: file and line counts; the builder's arguments

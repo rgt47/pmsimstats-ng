@@ -11,6 +11,8 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 30 (2026-12-04): section 5 (worked illustration) drafted in `report.Rmd` and Appendix G; new script `41-worked-illustration-planning.R` (closed-form N for 80% power).
+
 Revision 29 (2026-12-04): section 4 (failure modes) drafted in `report.Rmd` and Appendix F; sources and gaps in the notes after it.
 
 Revision 28 (2026-12-04): Section 6N, half-life 1 week rerun with 4,000
@@ -2491,3 +2493,100 @@ Table 3. Summary of failure modes. 'Closed form' means exact for the contrast es
 - Section 4.2 refers to the supplement for the comparison with the published code. The supplement does not exist.
 - A4 was not run on the matrix.
 - The summary table row 'Analysis half-life' has no measurement behind it.
+
+
+## Appendix G. Draft text for the manuscript: section 5, worked illustration
+
+Draft only, in the `use_rgtvoice` register. The text is in `analysis/report/01-dgp-mean-moderation-vs-mvn/report.Rmd`, section 5.
+
+# 5. Worked illustration
+
+We now use the framework for a planning question. The illustration is meant to show how the choices of section 2 enter a decision, and not to recommend a trial. The parameters are the published ones, they are not calibrated to any trial, and the estimators are those of section 4.
+
+## 5.1 The question
+
+A team plans a Hybrid trial of a drug with a putative predictive biomarker. In the Hybrid design every path starts on drug, so every off-drug visit follows an exposure. The team asks two questions. How many participants are needed for 80% power to detect the biomarker-by-treatment interaction at a biomarker-response correlation of 0.25, with a two-sided test of size 0.05? And what will the trial report as the treatment effect?
+
+The team expects carryover but does not know its half-life. For a drug of short pharmacological action, such as prazosin, we take half-lives of 0.1 to 0.2 week as the plausible range. Longer values, up to 2 weeks, we treat as behavioral scenarios and label them so.
+
+## 5.2 The choices
+
+We follow the order of section 2 and record each choice, since each is a line of the report that section 6 will ask for.
+
+| Element | Setting | Reason |
+|---|---|---|
+| Estimands | Interaction and treatment effect, as defined in section 3 | The two questions above |
+| Components | $BR$, $PB$, $TV$ with the published parameters | Hendrickson et al. [@hendrickson2020] |
+| Carryover | Anchored exponential, half-lives 0, 0.1, 0.2, 0.5, 1, 2 weeks | A grid, since the half-life is unknown |
+| Correlation between visits | Compound symmetry and separable first-order autoregressive, serial correlation 0.8 | Both appear in the literature; absolute power differs (section 4.5) |
+| Effect modifier | Constant correlation after first exposure (original), decaying correlation, and mean shift | The three rules compared in section 4.2 |
+| Invalid matrices | Refuse | Section 2.5 |
+| Analysis | Paired contrast on the biomarker | Closed form, exact (section 4.1) |
+
+A feasibility check comes before any power calculation. The biomarker-response correlation of 0.25 lies just below the compound-symmetry bound of 0.256 for this design, and no cell of the matrix exceeded its bound at 0.25. Had the team asked for 0.30 under compound symmetry, the builder would have refused the matrix, and the calculation would stop there.
+
+## 5.3 The interaction
+
+At a total sample size of 70, the power of the interaction test depends on the rule, as Table 1 of section 4 showed. The team wants the sample size for 80% power. We computed it from the closed form by varying $N$ and holding the path proportions fixed. Table 4 gives the result for the Hybrid design.
+
+| Rule | Correlation | 0 | 0.1 | 0.2 | 0.5 | 1 | 2 |
+|---|---|---|---|---|---|---|---|
+| Constant after first exposure | Compound symmetry | 85 | none | none | none | none | none |
+| Constant after first exposure | Separable | 229 | none | none | none | none | none |
+| Decaying | Compound symmetry | 85 | 85 | 87 | 104 | 151 | 285 |
+| Decaying | Separable | 229 | 229 | 233 | 279 | 404 | 760 |
+| Mean shift | Compound symmetry | 93 | 93 | 93 | 93 | 93 | 93 |
+| Mean shift | Separable | 237 | 237 | 237 | 236 | 236 | 236 |
+
+Table 4. Total sample size for 80% power of the interaction test in the Hybrid design, by rule, correlation structure, and carryover half-life (weeks, columns). 'None' means that no sample size up to 5,000 reaches 80% power, because the estimator has expected value zero. $c_{bm} = 0.25$, closed form.
+
+Three points follow. First, the answer depends on the rule more than on any single number in it. A team that uses the original rule and any positive half-life would find that no sample size works, which is the failure of section 4.2 seen from the planner's side. A team that uses the decaying rule at 0.2 week would plan for 87 participants under compound symmetry. A team that uses the mean shift would plan for 93.
+
+Second, the half-life matters from about 0.5 week onward. Under the decaying rule the sample size at 0.2 week is within 2 participants of the no-carryover value under compound symmetry. At 1 week it is 151, and at 2 weeks 285. The plausible pharmacological range of 0.1 to 0.2 week therefore costs almost nothing. The behavioral scenarios cost a great deal.
+
+Third, the correlation structure matters more than the carryover. Separable correlation raised the sample size from 85 to 229 without carryover, a factor of 2.7. We do not know which structure holds for a given trial, and the team should report both.
+
+The comparison with the other designs is informative. At a half-life of 0.5 week under the decaying rule, compound symmetry needed 108 participants in the single-cycle design, 84 in the two-cycle design, and 104 in the Hybrid design. Under separable correlation the figures were 458, 194, and 279. The design with the lowest requirement depends on the correlation structure, and a planner who tested only one structure would not see this.
+
+## 5.4 The treatment effect
+
+The treatment effect is the mean drug response over the on-drug visits, 7.23 in this design. What does the paired contrast return? Table 5 gives the expected value at the half-lives of the team's plausible range.
+
+| Half-life (weeks) | Expected value of the contrast | Bias | Relative bias | Of which carryover |
+|---|---|---|---|---|
+| 0 | 5.95 | -1.29 | 18% | 0 |
+| 0.1 | 5.94 | -1.29 | 18% | 0.003 |
+| 0.2 | 5.85 | -1.38 | 19% | 0.095 |
+| 0.5 | 5.01 | -2.23 | 31% | 0.94 |
+| 1 | 3.54 | -3.69 | 51% | 2.41 |
+
+Table 5. Expected value of the paired contrast against the treatment effect of 7.23 in the Hybrid design, anchored carryover, compound symmetry. Carryover is the share of the bias due to the drug carried into off-drug visits, in outcome units.
+
+Within the pharmacological range the bias is almost entirely the confound of the design, and not carryover. At 0.2 week carryover accounts for 0.095 of the 1.38 units. The remainder, $-1.29$, comes from the placebo and natural-history contrasts of an unbalanced design and is present with no carryover at all. Under the null hypothesis the contrast test rejected in 0.356 of replicates under compound symmetry and 0.165 under separable correlation, at every half-life. A team that attended only to carryover would conclude that a half-life of 0.2 week is harmless. In the interaction that is nearly true. In the treatment effect it is not, because the design contributes a bias of 18% of the effect that no half-life can remove.
+
+## 5.5 What the illustration shows and what it does not
+
+The illustration supports three statements. First, the sample size for the interaction is a function of choices that a report seldom states, namely the rule for the correlation, the correlation structure, and the half-life. Second, a half-life that is harmless for one estimand is not harmless for the other. Third, the answer to the planning question changes with the design in a way that depends on the correlation structure.
+
+It does not support a recommendation about any trial. The values are not calibrated. The paired contrast is not the analysis we would use in practice, and we did not run the recommended analysis. We computed the sample sizes in closed form and did not check them by simulation at the larger sizes. The path proportions were held fixed, so allocation rounding at each size is ignored. We did not model dropout, and a trial of 85 participants would lose some. Section 6 collects what a report of such a planning exercise should state.
+
+### Notes on Appendix G
+
+| Statement | Source | Status |
+|---|---|---|
+| Table 4: total N for 80% power of E9, by rule, construct and half-life | `41-worked-illustration-planning.R`; `matrix-cells/planning-n80-illustration.csv` | Computed from the stored closed-form cells (ncp, mean, residual variance); the function reproduces the stored power at N = 70 in all 108 cells to 1e-6. Not checked by simulation at the larger N. The path proportions are held fixed, so allocation rounding is ignored |
+| 'None': step rule, positive half-life | Estimator expected value is zero in the Hybrid design (Section 6E) | Verified |
+| Single-cycle, two-cycle, Hybrid at 0.5 week: 108, 84, 104 (CS); 458, 194, 279 (sep) | Same script and file | Computed |
+| Table 5: expected value, bias, carryover part | `te-closed-form.csv`, Hybrid, CS, anchored, drug scenario (`estimate`, `bias`, `carry_part`) | Verified from the stored closed form |
+| Null rejection 0.356 and 0.165 at every half-life | `te-closed-form.csv`, null scenario | Verified |
+| 0.25 just below the CS bound 0.256; no cell above its bound | Sections 2.5 and 6H | Verified for the Hybrid design |
+| Serial correlation 0.8 in both constructions | `RHO <- 0.8; C1 <- 0.2; CX <- 0.1` in `04-power-simulation.R`, used by the matrix | Inspected; the sep construct uses `dgp$RHO`. Not stated as 0.7 because the 0.7 value belongs to the refined process of paper 02 |
+| Half-lives 0.1 to 0.2 week pharmacological (prazosin); longer values behavioral | Project guidelines (CLAUDE.md, 'Carryover half-life') | Stated there; the prazosin range was not rechecked |
+| 'Every path starts on drug' in the Hybrid design | Appendix D, section 3.4 | Inspected |
+
+**Gaps in the draft.**
+
+- The sample sizes are closed-form only. A simulation at N near 85, 150 and 285 would confirm them.
+- The recommended analysis (expectancy term, cluster-robust errors) was not used.
+- The illustration has no dropout, no calibration, and one value of $c_{bm}$.
+- The team is hypothetical. The text says so.

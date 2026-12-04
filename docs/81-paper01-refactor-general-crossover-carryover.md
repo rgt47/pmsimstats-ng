@@ -11,6 +11,10 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 26 (2026-12-03): paper 02's A4 fitting code run on builder data
+(Section 6M, `39-check-paper02-fit-on-builder-data.R`): 24 runs agree
+with the core's own generator under a common seed.
+
 Revision 25 (2026-12-03): builder checked against paper 02's own generator
 (Section 6L, `38-check-builder-vs-paper02-core.R`): 120 cells agree to
 rounding; negative controls detect the wrong cross-factor constant and
@@ -1726,6 +1730,50 @@ dropout, the patient-specific slope variance (`sd_slope`), the
 prognostic options (`c_bl`, `c_tv`, `b_tv`), the combined architecture
 or the analysis models. Script 33 used rho 0.8 and `c.cfct` 0.1, so it
 did not cover these settings.
+
+## 6M. Paper 02's fitting code on builder data (revision 26)
+
+`39-check-paper02-fit-on-builder-data.R` draws data from `build_general()`
+and passes it through paper 02's own `prepare_long_data()` and the A4
+fit (`fit_spec_s7(., 'E7null_cr2')`: half-life chosen by AIC on the model
+without the interaction, then the interaction tested with CR2 and
+Satterthwaite degrees of freedom; G10 in the companion papers).
+
+**Interface (inspected).** The fitting code needs the wide data of
+`generate_data()` (columns `bm`, `BL`, the component columns by
+timepoint, the outcome columns named by timepoint, `ptID`, `path`) and
+the design set. It does not call the generator. The adapter in the
+script reproduces the core's draw recipe (Cholesky of the
+positive-variance block, then the means) and uses the core's
+`process_participant_data()` for the outcome.
+
+**Result (verified).** 24 runs: three designs (Hybrid, CO, MCO), the
+covariance and mean-moderation architectures, exponential and Weibull
+(shape 0.7) carryover, two seeds, $c_{bm} = 0.2$, $N = 70$, half-life 1
+week, rho 0.7, `c.cf1t = c.cfct = 0.2`. Under a common seed the core's
+data and the builder's data agree to below 1e-9 (wide and long form),
+and the A4 estimate, p-value and selected half-life agree to below 1e-6
+in every run. All fits converged.
+
+**What this establishes.** An A4 arm in the matrix can take its data from
+the builder with no change to paper 02's fitting code. Any matrix cell
+(a different coupling rule, correlation construct or carryover rule) can
+be analyzed with A4 once the builder draws its data.
+
+**What it does not establish.**
+
+- Two seeds per cell is an equality check on identical draws, not a
+  statistical comparison; it says nothing about A4's size or power in
+  the new cells.
+- Dropout, the patient-specific slope variance, the prognostic options
+  and the combined architecture were not exercised.
+- The analysis half-life is built with the exponential form in the AIC
+  selection (inspected in `select_half_life_aic()`), whatever the DGP's
+  carryover form.
+- The paper 02 cell wrappers (`simulate_cell`, `simulate_cell_g10`)
+  couple generation and fitting, so an arm in the matrix needs a small
+  wrapper that swaps the generator. I did not write it.
+- The core was sourced as is, and nothing in it was changed.
 
 ## 7. Gaps between the current evidence and a general claim
 

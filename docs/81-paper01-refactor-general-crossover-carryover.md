@@ -11,6 +11,8 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 32 (2026-12-04): introduction and section 2 now list seven choices; roadmap updated; section 7 drafted (Appendix I). Correction: the sentence in section 5.3 saying the design ranking depends on the correlation structure was wrong (the ranking is the same, the gap differs); fixed in `report.Rmd` and Appendices B, C and G.
+
 Revision 31 (2026-12-04): section 6 (reporting checklist) drafted in `report.Rmd` and Appendix H.
 
 Revision 30 (2026-12-04): section 5 (worked illustration) drafted in `report.Rmd` and Appendix G; new script `41-worked-illustration-planning.R` (closed-form N for 80% power).
@@ -2039,7 +2041,7 @@ $c_{bm}$ = 0.25. The studies are exploratory.
 >
 > Investigators plan such trials by simulation when the design, the carryover, and the analysis do not fit a standard power formula. A simulation can answer only the question that its data-generating process poses. It cannot show an effect that the process removes, and it cannot show a loss of power that the process creates. The choices made in writing the process therefore carry the result. We shall argue that these choices deserve the same care as the choice of analysis.
 >
-> Five choices appear to matter most. The first is how the response is divided into processes. The second is where carryover enters, whether in the mean, in the effect, or in the dependence between visits. The third is how the correlation between visits is built. The fourth is what the software does when an effect modifier is specified so strongly that the covariance matrix is not valid. The fifth is which quantity the simulation is meant to estimate.
+> Seven choices appear to matter most. The first is how the response is divided into processes. The second is where carryover enters, whether in the mean, in the effect, or in the dependence between visits. The third is how the correlation between visits is built. The fourth is how the effect modifier is encoded. The fifth is what the software does when an effect modifier is specified so strongly that the covariance matrix is not valid. The sixth is the design, including its schedule and its allocation to sequences. The seventh is which quantity the simulation is meant to estimate.
 >
 > What have others done? We reviewed ten simulation or analytic studies of crossover, N-of-1, and related designs in which carryover is considered [chen2014; blackston2019; carrozzoTwoArm2025; gartner2023; sturdevant2021; cruz2026; shi2024; grenet2020; percha2019; liao2023]. They came from our reference library and a limited web search, so we regard them as examples and make no claim about the literature as a whole. Where a study states how carryover entered, it was a term in the mean. In none of them did carryover act through the covariance structure, and none varied a decay rate or half-life over a grid [verify]. We found no statement that the covariance matrix had been checked for validity [verify].
 >
@@ -2057,7 +2059,7 @@ $c_{bm}$ = 0.25. The studies are exploratory.
 >
 > These studies are exploratory. We used the published parameter values, a total sample size of 70, and a biomarker-response correlation of 0.25, and we did not calibrate to a real trial.
 >
-> We begin in section 2 with the framework. In section 3 we discuss the choice of estimand. Section 4 presents the failure modes, each with a derivation and a numerical check. Section 5 gives a worked illustration, section 6 contains the reporting checklist, and section 7 discusses the limits of the work.
+> We begin in section 2 with the framework. In section 3 we discuss the choice of estimand. Section 4 presents the failure modes, each with a derivation and a numerical check. Section 5 gives a worked illustration, section 6 contains the reporting checklist, and section 7 discusses what the results show, the limits of the work, and the forms of carryover that we leave to future work.
 
 ### Notes on Appendix B
 
@@ -2092,7 +2094,7 @@ to the framework and section 3 to the estimand.
 
 **2. A framework for the data-generating process**
 
-The introduction named five choices that determine what a simulation can show. Four of them concern the process itself and are taken up in this section, together with two further choices, the encoding of the effect modifier and the design. The fifth, the estimand, is the subject of section 3. We begin with the response model and proceed to carryover, the dependence between visits, the effect modifier, and feasibility.
+The introduction named seven choices that determine what a simulation can show. Six of them concern the process and the design and are taken up in this section. The seventh, the estimand, is the subject of section 3. We begin with the response model and proceed to carryover, the dependence between visits, the effect modifier, and feasibility.
 
 **2.1 The response model**
 
@@ -2464,7 +2466,7 @@ A coefficient of a decayed drug indicator depends on the half-life at which the 
 
 Table 3. Summary of failure modes. 'Closed form' means exact for the contrast estimator.
 
-**What section 4 does not show.** We did not compute coverage for either estimand. We did not compute the Monte Carlo bias of the interaction against its target. Its bias is the closed-form expected value. We ran a single value of $c_{bm}$ and one parameter set, and we examined no dropout. We did not run the recommended analysis, with its expectancy term and cluster-robust errors, across the matrix. The carryover forms listed in section 7.1 were not used in these calculations.
+**What section 4 does not show.** We did not compute coverage for either estimand. We did not compute the Monte Carlo bias of the interaction against its target. Its bias is the closed-form expected value. We ran a single value of $c_{bm}$ and one parameter set, and we examined no dropout. We did not run the recommended analysis, with its expectancy term and cluster-robust errors, across the matrix. The carryover forms listed in section 7.4 were not used in these calculations.
 
 ### Notes on Appendix F
 
@@ -2548,7 +2550,7 @@ Second, the half-life matters from about 0.5 week onward. Under the decaying rul
 
 Third, the correlation structure matters more than the carryover. Separable correlation raised the sample size from 85 to 229 without carryover, a factor of 2.7. We do not know which structure holds for a given trial, and the team should report both.
 
-The comparison with the other designs is informative. At a half-life of 0.5 week under the decaying rule, compound symmetry needed 108 participants in the single-cycle design, 84 in the two-cycle design, and 104 in the Hybrid design. Under separable correlation the figures were 458, 194, and 279. The design with the lowest requirement depends on the correlation structure, and a planner who tested only one structure would not see this.
+The comparison with the other designs is informative. At a half-life of 0.5 week under the decaying rule, compound symmetry needed 108 participants in the single-cycle design, 84 in the two-cycle design, and 104 in the Hybrid design. Under separable correlation the figures were 458, 194, and 279. The ranking of the designs was the same under both structures, with the two-cycle design lowest. The gap was not. The single-cycle design needed 4% more participants than the Hybrid design under compound symmetry and 64% more under separable correlation. A planner who tested only one structure would misjudge that cost.
 
 ## 5.4 The treatment effect
 
@@ -2568,7 +2570,7 @@ Within the pharmacological range the bias is almost entirely the confound of the
 
 ## 5.5 What the illustration shows and what it does not
 
-The illustration supports three statements. First, the sample size for the interaction is a function of choices that a report seldom states, namely the rule for the correlation, the correlation structure, and the half-life. Second, a half-life that is harmless for one estimand is not harmless for the other. Third, the answer to the planning question changes with the design in a way that depends on the correlation structure.
+The illustration supports three statements. First, the sample size for the interaction is a function of choices that a report seldom states, namely the rule for the correlation, the correlation structure, and the half-life. Second, a half-life that is harmless for one estimand is not harmless for the other. Third, the cost of one design relative to another depends on the correlation structure.
 
 It does not support a recommendation about any trial. The values are not calibrated. The paired contrast is not the analysis we would use in practice, and we did not run the recommended analysis. We computed the sample sizes in closed form and did not check them by simulation at the larger sizes. The path proportions were held fixed, so allocation rounding at each size is ignored. We did not model dropout, and a trial of 85 participants would lose some. Section 6 collects what a report of such a planning exercise should state.
 
@@ -2642,7 +2644,7 @@ That paragraph runs to about 230 words. It does not say how the closed forms wer
 
 ## 6.3 Limits of the checklist
 
-Three limits apply. First, the items come from the failure modes that we found, and other failure modes may exist, especially in the carryover forms that section 7.1 leaves out. Second, a checklist can be satisfied without improving a study, since a report can state a bad choice clearly. Third, items 12 and 16 assume that a closed form or a reference implementation exists. When neither does, the report should say what was used in their place.
+Three limits apply. First, the items come from the failure modes that we found, and other failure modes may exist, especially in the carryover forms that section 7.4 leaves out. Second, a checklist can be satisfied without improving a study, since a report can state a bad choice clearly. Third, items 12 and 16 assume that a closed form or a reference implementation exists. When neither does, the report should say what was used in their place.
 
 ### Notes on Appendix H
 
@@ -2659,3 +2661,72 @@ Three limits apply. First, the items come from the failure modes that we found, 
 - The checklist was not compared item by item with CONSORT, CENT, or other reporting guidelines, nor with ADEMP extensions. Whether it duplicates them is unknown.
 - It was not tried on any published simulation report. A test on the ten reviewed studies would show which items they meet.
 - Items 10 and 11 are generic and carry no failure mode of ours.
+
+
+## Appendix I. Draft text for the manuscript: section 7, discussion
+
+Draft only, in the `use_rgtvoice` register. The text is in `analysis/report/01-dgp-mean-moderation-vs-mvn/report.Rmd`, section 7. Subsection 7.4 is the former Appendix E text.
+
+# 7. Discussion
+
+## 7.1 What the results show
+
+The matrix of three designs and two estimands gives three results. First, the two estimands respond to different choices. The interaction is sensitive to the rule for the biomarker-response correlation. The treatment effect is sensitive to carryover and to the symmetry of the design (sections 4.2 and 4.3). Second, in both cases the loss is a bias of the estimator against a fixed target. The target does not move. Under the original rule the interaction estimator returned 50%, 75%, and 100% too little in the three designs, and the power loss followed from that bias. Third, a value that is harmless for one estimand need not be harmless for the other. A half-life of 0.2 week changed the sample size for the interaction by 2 participants under compound symmetry. It left the treatment effect biased by 19% in the Hybrid design, almost all of it the confound of the design and not carryover (section 5).
+
+## 7.2 Implications
+
+**For planners.** We would advise fixing the estimand before the process, because a choice that is a nuisance for one estimand may be the target of another. A planner who reports power alone for a treatment effect would miss the bias and, in an unbalanced design, the size. A planner who tests one correlation structure may misjudge what a design costs. At a half-life of 0.5 week the single-cycle design needed 4% more participants than the Hybrid design under compound symmetry and 64% more under separable correlation (section 5.3). The half-life should be a grid, with the pharmacological and behavioral ranges shown apart.
+
+**For those who write simulators.** The choices of section 2 should be arguments of one builder and not constants inside it. That makes each choice visible, and it allows the builder to be checked against a reference implementation. The check should include a negative control. We found that a control which changed one constant, or one decay form, was detected at once, and a check without such a control proves less. A matrix that is not valid should stop the run and be reported.
+
+**For the literature.** Studies of carryover reached different conclusions (section 1). Our results suggest one mechanism. A carryover of the same size can leave an interaction test nearly unaffected and bias a treatment effect, or the reverse, depending on the rule and the design. We did not apply this to the reviewed studies, and we offer it as a hypothesis.
+
+## 7.3 Limits
+
+The evidence has the following limits.
+
+1. *Calibration.* The parameter values are the published ones and are not calibrated to a trial. The sample sizes of section 5 describe the process, not a trial.
+2. *Scope of the runs.* We examined one parameter set, one value of $c_{bm}$, a total sample size of 70 in the matrix, and no dropout. The sample sizes at other values were computed from the closed form and not simulated.
+3. *The analysis.* The estimators are paired contrasts. We did not run the recommended analysis across the matrix. The mixed-model arm has 300 replicates and a random intercept only. The fitting code of the carryover-sensitivity study ran on our data, but we did not score its size or power in the new cells.
+4. *Coverage.* We computed no coverage, and the bias of the interaction is the closed-form expected value, not a Monte Carlo estimate.
+5. *The definition of the treatment effect.* We took the effect during exposure. The working protocol for the treatment-effect study uses the on-minus-off contrast. Against that contrast the bias at one week was 0%, 0%, and 27% in the three designs, in place of 4%, 12%, and 51%. The numbers in section 4.3 depend on this choice, and we have stated it, but the reader who prefers the contrast should expect a different table.
+6. *The encoding of the effect modifier.* We considered the correlation encoding and the mean shift. Under joint normality they describe the same on-drug conditional structure (section 3.6). We did not rerun the comparison of the two at matched sample sizes, and we make no claim about which is preferable in general.
+7. *Predictive biomarkers only.* The biomarker was correlated with the drug response and not with the baseline, the placebo response, or the natural history. Correlations with these are confounds of the interaction. They need their own settings, and we leave them to separate work.
+8. *The prior studies.* The ten studies are a convenience sample. We describe them as examples and make no claim about the literature as a whole.
+9. *The published code.* Our Monte Carlo agreement with it is statistical. The stored output of the original script did not reproduce draw for draw on the machine we used, even when we ran that script, and we did not establish the cause [verify].
+
+## 7.4 Carryover forms that the framework does not cover
+
+The framework contains several earlier carryover forms as special cases. With one visit per period and a constant drug effect, a fixed fraction of the previous period's effect corresponds to one half-life. That half-life is the period length divided by $\log_2$ of the reciprocal of the fraction. A constant carryover corresponds to a very long half-life, and the absence of carryover corresponds to a half-life of zero. We checked these three cases numerically for the mean in an example with alternating periods. This accounts for the forms in several of the studies we reviewed [@chen2014; @carrozzoTwoArm2025; @shi2024].
+
+Some forms are implemented as extensions (decay as a function of time since discontinuation, a distributed lag, a state model with separate wash-in and wash-out, and a Wiener-process drift). We checked each against its definition, but we did not use them in the matrix of section 4. Other forms are not covered, and we leave them to future work. We list three.
+
+First, the outcome or the biomarker may not be normal. Examples are a threshold-crossing outcome [@sturdevant2021] and a binary biomarker [@grenet2020]. Our process is multivariate normal throughout.
+
+Second, a design may compare two active treatments, each with its own carryover. This requires a second drug process with its own clocks, which the present construction does not provide.
+
+Third, we have not examined whether the closed forms of section 4 extend to the cumulative and state forms, because the treatment-effect decomposition assumes that carryover is the off-drug part of the mean.
+
+## 7.5 Conclusions
+
+Three points are to be emphasized. First, the choices of a data-generating process carry the result of a simulation of a crossover-type design, and they deserve the same care as the choice of analysis. Second, the choices act on the two estimands differently, so the estimand should be fixed first and the report should give bias and size as well as power. Third, a report should state the choices of section 2 and the checks of section 6, since a reader cannot interpret a power figure without them. The values in this paper are uncalibrated, and we regard them as an illustration of the method and not as a planning guide.
+
+### Notes on Appendix I
+
+| Statement | Source | Status |
+|---|---|---|
+| Seven choices in the introduction and section 2 | Section 2.7 table (components, carryover, within and between correlation, effect modifier, invalid matrix, design) plus the estimand | The seven are a regrouping of the six rows of the table and the estimand; the list in the introduction merges the two correlation rows |
+| 50%, 75%, 100% too little; 19% bias at 0.2 week; sample size within 2 participants | Sections 6J and 6H; Table 5 of the draft; `planning-n80-illustration.csv` (CS, graded: 85 against 87) | Verified from stored closed forms |
+| Single-cycle needed 4% and 64% more than Hybrid at 0.5 week | `planning-n80-illustration.csv`: CS 108 and 104; sep 458 and 279 | Computed. **This corrects Section 5.3 of the first draft**, which said the ranking of designs depended on the structure. The ranking is the same (two-cycle lowest); the gap differs. Appendix G has been corrected |
+| Bias against the design contrast 0%, 0%, 27% at one week | Section 6J table | Verified |
+| Under joint normality the two encodings are the same on-drug conditional structure | Appendix D, section 3.6 | Inferred from model structure |
+| Negative control detected a changed constant or decay form | Section 6L (0.0205 covariance difference; mean difference 2.55) | Verified in that check |
+| Hypothesis that differing conclusions in the literature arise from rule and design | Section 6B and the matrix | Hypothesis; the reviewed studies were not tested against it |
+| The stored output of the original script did not reproduce on this host | Section 6N | Verified; cause not established; marked [verify] |
+| Prognostic biomarkers delegated to separate work | Section 7 gap 4 of this document | The text says 'separate work' and names no paper |
+
+**Gaps in the draft.**
+
+- Section 7.2 gives advice (for planners, simulator authors) that rests on one design set and uncalibrated values.
+- The abstract is not written.
+- The conclusion repeats earlier points and adds no new result.

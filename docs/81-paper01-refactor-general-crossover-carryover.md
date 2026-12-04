@@ -11,6 +11,8 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 29 (2026-12-04): section 4 (failure modes) drafted in `report.Rmd` and Appendix F; sources and gaps in the notes after it.
+
 Revision 28 (2026-12-04): Section 6N, half-life 1 week rerun with 4,000
 replicates (`40-old01-comparison.R --items 3`): constant rule 0.085 and
 decaying rule 0.467 agree with the old table (z -0.7 and 0.2); the two
@@ -2339,3 +2341,153 @@ Third, we have not examined whether the closed forms of section 4 extend to the 
 | Our Gompertz curve restarts at zero on re-exposure | `path_clocks()`/`process_mean()` in `31-general-sigma-builder.R`; Section 6C | Inspected |
 | Sturdevant and Lumley: linear decay and a threshold-crossing outcome; Cruz et al.: smooth time-varying carryover; Grenet et al.: binary biomarker | Section 6B | Extraction, not independently checked |
 | Two active treatments need a second drug process with its own clocks | `path_clocks()` has one drug-state sequence | Inspected |
+
+
+
+## Appendix F. Draft text for the manuscript: section 4, failure modes
+
+Draft only, in the `use_rgtvoice` register. The text is in `analysis/report/01-dgp-mean-moderation-vs-mvn/report.Rmd`, section 4, and is reproduced here with its source notes.
+
+# 4. Failure modes
+
+Section 2 listed the choices that define the process, and section 3 fixed the two estimands. We now ask what each choice does to an estimate. We call a choice a failure mode when it moves the result of a simulation away from the quantity the simulation is meant to measure. The result may be a bias, a rejection rate that departs from its nominal value, or a covariance matrix that cannot exist. For each mode we state the choice, derive its consequence where a derivation is available, and give the numerical check.
+
+## 4.1 The evidence and its limits
+
+Unless we say otherwise, the results use the published parameter values, a total sample size of 70, a biomarker-response correlation $c_{bm} = 0.25$, and the three designs of the matrix: the single-cycle crossover, the two-cycle crossover, and the Hybrid design. The estimators are paired contrasts. For these the expected value and the power follow in closed form from the covariance matrix, and we computed them exactly. We checked the closed forms against Monte Carlo at 5,000 replicates per cell. For the interaction, 11 of 216 cells lay beyond two Monte Carlo standard errors, against about 10 expected. For the treatment effect, 4 of 144 lay beyond, against about 6 expected.
+
+These checks have a limit. The closed form and the Monte Carlo draw on the same builder, so their agreement tests the algebra and not the process. The evidence for the process is of another kind. The builder reproduces the original code in 288 cells, the package implementation in the configurations we tested, and the generator of the carryover-sensitivity study in 120 cells, all to rounding error. In section 4.2 we add a Monte Carlo comparison with the published code itself.
+
+A second limit concerns the analysis. A paired contrast is not the analysis we would recommend for a trial, and we return to this in section 4.7. A third concerns scope. We examined one parameter set, one value of $c_{bm}$, and no dropout.
+
+## 4.2 Constant correlation after first exposure
+
+**The choice.** The original process keeps the biomarker-response correlation at $c_{bm}$ at every visit where the mean drug response is not zero. Under carryover that is every visit after the first exposure, on drug or off. The extended process lets the correlation decay with time since discontinuation (section 2.4).
+
+**What it implies.** The interaction, as defined in section 3.4, is the on-drug slope of the drug effect on the standardized biomarker, and it equals $-0.130$ at $c_{bm} = 0.25$ under every rule. The paired-contrast estimator has expected value
+
+$$
+-\,c_{bm}\,\frac{\sigma_{BR}}{\sigma_B} \sum_t a_t\, g_t ,
+$$
+
+where the weights $a_t$ sum to $+1$ over the on-drug visits and to $-1$ over the off-drug visits. If $g_t = 1$ at every on-drug and off-drug visit, the two sums cancel. In the Hybrid design every off-drug visit follows an exposure, so the cancellation is exact at any half-life above zero. The estimator then has expected value zero, and the power of its test equals the test size. In the crossover designs the placebo-first path has off-drug visits before any exposure, where $g_t = 0$. A fraction of the signal survives there.
+
+**The numbers.** Table 1 gives the closed-form power and the bias of the expected value against the target, for compound symmetry.
+
+| Rule for the correlation | Half-life (weeks) | Single cycle | Two cycle | Hybrid |
+|---|---|---|---|---|
+| No carryover | 0 | 0.622 / 0% | 0.738 / 0% | 0.721 / 0% |
+| Constant after first exposure | 0.1 to 2 | 0.20 to 0.18 / 50% | 0.096 to 0.093 / 75% | 0.050 / 100% |
+| Decaying | 0.5 | 0.615 / 0.4% | 0.726 / 1.2% | 0.631 / 9.4% |
+| Decaying | 1 | 0.578 / 2.7% | 0.655 / 7.8% | 0.473 / 24.6% |
+| Decaying | 2 | 0.480 / 8.8% | 0.488 / 22.4% | 0.278 / 44.9% |
+| Mean shift | 0 to 2 | 0.59 to 0.53 / 0% | 0.70 to 0.67 / 0% | 0.68 / 0% |
+
+Table 1. Power of the interaction test and relative bias of the estimator's expected value against the target. Cells show power / bias. Compound symmetry, $c_{bm} = 0.25$, $N = 70$, closed form.
+
+Three features deserve comment. First, under the constant rule the bias is the same at every half-life from 0.1 to 2 weeks. The loss does not grow with the carryover, because the cancellation is exact as soon as the carryover is positive. Second, the loss is not a loss of the interaction. The target did not change, and the estimator stopped returning it. Third, the decaying rule is not free of bias. The estimator's off-drug visits retain part of the coupling at longer half-lives, so the bias rises from 9.4% at 0.5 week to 44.9% at 2 weeks in the Hybrid design. We read this as a property of the contrast and not of the process. An analysis that estimates the on-drug slope directly may avoid it, but we did not score such an analysis here.
+
+**Independent check.** Do the numbers survive a run of the published code? In the Hybrid design the published code and analysis gave power of 0.668 without carryover, and 0.126, 0.092, and 0.094 at half-lives of 0.1, 0.2, and 1 week under the constant rule (500 replicates; Monte Carlo standard error about 0.013). The decaying correlation gave 0.638, 0.656, and 0.462. We redrew these cells from the builder and analyzed them with the published model. The results agreed within Monte Carlo error. At 1 week, 4,000 replicates gave 0.085 (standard error 0.004) under the constant rule and 0.467 (0.008) under the decaying rule. The agreement is statistical. The stored runs could not be reproduced draw for draw, even with the original script, on the machine we used [verify].
+
+**Qualifications.** The value 0.050 is specific to the contrast that excludes the baseline visit. If the baseline is counted as off drug, power under the constant rule is 0.081 in the Hybrid design, and the published mixed model gives 0.08 to 0.11. 'Falls to near the test size' is accurate, and 'equals the test size' is not. The statement 'under any carryover' holds only for designs in which every off-drug visit follows an exposure. The mean-shift encoding is unaffected, because it acts only on drug.
+
+**The lesson.** A rule that keys the correlation to whether the mean effect is nonzero cannot represent an effect that decays. The loss it produces depends on the design, through the placement of off-drug visits, and on how the analysis codes the drug indicator. We state the rule and not a number because the number is specific to our design and parameters.
+
+## 4.3 Carryover bias in the treatment effect
+
+**The choice.** Carryover enters the mean of the drug-response component. The treatment effect of section 3.3 is the mean drug response over the on-drug visits, which carryover does not change.
+
+**What it implies.** The paired on-minus-off contrast has expected value equal to the design contrast. That is the treatment effect plus a carryover term, plus the contrasts of the placebo response and the natural history. We computed the three parts separately. The identity design contrast = treatment effect + carryover term held in all 72 drug cells, to $10^{-14}$.
+
+**The numbers.** Table 2 gives the bias of the expected value against the treatment effect.
+
+| Design | Treatment effect | 0.5 week | 1 week | 2 weeks |
+|---|---|---|---|---|
+| Single cycle | 6.70 | -0.04 (1%) | -0.27 (4%) | -0.89 (13%) |
+| Two cycle | 3.88 | -0.07 (2%) | -0.46 (12%) | -1.33 (34%) |
+| Hybrid | 7.23 | -2.23 (31%) | -3.69 (51%) | -5.57 (77%) |
+
+Table 2. Bias of the expected value of the paired contrast against the treatment effect, by half-life. Compound symmetry, anchored carryover, relative bias in parentheses.
+
+In the crossover designs all of the bias is carryover. In the Hybrid design it is not. At one week, 33 of the 51 points are carryover. The remaining 18 points, $-1.29$ in outcome units, come from the placebo and natural-history contrasts ($+0.07$ and $-1.36$), and this part does not depend on the half-life. The crossover designs have no such part, because their two sequences are mirror images and the time and expectancy contrasts cancel when the sequences are pooled. A design without that symmetry confounds the treatment effect with the natural history of the disease.
+
+**Size.** The confound also appears under the null hypothesis. With no drug effect, the contrast test rejected in 0.016 of replicates in the single-cycle design and 0.032 in the two-cycle design, which is conservative. In the Hybrid design it rejected in 0.356 under compound symmetry and 0.165 under separable correlation, whatever the half-life. A random-intercept mixed model with a linear time term and the baseline row rejected in 0.25 to 0.27 of 300 replicates in the Hybrid design. That arm is small, and we treat it as indicative.
+
+**Power is not the issue.** The treatment effect is large relative to its variance, and power is near 1 in all cells except the Hybrid design at two weeks (0.54). The threat to this estimand under carryover is bias and, in the Hybrid design, size. A report that gives power alone would miss both.
+
+**Qualifications.** The three designs have different treatment effects, because the Gompertz response restarts at each on-drug block. Relative bias is the comparison that we can make across designs. The recommended analysis includes an expectancy term. That would remove part of the Hybrid bias, and we did not run it.
+
+## 4.4 Compounding carryover
+
+The original code applies the decay to the previous adjusted mean while the elapsed time already accumulates, so the elapsed time is counted twice after the first off-drug visit in a run (section 2.2). This lowers the carryover that a design carries. At a half-life of 2 weeks, the carryover bias of the treatment effect was 0.64 under the compounding form against 0.89 under the anchored form in the single-cycle design, 1.10 against 1.33 in the two-cycle design, and 3.46 against 4.28 in the Hybrid design. The relative differences were 29%, 17%, and 19%. We had expected the difference to be largest in the two-cycle design, and it was not. It appears to depend on the length of the off-drug block. A simulation that adopts the compounding form understates carryover by an amount that varies with the design, and it should say which form it uses.
+
+## 4.5 Serial correlation structure
+
+The choice of correlation within a component changes absolute power and the feasibility bound, and it leaves the pattern across rules intact. For the interaction without carryover, separable first-order autoregressive correlation lowered power from 0.62, 0.74, and 0.72 to 0.19, 0.39, and 0.33 in the three designs. Under separable correlation the constant rule still lost nearly everything, leaving 0.05 to 0.08 at 0.5 week. For the treatment effect, the null rejection in the Hybrid design was 0.356 under compound symmetry and 0.165 under separable correlation. These differences are large enough that a power statement without its correlation structure is not interpretable. They are also not evidence that one structure is correct. We have not calibrated either to a trial.
+
+## 4.6 Infeasible effect sizes and silent repair
+
+**The choice.** What the software does when the requested correlation does not define a valid covariance matrix.
+
+**What it implies.** The largest feasible correlation in the Hybrid design without carryover is 0.256 under compound symmetry, 0.480 under separable correlation with a serial correlation of 0.7, and 0.340 at 0.9 (section 2.5). A simulation that asks for more has asked for a matrix that does not exist. The builder refuses it. At $c_{bm} = 0.5$ under compound symmetry without carryover, the smallest eigenvalue was $-0.25$ and the matrix was refused, and at 0.2 it was accepted.
+
+**What the original code does.** It repairs the matrix and proceeds. We counted the matrices in the grid of Hendrickson et al. [@hendrickson2020] at effect sizes of 0.3 and 0.6, in four designs at half-lives of 0, 0.1, and 0.2 week. Of 54 matrices, 20 (37%) were replaced by a nearby valid matrix. At 0.3 the repair changed no correlation by more than 0.007, and we regard the results as those of the stated process. At 0.6 it lowered the on-drug correlation to 0.54 to 0.57 and moved other correlations by as much as 0.10. Those results describe a different process from the one stated. The count reproduced that of their code exactly. It comes from an earlier analysis and we did not rerun it here [verify].
+
+**An interaction with the constant rule.** The constant rule passes more cells at positive half-lives, because a constant correlation does not switch between on-drug and off-drug visits. Those are the cells in which the estimator returns no interaction (section 4.2). A grid that survives its feasibility check under the constant rule is therefore not evidence that the design has power.
+
+**A check on the grid.** In our re-run of the 75 cells of the original power grid, 62 were positive definite and 13 were refused, and the feasible set was the same as in the stored output. One example is the published construct at $c_{bm} = 0.3$ without carryover, with smallest eigenvalue $-0.038$.
+
+## 4.7 The analysis model
+
+The matrix arm uses paired-contrast estimators, whose behavior we know exactly. Do these stand in for the model a trial would use? Only in part. The mixed-model arm (random intercept, 300 replicates) differed from the closed-form power of the baseline-inclusive contrast by 0.03 on average (mean absolute difference 0.04), with a maximum of 0.13. The Monte Carlo standard error was about 0.03. We read that as agreement within noise and not as equivalence.
+
+We took two further steps toward the recommended analysis. First, the fitting code of the carryover-sensitivity study (an AIC-chosen half-life with cluster-robust inference) ran on data from our builder. Under a common seed its estimate, p value, and selected half-life agreed with the study's own generator to below $10^{-6}$ in all 24 runs. That shows that a cell of the matrix can be analyzed with that model without changing its code. It says nothing about the model's size or power in the new cells. Second, the half-life in that model is chosen with the exponential form whatever the carryover form of the process, which is a mismatch a simulation of other forms should report.
+
+A coefficient of a decayed drug indicator depends on the half-life at which the indicator is built. A power figure for that coefficient is a figure for a particular analysis half-life. We therefore state the analysis half-life separately from the half-life of the process.
+
+## 4.8 Summary
+
+| Failure mode | Estimand | Size of the effect (Hybrid unless stated) | Status of the evidence |
+|---|---|---|---|
+| Constant correlation after first exposure | Interaction | Bias 100%; power 0.721 to 0.050 | Closed form and Monte Carlo; published code reproduced within error |
+| Decaying correlation at long half-lives | Interaction | Bias 9.4% (0.5 week) to 44.9% (2 weeks) | Closed form; one estimator |
+| Carryover in the mean | Treatment effect | Bias 51% at 1 week (33 points carryover) | Closed form and Monte Carlo |
+| Design asymmetry | Treatment effect | Bias $-1.29$ and null rejection 0.356 | Closed form and Monte Carlo; mixed model at 300 replicates |
+| Compounding carryover | Treatment effect | 17% to 29% smaller bias | Closed form |
+| Serial correlation structure | Both | Power 0.72 to 0.33; null rejection 0.356 to 0.165 | Closed form |
+| Silent repair | Interaction | 37% of matrices repaired in one grid | Earlier count, not rerun |
+| Analysis half-life | Interaction | Not measured | Not measured |
+
+Table 3. Summary of failure modes. 'Closed form' means exact for the contrast estimator.
+
+**What section 4 does not show.** We did not compute coverage for either estimand. We did not compute the Monte Carlo bias of the interaction against its target. Its bias is the closed-form expected value. We ran a single value of $c_{bm}$ and one parameter set, and we examined no dropout. We did not run the recommended analysis, with its expectancy term and cluster-robust errors, across the matrix. The carryover forms listed in section 7.1 were not used in these calculations.
+
+### Notes on Appendix F
+
+| Statement | Source | Status |
+|---|---|---|
+| Closed form against Monte Carlo: INT 11 of 216, TE 4 of 144 beyond 2 MCSE | Section 6H | Verified; both arms use the same builder, so agreement tests the algebra |
+| Builder agreement: 288 cells (original), package configurations, 120 cells (paper 02 generator) | Sections 6I and 6L | Verified for mean and covariance only |
+| Table 1 (power and bias, constant, decaying, mean shift) | Sections 6H and 6J; `int-closed-form.csv`, `int-targets.csv` | Verified; the mean-shift row gives power only from 6H and bias 0% from 6J |
+| Hybrid off-drug visits all follow exposure, so the sums cancel | Section 6E; Appendix D, section 3.4 | Inspected |
+| Published-code power 0.668, 0.126, 0.092, 0.094, and 0.638, 0.656, 0.462 | Section 6E; stored `graded-patch` output | Inspected stored output |
+| Rerun from the builder: 4,000 replicates at 1 week, 0.085 and 0.467 | Section 6N, `item1-th1-reps4000.csv` | Verified; statistical agreement only. The reference to the supplement is not yet written |
+| Exact 0.050 specific to E9; 0.081 with baseline off; mixed model 0.08 to 0.11 | Section 6E, qualification 1 | Verified for the Hybrid design |
+| Table 2 and the 33 of 51 points split; PB +0.07, TV -1.36 | Section 6J | Verified from the closed form |
+| Null rejection 0.016, 0.032, 0.356, 0.165; mixed model 0.25 to 0.27 | Section 6H | Verified; mixed model at 300 replicates, random intercept |
+| Compounding against anchored at 2 weeks; 29%, 17%, 19% | Section 6H | Verified; the 6F prediction was not supported and the text says so |
+| Separable correlation power 0.19, 0.39, 0.33; constant rule 0.05 to 0.08 at 0.5 week | Section 6H | Verified, E9 only |
+| Feasibility ceilings and the refusal at c_bm 0.5 | Sections 6I and 2.5 | Verified |
+| 20 of 54 matrices repaired; 0.007; 0.54 to 0.57; 0.10 | Pre-refactor report, section 'Repaired matrices in their grid' (archived) | Not rerun; marked [verify] in the text |
+| 62 of 75 feasible; 13 refused; minimum eigenvalue -0.038 | Section 6N | Verified |
+| Mixed-model difference 0.03, 0.04, 0.13 | Section 6H | Verified; 18 cells, 300 replicates |
+| A4 fitting code on builder data, 24 runs to 1e-6 | Section 6M | Verified; equality on identical draws |
+| Analysis half-life built with the exponential form | Section 6M (inspected `select_half_life_aic()`) | Inspected |
+
+**Gaps in the draft.**
+
+- Coverage was not computed. Monte Carlo bias of INT against its target was not computed.
+- The 'earlier analysis' of repaired matrices should be rerun or cited from a stored file.
+- Section 4.2 refers to the supplement for the comparison with the published code. The supplement does not exist.
+- A4 was not run on the matrix.
+- The summary table row 'Analysis half-life' has no measurement behind it.

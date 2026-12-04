@@ -11,6 +11,10 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 17 (2026-12-03): introduction drafted as Appendix B. Section
+6H clarified: the 51 percent treatment-effect bias in D3 is total bias, of
+which carryover is 33 points.
+
 Revision 16 (2026-12-03): the package options added to the builder
 (unequal rho by process, links to PB, TV and BL, other BR families,
 combined moderation, reduced components, lambda_cor, draw-time shifts)
@@ -1301,6 +1305,10 @@ carryover plus natural history in D3.
 | D2 | 3.88 | -0.07 / -0.46 / -1.33 | 12 percent | 0.91 |
 | D3 | 7.23 | -2.23 / -3.69 / -5.57 | 51 percent | 0.54 |
 
+- The 51 percent for D3 is total bias. The carryover part at 1 week
+  is -0.333 of theta (stored `carry_part`), the natural-history part is
+  the rest (-1.29 over 7.23 is 0.178 with no carryover). For D1 and D2
+  all of the 4 and 12 percent is carryover.
 - D3 has a bias of -1.29 even with no carryover, from the natural-history
   contrast (time part -1.36, expectancy part +0.07). D1 and D2 have none,
   because their two sequences are mirror images and the time and
@@ -1684,3 +1692,60 @@ against the papers before submission.
 > and performance measures structure for simulation studies
 > [morris2019simulation], and we treat the estimand as a choice made
 > before the data-generating process is specified.
+
+## Appendix B. Draft text for the manuscript: introduction
+
+Draft only. Citation keys are placeholders to be created in
+`references.bib`. Voice follows `analysis/report/STYLE.md`. Items marked
+[verify] rest on evidence with stated limits. The notes after the quoted
+text give the source of each claim. Numbers are from Sections 6E, 6H and
+6I and were computed with the published parameter values, N = 70 and
+$c_{bm}$ = 0.25. The studies are exploratory.
+
+> **1. Introduction**
+>
+> Crossover and N-of-1 designs estimate an effect from comparisons within a participant. When the effect of a treatment persists after withdrawal, the comparison in the next period is contaminated. This is carryover. A design that switches treatment without a washout meets it at every switch.
+>
+> Investigators plan such trials by simulation when the design, the carryover, and the analysis do not fit a standard power formula. A simulation can answer only the question that its data-generating process poses. It cannot show an effect that the process removes, and it cannot show a loss of power that the process creates. The choices made in writing the process therefore carry the result. We shall argue that these choices deserve the same care as the choice of analysis.
+>
+> Five choices appear to matter most. The first is how the response is divided into processes. The second is where carryover enters, whether in the mean, in the effect, or in the dependence between visits. The third is how the correlation between visits is built. The fourth is what the software does when an effect modifier is specified so strongly that the covariance matrix is not valid. The fifth is which quantity the simulation is meant to estimate.
+>
+> What have others done? We reviewed ten simulation or analytic studies of crossover, N-of-1, and related designs in which carryover is considered [chen2014; blackston2019; carrozzo2025; gartner2023; sturdevant2021; cruz2024; shi2024; grenet2020; percha2019; liao2023]. They came from our reference library and a limited web search, so we regard them as examples and make no claim about the literature as a whole. Where a study states how carryover entered, it was a term in the mean. In none of them did carryover act through the covariance structure, and none varied a decay rate or half-life over a grid [verify]. We found no statement that the covariance matrix had been checked for validity [verify].
+>
+> Their conclusions differ. One study reported that carryover of 20% of the treatment effect had little influence on the estimates [chen2014]. Others reported inflated type I error [blackston2019] or lost power [shi2024; carrozzo2025]. These differences coincide with differences in how carryover was specified and analyzed. Unfortunately, the reports rarely give enough detail for the reader to separate the two.
+>
+> Hendrickson et al. [hendrickson2020] described a data-generating process that divides the response into a drug-response component, a placebo-response component, and a natural-history component. Each component has its own time clock. Carryover attaches to the drug-response component only. A biomarker effect is encoded as a correlation between the biomarker and that component. Dividing a response in this way is not new. Pharmacometric trial simulation and epilepsy trial simulators combine natural history, placebo response, and drug effect, although for other designs [pharmacometric records; goldenholz]. Classical crossover models divide the response into direct, period, carryover, and subject terms, but on the analysis side [jones2014].
+>
+> To the best of our knowledge, no other simulation framework for crossover or N-of-1 designs combines mechanism-specific processes, carryover on the drug process, and a predictive biomarker. We reached this view from a search of two bibliographic databases, and the search has limits that we describe in the supplement [verify]. We take the structure of the original DGP as our basis because it separates mechanisms that a crossover design confounds. We treat it as a framework for any crossover-type design and not as the description of one design.
+>
+> We make three contributions. First, we state the data-generating process as a set of independent choices. A single builder reproduces the original DGP and the package implementation exactly in the cases we tested. Second, we measure how selected choices change what a simulation shows. The measurements form a matrix of three designs and two estimands. The designs are a single-cycle crossover, a two-cycle crossover, and the Hybrid design. The estimands are the biomarker-by-treatment interaction and the treatment effect. Third, we propose what a simulation report should state.
+>
+> The same choices affect the two estimands differently. The original DGP keeps the biomarker-response correlation constant after first exposure. For the interaction, power at any half-life above zero was 0.18 to 0.20 in the single-cycle design, 0.093 to 0.096 in the two-cycle design, and 0.050 in the Hybrid design. Without carryover the corresponding values were 0.62, 0.74, and 0.72. When the correlation decays at a half-life of 0.5 week, power was 0.62, 0.73, and 0.63.
+>
+> The treatment effect behaves otherwise. Carryover biased the on-minus-off contrast. At a half-life of one week the bias was 4%, 12%, and 51% of the target in the three designs. In the Hybrid design, 33 points of the 51 came from carryover and the remainder from the natural-history contrast. With no drug effect, that contrast rejected the null hypothesis in 36% of replicates under compound symmetry and in 17% under separable first-order autoregressive correlation. The two crossover designs show no such bias, because their mirror-image sequences cancel the time and expectancy contrasts.
+>
+> These studies are exploratory. We used the published parameter values, a total sample size of 70, and a biomarker-response correlation of 0.25, and we did not calibrate to a real trial.
+>
+> We begin in section 2 with the framework. In section 3 we discuss the choice of estimand. Section 4 presents the failure modes, each with a derivation and a numerical check. Section 5 gives a worked illustration, section 6 contains the reporting checklist, and section 7 discusses the limits of the work.
+
+### Notes on Appendix B
+
+| Statement | Source | Status |
+|---|---|---|
+| Ten studies, carryover a term in the mean where stated, no covariance route, no half-life grid, no validity check; conclusions differ | Appendix A and Section 6B | Extractions were not independently checked; the sample is a convenience sample |
+| The partition, the clocks, carryover on the drug process and the correlation encoding are Hendrickson et al.'s | Sections 6C and 6D | Inspected from the paper's description and the project's notes; the paper was not read in full |
+| Pharmacometric and epilepsy simulators, classical crossover models | Section 6D | By abstract only; whether any carries separate placebo and carryover processes was not read |
+| No other framework found | Section 6D (two databases, one screener, unmeasured recall) | The strongest statement the search supports; 'first' and 'novel' are not claimed |
+| Interaction power, constant rule: 0.18 to 0.20, 0.093 to 0.096, 0.050 | Section 6H, closed form, E9, compound symmetry, half-lives 0.1 to 2 weeks | Verified against 5,000-replicate Monte Carlo; reproduced after the drivers were switched to the builder |
+| No carryover 0.622, 0.738, 0.721; decaying rule at 0.5 week 0.615, 0.726, 0.631 | Section 6H table | Same |
+| TE bias 4%, 12%, 51% at one week; 33 of the 51 points from carryover; null rejection 0.356 and 0.165 | Section 6H; the carryover share is the stored `carry_part` over the target (-0.333) | Verified; the target is this project's definition, not paper 04's |
+| Builder reproduces the original DGP and the package | Section 6I | 288 cells exact against `04`; 15 package configurations and six shift cases to rounding error; the package comparison covers the refined construct and the listed options only |
+| Section numbers in the last paragraph | Section 5 outline of this document | The outline may change |
+| 'the search has limits that we describe in the supplement' | Section 6D limits (two databases, one screener, unmeasured recall) | The supplement does not exist yet; either write it or state the limits in the text |
+| 'a limited web search' and 'reference library' as the source of the ten studies | Section 6B | As stated there |
+
+**Not yet in the text.** The reporting checklist (contribution three) is
+not drafted. The introduction promises it. The treatment-effect target
+is not yet defined by paper 04. The mixed-model results (25% to 27%
+rejection in the Hybrid design) are not in the introduction because the
+arm has 300 replicates and a random intercept only.

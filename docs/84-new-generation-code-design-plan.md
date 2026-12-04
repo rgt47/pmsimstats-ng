@@ -150,9 +150,14 @@ across implementations that use different random-number order and,
 between a container and a local session, different BLAS (project
 notes). Level 5 is therefore statistical.
 
-Not yet resolved: the stored `04` summary did not reproduce on this
-host (docs/81 section 6N). That must be diagnosed before level 5 is
-used as an acceptance test.
+Diagnosed 2026-12-04 (docs/81 section 6N, one cell checked): the stored
+`04` summary does not reproduce exactly on this host because the
+simulated data differ (0 of 500 replicate estimates match, correlation
+0.55), not because of the script version or the analysis software. The
+likely cause, not tested, is the LAPACK-dependent eigendecomposition in
+`MASS::mvrnorm`. Exact reproduction is therefore probably not possible
+here, and level 5 stays statistical, as planned. Level 5 can be used as
+an acceptance test on that basis.
 
 ## 6. Performance
 

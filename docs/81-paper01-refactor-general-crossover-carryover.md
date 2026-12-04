@@ -11,6 +11,8 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 39 (2026-12-04): Section 6N records a diagnosis of why the stored `04` output does not reproduce exactly: the difference is in the simulated data, not the script version or the analysis; the likely cause (LAPACK-dependent eigendecomposition in `MASS::mvrnorm`) was not tested.
+
 Revision 38 (2026-12-04): the Statistics in Medicine author guidelines were pasted by the user and are summarized in `docs/82` section 0. No length limit is stated for research articles; abstract at most 250 words (draft: 250 with labels, 246 without), short title at most 70 characters, at most six keywords; Free Format submission, so the NJD template is optional; the AI-use, data and code, sponsor, ORCID and data accessibility requirements are not yet met in the draft. `docs/82` (page-length evidence) and its scripts and data are written but not committed.
 
 Revision 37 (2026-12-04): five figures added to `report.Rmd`, all drawn by `analysis/scripts/quick-sim/carryover-closed-form/43-paper01-figures.R` into `analysis/figures/paper01/`. Figure 1 (section 4.2): interaction power and bias against half-life, three designs, three encodings, with Monte Carlo points. Figure 2 (4.2): the Figure 4B layout of Hendrickson et al., panels A published code, B published code with decaying correlation (stored `fig4b-graded` run, analysis A0), C extended process with analysis A4 (stored `g10-planning` run); 250 replicates per cell; panel C differs from B in correlation structure, carryover rule, and analysis, so it is not a controlled comparison; the N = 35 version is saved but not in the paper. Figure 3 (4.3): treatment-effect bias split into carryover, natural-history, and placebo parts (sum checked to 1e-6). Figure 4 (5.3): N for 80% power against half-life. Figure 5 (5.3): new closed-form power grid by N (30 to 400), half-life, c_bm (0.10 to 0.25), and encoding, compound symmetry, Hybrid; it reproduces the stored N = 70 power to 4e-16 and is written to `matrix-cells/int-power-grid-n-halflife.csv`. Not done: a heatmap for the treatment effect, a separable-correlation version of Figure 5, and a Monte Carlo check of Figure 5 off N = 70. The paper renders at 45 pages.
@@ -1834,6 +1836,24 @@ carryover, the same cell seeds).**
   the stored file does not reproduce on this host with `04` itself (R
   4.6.2, MASS 7.3.66, lme4 2.1.0, lmerTest 3.2.1). A version or
   random-number difference is plausible; I did not test it.
+- Diagnosis of 2026-12-04 (one cell: arm A, Hybrid, c_bm 0.25, half-life
+  0.1 week, seed 20261028, recursive carryover, `04`'s own functions,
+  500 replicates compared with `replicates-reps500.rds`). Verified: 0 of
+  500 replicate estimates match (largest difference 0.16) and the
+  estimates correlate at 0.55, so the difference is in the simulated
+  data, upstream of `lmerTest`; the cell's power agrees (0.080 stored,
+  0.082 new). Inspected: between the commit that made the stored file
+  (32389168e, 2026-10-07) and the current script (84fbeed95,
+  2026-10-09), `04` changed only in the carryover default, the file tag,
+  the output directory and the core count; the allocation logic did not
+  change, so the script history does not explain the mismatch. Inferred,
+  not tested: `MASS::mvrnorm` uses an eigendecomposition whose
+  eigenvector signs and order depend on the LAPACK build, so the same
+  seed gives the same normal numbers transformed differently. This fits
+  partial correlation, matching distributions and agreement within Monte
+  Carlo error. Not done: other cells, and any test of the eigenvector
+  explanation. Consequence: exact reproduction of the stored `04` output
+  is probably not possible on this host.
 - Reading: statistical agreement, not draw-for-draw agreement.
 
 **Item 1: Hendrickson's code, constant against decaying rule (the old

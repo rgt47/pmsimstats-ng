@@ -11,6 +11,8 @@ Revision 2 (2026-12-03 11:49 PST): the estimand is now a selectable
 element of the framework, not fixed to the biomarker interaction
 (Sections 3, 5, 6A, 7, 9 and 10 changed).
 
+Revision 31 (2026-12-04): section 6 (reporting checklist) drafted in `report.Rmd` and Appendix H.
+
 Revision 30 (2026-12-04): section 5 (worked illustration) drafted in `report.Rmd` and Appendix G; new script `41-worked-illustration-planning.R` (closed-form N for 80% power).
 
 Revision 29 (2026-12-04): section 4 (failure modes) drafted in `report.Rmd` and Appendix F; sources and gaps in the notes after it.
@@ -2590,3 +2592,70 @@ It does not support a recommendation about any trial. The values are not calibra
 - The recommended analysis (expectancy term, cluster-robust errors) was not used.
 - The illustration has no dropout, no calibration, and one value of $c_{bm}$.
 - The team is hypothetical. The text says so.
+
+
+## Appendix H. Draft text for the manuscript: section 6, reporting checklist
+
+Draft only, in the `use_rgtvoice` register. The text is in `analysis/report/01-dgp-mean-moderation-vs-mvn/report.Rmd`, section 6.
+
+# 6. Reporting checklist
+
+The failure modes of section 4 share a feature. Each one changes a result, and none of them is visible in a report that gives only a design, a sample size, and a power. We therefore propose a checklist of what a simulation report for a crossover-type design with carryover should state. The checklist follows the structure of aims, data-generating mechanisms, estimands, methods, and performance measures [@morris2019simulation]. Each item is tied to a failure mode or a choice that we examined. We did not derive the items from a survey of reports, and we have not tested the checklist with authors or reviewers.
+
+## 6.1 The checklist
+
+| # | Item | Guards against |
+|---|---|---|
+| **Aims and estimands** | | |
+| 1 | The estimand or estimands, each with its definition and its true value in the simulated process. State whether the treatment effect is the effect during exposure or the on-minus-off contrast | Reading a bias against the wrong target (3.3, 4.3) |
+| 2 | The performance measures, matched to the estimand: size and power for a test, bias, coverage, and error for an estimate | Reporting power for a quantity that is biased (4.3) |
+| **Data-generating mechanism** | | |
+| 3 | The components of the response, their clocks, and the mean functions with all parameter values. Label each value as published, chosen, or calibrated | Untraceable parameter values (2.1) |
+| 4 | The carryover form (anchored or compounding), the decay family, and the half-life or grid of half-lives. Label long half-lives as behavioral scenarios | Understating carryover by a design-dependent amount (4.4) |
+| 5 | The correlation within each component and between components, with parameters. If the structure was chosen for convenience, say so | Power that is not interpretable without its structure (4.5) |
+| 6 | The encoding of the effect modifier, and its profile on drug, off drug after exposure, and before exposure. Give the true value of the interaction | A rule that cannot represent a decaying effect (4.2) |
+| 7 | The feasibility bound for each design, and what the software did when a matrix was infeasible. Report the number of cells refused or repaired | Silent repair of the stated process (4.6) |
+| 8 | The design: schedule, expectancy, path allocation, which visits are on drug, and whether every off-drug visit follows an exposure. State whether the sequences are mirror images | Confounding of the treatment effect with natural history (4.3) |
+| 9 | Dropout and measurement error, or a statement that none was simulated | Silent omission (2.6) |
+| **Methods** | | |
+| 10 | The analysis in full: the contrast or model, its terms, random effects, residual correlation, the covariance estimator and degrees of freedom, and the software with versions | An analysis that cannot be rerun |
+| 11 | How the baseline visit and the drug indicator were coded. State the analysis half-life apart from the process half-life, and whether it was chosen from the data | A power figure for one analysis half-life read as general (4.7) |
+| 12 | For each estimator, the expected value against the target, in closed form where available. A report of power without this can hide a bias that causes the power loss | Loss that comes from the estimator, not the effect (4.2) |
+| **Performance measures** | | |
+| 13 | The number of replicates, the Monte Carlo standard error of each reported number, the seeds, and the platform. Results from different numerical libraries are not draw-for-draw identical | Differences that are Monte Carlo noise (4.1) |
+| 14 | Size under a null with the drug effect set to zero and the variance kept, for each estimand that is tested | A confounded contrast that rejects without an effect (4.3) |
+| 15 | A sensitivity grid over the half-life and the correlation structure, with the pharmacological and behavioral ranges shown separately | A conclusion that holds for one setting only (5.3) |
+| **Verification** | | |
+| 16 | How the generator was checked: against a reference implementation, with a negative control that the check can fail | A generator that differs from its description (4.1) |
+| 17 | The closed form against Monte Carlo, where both are given | Algebra errors (4.1) |
+| 18 | Limits: calibration, dropout, the carryover forms not covered, and the analyses not run | Claims beyond the evidence |
+
+Table 6. Reporting checklist for simulation studies of crossover-type designs with anticipated carryover. The last column names the failure mode or choice that each item guards against, with the section in which it is examined.
+
+Do all eighteen items belong in the main text? In our view they do not. Items 1, 2, 6, 7, 12, 13, and 14 belong in the methods or results, because a reader cannot interpret a power figure without them. The others can go to a supplement, provided the report says where.
+
+## 6.2 An example
+
+We apply the checklist to the illustration of section 5, as a methods paragraph. The data-generating process had three components with the published parameters, which are not calibrated to a trial. Carryover was anchored and exponential, with half-lives of 0 to 2 weeks, of which 0.1 to 0.2 week is pharmacological and the rest behavioral. The correlation within each component was compound symmetric or separable first-order autoregressive, with a serial correlation of 0.8. The correlation between the biomarker and the drug response was 0.25 on drug. It decayed at the half-life off drug after exposure and was zero before exposure, so the interaction target was $-0.130$ outcome units per standard deviation of the biomarker. The mean-shift encoding and the original constant rule were compared. A matrix that was not positive definite would have been refused, and none was at 0.25. The design was the Hybrid design, in which every off-drug visit follows an exposure and the sequences are not mirror images. Dropout was not simulated. The analysis was the paired contrast, and its expected value was computed in closed form against both targets. Power and sample size were computed in closed form and checked against Monte Carlo at a sample size of 70, with 5,000 replicates and a Monte Carlo standard error of at most 0.007. The treatment effect was reported with its bias and its size under the null.
+
+That paragraph runs to about 230 words. It does not say how the closed forms were checked at larger samples, because they were not, and item 18 would require the report to say so.
+
+## 6.3 Limits of the checklist
+
+Three limits apply. First, the items come from the failure modes that we found, and other failure modes may exist, especially in the carryover forms that section 7.1 leaves out. Second, a checklist can be satisfied without improving a study, since a report can state a bad choice clearly. Third, items 12 and 16 assume that a closed form or a reference implementation exists. When neither does, the report should say what was used in their place.
+
+### Notes on Appendix H
+
+| Statement | Source | Status |
+|---|---|---|
+| Structure of aims, data-generating mechanisms, estimands, methods, performance measures | Morris, White and Crowther (`morris2019simulation`) | As cited in Appendix A; the paper was not reread for this draft |
+| Each item's 'guards against' section | Sections 2 to 5 of the manuscript | Cross-referenced to the draft text; the checklist is derived from our failure modes, not from a survey of reports or from an existing guideline |
+| Different numerical libraries give results that are not draw-for-draw identical | Project guidelines (CLAUDE.md, 'Simulation server') | Stated there; not retested |
+| Example paragraph (section 6.2) | Section 5 settings; no cell exceeded the bound at 0.25 (Section 6H) | Consistent with Section 5; Monte Carlo standard error of at most 0.007 is the binomial value at power 0.5 with 5,000 replicates, computed here |
+| Which items belong in the main text | The author's judgment, in the draft's voice | Proposal; no evidence |
+
+**Gaps in the draft.**
+
+- The checklist was not compared item by item with CONSORT, CENT, or other reporting guidelines, nor with ADEMP extensions. Whether it duplicates them is unknown.
+- It was not tried on any published simulation report. A test on the ten reviewed studies would show which items they meet.
+- Items 10 and 11 are generic and carry no failure mode of ours.

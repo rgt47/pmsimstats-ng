@@ -81,9 +81,12 @@ Non-goals:
    runner.
 3. Parity is the acceptance criterion for each step, not a late check.
 4. Measure before optimizing (section 6).
-5. Keep the public wrappers (`buildSigma()`, `generateData()`,
-   `generateSimulatedResults()`) so the existing manuscripts and
-   scripts continue to run.
+5. Keep the existing manuscripts and scripts running by keeping
+   these three public wrappers:
+
+   - `buildSigma()`
+   - `generateData()`
+   - `generateSimulatedResults()`
 
 ## 4. Proposed architecture
 
@@ -96,7 +99,7 @@ Names are provisional.
 | `build()` | mean vector and covariance for one path, feasibility check, refusal rule | `build_general()`, `check_pd()` |
 | `estimand()` | name, true value given spec and design, estimator, closed form if available, performance measures | new; definitions now in scripts 01, 30, 37 |
 | `analysis()` | the contrast (E9, E9b), the published mixed model, the recommended model with CR2 | existing `lme_analysis()`, script 01, paper 02 core |
-| `simulate()` | draws with cached Cholesky factors, censoring, replicates, parallel workers, seeds, results with Monte Carlo standard errors | `generateSimulatedResults()`, tidyverse `generate_simulated_results()` |
+| `simulate()` | draws with cached Cholesky factors, censoring, replicates, parallel workers, seeds, results with Monte Carlo standard errors | the package and tidyverse simulation functions |
 | `closed_form()` | exact moments and power for estimands that declare a closed form | script 01 and 30 |
 | `report()` | parameter table with provenance, checks that ran, replicate counts | new |
 
@@ -137,7 +140,7 @@ Tests use `tinytest` in `inst/tinytest/`, per the project standard.
 | 3 | Closed forms equal Monte Carlo within error | stored matrix cells | script 30, 42 |
 | 4 | Stored paper 01 outputs reproduce exactly (closed forms) | `matrix-cells/` | clean-directory run in `docs/83` (maximum difference 0) |
 | 5 | Draws agree statistically with the original | power at published cells | script 40 (agreement within Monte Carlo error) |
-| 6 | Refusal rule, repair only under the option | package tests | `inst/tinytest/test_sigma.R` per project notes |
+| 6 | Refusal rule, repair only under the option | package tests | `test_sigma.R` in the package tests, per project notes |
 
 Exact draw-for-draw agreement with the original is not achievable
 across implementations that use different random-number order and,
@@ -217,7 +220,7 @@ before it is redistributed in any form.
   (`docs/83` and the earlier parameter inventory); the package's use
   of Sigma caching and `furrr`.
 - Not verified: any speed difference between implementations; the
-  content of `implementations/simple` and the tidyverse analysis code
+  content of the simple collection and the tidyverse analysis code
   beyond the function list; whether paper 04 and 11 scripts depend on
   features that exist only in a collection to be retired; the license
   of the original code.

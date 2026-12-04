@@ -176,7 +176,68 @@ Step 0 of the plan is a benchmark, not a port:
 2. Profile the slowest path.
 3. Decide which tidyverse features are worth carrying over, if any.
 
-No speed target is set here, because no measurement exists.
+### 6.1 Benchmark results (2026-12-04)
+
+Scripts: `analysis/scripts/quick-sim/benchmark/01-*` and `02-*`; data
+in `analysis/data/quick-sim/benchmark/`. Host: 10 cores, 32 GB, R 4.6.2,
+BLAS threads fixed at 1. Settings: designs CO, Hybrid and OL+BDC;
+half-lives 0, 0.5 and 1 week; N = 70; compound-symmetry covariance
+moderation. Implementations: original, original-extended, package,
+tidyverse. Not benchmarked: the builder-based drivers.
+
+Script 01 times one trial at a time (generate all paths, then fit the
+implementation's own `lme_analysis`). Mean seconds per trial, one
+worker, over the nine cells (median of 3 blocks of 60 trials each):
+
+| Implementation | Generation | Fit | Total |
+|---|---|---|---|
+| original | 0.0328 | 0.0538 | 0.0866 |
+| original-extended | 0.0326 | 0.0542 | 0.0868 |
+| tidyverse | 0.0236 | 0.0644 | 0.0880 |
+| package | 0.0334 | 0.0556 | 0.0890 |
+
+Scaling from 1 to 8 workers (Hybrid, 480 trials) was 6.9 to 7.6 times
+for all four.
+
+Script 02 mirrors the batch functions: one generate call per path with
+N times n_reps participants, covariance built once per path (cached
+variants exist for the package and tidyverse only). Milliseconds per
+simulated trial, 200 replicates per cell, mean over the nine cells:
+
+| Mode | ms per trial |
+|---|---|
+| tidyverse, cached | 0.19 |
+| tidyverse, uncached | 0.20 |
+| original, original-extended, uncached | 0.25 |
+| package, uncached | 0.26 |
+| package, cached | 0.26 |
+
+Findings (verified for these settings):
+
+1. The four implementations differ by about 3% end to end. There is no
+   speed reason to carry over anything from the tidyverse collection.
+2. The model fit (`nlme` with AR(1) residual correlation) is about 54
+   ms per trial. Batch-style generation is about 0.2 ms, so the fit is
+   over 99% of the time of a batched run.
+3. Caching gives no measurable gain in a batch: each cache entry is
+   used about once, because its key includes the parameter set. Cached
+   and uncached generation return identical data under the same seed.
+4. Script 01 charges the covariance build to every trial, because it
+   calls the generator once per trial. Its 'generation' column
+   (about 33 ms) is therefore not a batch cost; it is the cost of
+   rebuilding the covariance on every call.
+
+Limits: one run per cell with no estimate of run-to-run variation, so
+differences of 1 to 3% are noise; 200 replicates per cell in script 02;
+memory for large N times n_reps and the batch functions' own splitting
+and fitting overhead were not measured; script 01 converts between
+`data.table` and tibble inside the timed sections for the tidyverse
+collection, which confounds its generation and fit split.
+
+Consequence for the plan: the only cost that matters is the fit. A
+faster `gxn1` would need a lighter fitting routine or closed forms for
+the estimands (phase 2), not a port of tidyverse generation code. No
+speed target is set.
 
 ## 7. Migration phases
 

@@ -402,6 +402,57 @@ What this does not show or has not been done:
 - The migrated script needs `gxn1` installed; `gxn1` has no remote, so a
   clean checkout of this repository cannot run it yet.
 
+### 7.4 Phase 3 status, analysis specification (2026-12-05)
+
+Motivation. The A5 evaluation of paper 02 (`docs/86`, `docs/87`) compared
+four variants of one analysis (A4, A5, a version with the biomarker effect
+freed at baseline, a covariate version), and the other estimand may need
+another model. `analysis()` had three hard-coded methods. `gxn1` commit
+a9ceadc adds a specification layer:
+
+- `analysis_model()` describes the test of one estimand by its engine
+  (`lmer`, `lme`, `contrast`), fixed-effects formula, target coefficient,
+  random effect, residual structure (`iid`, `car1`), inference, exposure
+  rule and row rule.
+- `analysis_spec(interaction =, treatment =)` holds one model for each
+  estimand, so the two may differ in engine and form. `analysis()` takes a
+  preset name or a specification and selects the model by the estimand's
+  type, and stops if there is none.
+- `modify_analysis()` changes one component for one estimand or all.
+  `analysis_preset()` gives `published`, `car1` and `contrast`.
+- Values that are named but not implemented (`unstructured`, `satterthwaite`,
+  `kenward_roger`, `cr2`, `fixed`, `aic_null`, `aic_full`, `post`,
+  `add_baseline`, `covariate`, `intercept_slope`) are refused with an error.
+
+Verified by running: a frozen copy of the original `published` and `car1`
+methods is compared with the presets on four simulated trials, for both
+estimands; all outputs are identical (`expect_identical`). A mixed
+specification reproduces `car1` for the interaction and `contrast` for the
+treatment effect; the target coefficient is found whatever the order of the
+factors in the formula. The new test file has 35 checks. The suite without
+the reference repository gives 273 results with no failure, and the parity
+files that need the reference (68 results) have none either.
+
+What this does not show or has not been done:
+
+- No new analysis is implemented. Half-life selection, CR2 inference,
+  the baseline row, the covariate coding and the freed-biomarker term are
+  step 2 onward; A4 is first, with a parity test that passes the stored data
+  of `E7null_cr2` through the new function (tolerance 1e-4).
+- `simulate()` still takes one analysis function. A named list of analyses
+  fitted on each draw (so that variants are paired by construction) is
+  step 4.
+- The level 5 power comparison (`test-parity-power-sim.R`) was not rerun
+  after this change; the identical-output test covers the same code path.
+- A specification holds one model per estimand type; it does not
+  distinguish variants of an estimand, except that the `contrast` engine
+  reads the variant from the estimand.
+- Not pushed: `gxn1` has no remote.
+
+Order of the remaining work on this item: (1) specification and presets
+(done); (2) port A4; (3) the A5 variants as presets; (4) several analyses
+per draw.
+
 ## 8. Timing
 
 Start after paper 01 is submitted and its repository is tagged

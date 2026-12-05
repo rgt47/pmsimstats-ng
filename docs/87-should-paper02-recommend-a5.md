@@ -28,17 +28,19 @@ there.
 
 ## Position
 
+*Terminology.* A noise-free baseline is one with no visit-level noise: the simulated baseline row equals the patient's latent level $BL_i$, which still varies between patients ($\sigma_{BL}^2$, about 342 in the published set). Earlier drafts called this an exact baseline.
+
 We agree with the direction and not yet with the change.
 
-1. The gain is real and large when the baseline is exact. It is
-   4 to 17 points of power with an exact baseline and 2 to 13 points
+1. The gain is real and large when the baseline is noise-free. It is
+   4 to 17 points of power with an noise-free baseline and 2 to 13 points
    when independent noise of half the visit-level SD is added to it.
 2. The gain depends on how the simulation generates the baseline. In the
    data-generating process the baseline is the patient's latent level,
    with no visit-level variation. In a crude test with independent
    noise added, an error equal to the visit SD leaves a small or
    negative gain in two of five families. Under strong serial
-   correlation ($\rho = 0.9$) there is no gain even with an exact
+   correlation ($\rho = 0.9$) there is no gain even with an noise-free
    baseline. A better test generates the baseline as a visit (Section
    4), and has not been run.
 3. Freeing the biomarker coefficient at baseline (A5s) removes the gain,
@@ -46,9 +48,13 @@ We agree with the direction and not yet with the change.
    The gain of A5 appears to come from the assumption that the biomarker
    has the same main effect at baseline as at later visits. That holds
    in the simulation by construction and is untested in real data.
-4. The evidence for A5 is narrower than the evidence on which paper 02
+4. When 80 to 90 percent of the natural-course and placebo-belief
+   variance is persistent per patient, A5 and A5s lose 5 to 10 points of
+   power against A4 (Section 3.10; supportive, not decisive, with 300
+   trials per cell). The covariate version stays level with A4.
+5. The evidence for A5 is narrower than the evidence on which paper 02
    recommends A4. Four checks are missing (Section 5).
-5. Our recommendation is a staged one. Run the four checks. If they
+6. Our recommendation is a staged one. Run the four checks. If they
    hold, make A5 the recommended analysis for a trial with a
    pre-exposure baseline assessment, and keep A4 as the analysis for a
    trial without one. Sections 6 and 7 give the wording we would use now and
@@ -70,14 +76,14 @@ if its paired power gain is positive and its size is no worse.
 
 ## 2. The case for A5
 
-**2.1 Power with an exact baseline.** A5 gains in every family covered
+**2.1 Power with an noise-free baseline.** A5 gains in every family covered
 (`docs/86`, Table 1): 17.1 points on the base grid, 6.8 under
 misspecified decay, 4.1 under serial correlation, 12.5 under dropout
 and 10.0 under a patient slope. Of 57 alternative cells, 52 gain more
 than 2 paired SE and none lose.
 
 **2.2 Size.** No family shows a size difference from A4 beyond 2 paired
-SE with an exact baseline. The SE-to-SD ratio is at least as close to 1
+SE with an noise-free baseline. The SE-to-SD ratio is at least as close to 1
 for A5 as for A4 in 9 of 10 groupings.
 
 **2.3 The gain is not specific to one design.** Table 1 gives the gain
@@ -122,7 +128,7 @@ simulated outcome is $Y_{it} = BL_i - (TV_{it} + PB_{it} + BR_{it})$.
 $BL_i$ is a node of the multivariate normal draw (the patient's latent
 level), and the baseline timepoint has no $TV$, $PB$ or $BR$ component
 (`implementations/original/R/generateData.R`, lines 144 to 150 and 104).
-The baseline row is therefore the patient's intercept, known exactly. A
+The baseline row is therefore the patient's intercept, free of visit-level noise. A
 real baseline visit would also show natural variation, correlated with
 the next visit. The noisy-baseline run is a crude stand-in for that. It
 replaced the row with $BL_i + e_i$, where $e_i$ is independent of every
@@ -163,7 +169,7 @@ $\rho = 0.5$ and $\rho = 0.9$. Table 3 separates them.
 : Table 3. Family 3 by cell (500 replicates each; cell-level Monte
 Carlo error is about 0.02).
 
-At $\rho = 0.9$ the exact baseline adds about one point, which is
+At $\rho = 0.9$ the noise-free baseline adds about one point, which is
 within Monte Carlo error of zero. A baseline as noisy as a visit costs
 7 to 8 points. A plausible reason is that the fitted residual model
 expects neighboring observations to be highly correlated, and an
@@ -238,9 +244,9 @@ a covariate (`Sx ~ bm + t + Dbc + bm:Dbc + bl`). Both use A4's
 half-life rule, CR2 standard errors and trials (script 64; 47,000
 trials). The guard passed: A4 refit on the same trials matched the
 stored A4 draws exactly in 1,840 of 1,840 trials. We ran each variant
-with the exact baseline and with the independent noise of $m = 1$.
+with the noise-free baseline and with the independent noise of $m = 1$.
 
-| Family | A5 exact | A5s exact | A4c exact | A5 $m=1$ | A5s $m=1$ | A4c $m=1$ |
+| Family | A5 noise-free | A5s noise-free | A4c noise-free | A5 $m=1$ | A5s $m=1$ | A4c $m=1$ |
 |:--|--:|--:|--:|--:|--:|--:|
 | 1 | +0.171 | +0.003 | +0.005 | +0.066 | +0.001 | +0.002 |
 | 2 | +0.068 | -0.012 | 0.000 | +0.026 | -0.005 | -0.003 |
@@ -262,7 +268,7 @@ Three observations follow.
    families 2 to 5 (by 0.010 to 0.032; the family 5 difference is about
    four standard errors).
 2. The covariate version gives no gain either. A4c is within two
-   standard errors of A4 in every family, with the exact baseline and
+   standard errors of A4 in every family, with the noise-free baseline and
    with noise.
 3. The gain of A5 therefore appears to come from the restriction that
    the biomarker has the same main effect at baseline as at later
@@ -278,6 +284,58 @@ isolate it with a further experiment. The result strengthens the case
 against changing now, because the large gain is a gain from an
 assumption. It also changes check 2 of Section 5 (below): the variant
 to beat is A5s or A4c, and neither beats A4.
+
+### 3.10 A persistent natural-course deviation (persistent-nuisance run)
+
+Section 3.9 traces the gain of A5 to the assumption that the patient's
+level is shared between the baseline row and the later rows. A direct test
+makes part of the natural-course (`tv`) and placebo-belief (`pb`)
+deviation fixed per patient. All components are zero at baseline, so such a
+deviation is a patient offset that the post-baseline visits share and the
+baseline row does not. We set a share $f$ of the variance of `tv` and `pb`
+(total SD unchanged) to be persistent, with $f$ = 0, 0.5, 0.8 and 0.9
+($f = 0$ is the published AR(1) structure; shares above 0.9 are not
+feasible, `docs/84` Section 7.8). Scripts 68 and 69, 300 trials per cell,
+$N$ = 35 and 70, $c_{bm}$ = 0 and 0.25, Hybrid design, half-life 0.5 week,
+the `gxn1` separable-AR(1) graded construct with the published constants.
+This is not the paper 02 driver's DGP, and its power level is lower (0.15
+to 0.60), so the numbers do not compare directly with Tables 1 to 3b.
+
+| $f$ | $N$ | A4 power | A5 | A5s | A4c |
+|:--|--:|--:|--:|--:|--:|
+| 0 | 35 | 0.154 | +0.030 (0.017) | +0.023 (0.015) | +0.003 (0.008) |
+| 0 | 70 | 0.390 | +0.037 (0.023) | 0.000 (0.022) | -0.003 (0.009) |
+| 0.5 | 35 | 0.150 | -0.003 (0.020) | -0.033 (0.017) | +0.007 (0.005) |
+| 0.5 | 70 | 0.337 | +0.007 (0.027) | -0.037 (0.022) | +0.003 (0.007) |
+| 0.8 | 35 | 0.240 | +0.003 (0.023) | +0.003 (0.021) | -0.003 (0.003) |
+| 0.8 | 70 | 0.490 | -0.053 (0.027) | -0.063 (0.027) | -0.010 (0.009) |
+| 0.9 | 35 | 0.353 | -0.087 (0.027) | -0.100 (0.026) | 0.000 (0.005) |
+| 0.9 | 70 | 0.597 | -0.057 (0.025) | -0.060 (0.025) | -0.003 (0.003) |
+
+: Table 3c. Power at $c_{bm} = 0.25$: A4, and the paired difference from A4
+(standard error) for A5, A5s and A4c.
+
+1. With strongly persistent deviations ($f$ = 0.8 to 0.9) A5 and A5s lose 5
+   to 10 points against A4. The losses at $f = 0.9$ are 2 to 4 standard
+   errors; at $f = 0.8$ the $N = 70$ losses are about 2.
+2. The pattern is not monotone. There is no loss at $f = 0.5$ for A5, or
+   at $f = 0.8$ with $N = 35$. With 24 paired comparisons and standard
+   errors of 0.02 to 0.03 we regard it as supportive and not decisive.
+3. A4c stays within 0.01 of A4 in every cell.
+4. Size stays between 0.03 and 0.06 for every analysis, so we see no
+   inflation or systematic loss of size (Monte Carlo SE about 0.01).
+5. The row changes the half-life that the AIC rule selects. At $f = 0.5$ A5
+   selects the 2-week candidate in 46 percent of trials against 12 percent
+   for A4, and the 0.25-week candidate in 16 percent against 46 percent.
+6. The power of A4 rises with persistence (0.15 to 0.35 at $N = 35$). We
+   infer that the fixed part of the deviation is absorbed by the random
+   intercept, which leaves less transient noise; we did not test this.
+
+The result supports Section 3.9: A5's advantage depends on the baseline
+row carrying the same patient offset as the later visits, and it becomes a
+loss when natural-course deviations are mostly persistent. It strengthens
+the case for keeping A4, because we have no evidence on the size of the
+persistent share in real trials.
 
 ## 4. A realistic baseline: what the data-generating process lacks
 
@@ -381,12 +439,12 @@ figures in this section were computed by the agent from the two
 
 **Points that agree with this note.** Size is never inflated (Hybrid
 null cells, about 16,000 trials: A4 0.050; A5 0.048, 0.048, 0.045 and
-0.041 at $m = 0$, 0.5, 1 and 1.5). The Hybrid power gain with an exact
+0.041 at $m = 0$, 0.5, 1 and 1.5). The Hybrid power gain with an noise-free
 baseline is positive in all 41 alternative cells (36 beyond 2 paired
 SE); at $m = 0.5$, in 39 of 41. At $m = 1$ it is +0.059, +0.026,
 -0.030, +0.060 and +0.015 in families 1 to 5, and at $m = 1.5$ it is
 -0.014, -0.011, -0.083, 0.000 and -0.065, with 10 cells losing beyond
-2 SE. At $\rho = 0.9$ the exact baseline adds +0.008 and +0.012.
+2 SE. At $\rho = 0.9$ the noise-free baseline adds +0.008 and +0.012.
 
 **Points added by the check.**
 
@@ -399,11 +457,11 @@ SE); at $m = 0.5$, in 39 of 41. At $m = 1$ it is +0.059, +0.026,
    reference alternative, does not apply to a Hybrid recommendation.
 5. Non-convergence falls from 62 to 6 of 47,000 fits with the row, and
    the alternative SE-to-SD ratio at the Hybrid reference cell rises
-   from 0.88 (A4) to 0.92 (A5, exact baseline).
+   from 0.88 (A4) to 0.92 (A5, noise-free baseline).
 6. Under dropout the first visit is never dropped and the baseline row
    is kept for every patient, so dropout before any post-baseline visit
    is not represented.
-7. Family 2 size. A5 is conservative there: 0.048 with an exact
+7. Family 2 size. A5 is conservative there: 0.048 with an noise-free
    baseline against 0.055 for A4, and 0.039 at $m = 1.5$ (difference
    -0.017, SE 0.006). This does not threaten validity, but part of the
    power loss under noise in that family is a size effect.
@@ -451,7 +509,7 @@ out before the checks are done.
 
 **Wording for option B (supported now).** For a trial with a
 pre-exposure baseline assessment, adding the baseline as an outcome row
-to A4 raised power by 4 to 17 points when the baseline was exact and by
+to A4 raised power by 4 to 17 points when the baseline was noise-free and by
 2 to 13 points when independent noise of half the visit-level SD was
 added to it. The gain fell to zero at noise of about 0.7 to 1.5 times
 the visit-level SD, depending on the scenario, and was absent under
@@ -460,7 +518,8 @@ visit-level variation, and a baseline generated as a visit has not been
 tested. When the biomarker coefficient at baseline was freed, or the
 baseline was entered as a covariate, the gain was absent (differences
 from A4 of $-0.03$ to $+0.006$), so the gain depends on assuming the
-same biomarker main effect at baseline as at later visits. Size was unchanged. We have not examined a prognostic biomarker, or a baseline generated
+same biomarker main effect at baseline as at later visits. When most of the natural-course deviation was persistent per patient, A5 lost 5 to 10 points against A4 (a different
+DGP and a lower power level; Section 3.10). Size was unchanged. We have not examined a prognostic biomarker, or a baseline generated
 as a visit correlated with the next visit.
 
 **Wording for option D (after the checks, if they hold).** For a Hybrid
@@ -488,6 +547,10 @@ correlation, we recommend A4. The range would come from check 1.
   reading, not a second human review.
 - The check of the published analysis covers `implementations/original`
   only.
+- Section 3.10 uses the `gxn1` DGP with the published constants, one
+  $c_{bm}$ (0.25), persistence applied to `tv` and `pb` together and not
+  to `br`, and 300 trials per cell; the persistent share in real trials is
+  unknown. Its power level differs from that of the paper 02 runs.
 - Section 3.9 compares the variants at the reference alternative and
   with noise at $m = 1$ only, on the published parameter set. The
   mechanism (the shared biomarker restriction) is inferred from the
@@ -504,6 +567,11 @@ correlation, we recommend A4. The range would come from check 1.
   `all.rds` files (rejection at $p < 0.05$, paired on the trial) and
   writes `a5-review-table{1,2,3}.csv` beside `a5-noise/all.rds`. Its
   output reproduced the tables above.
+- Section 3.10: `68-persistent-nuisance.R` (data in
+  `analysis/data/carryover-sensitivity/persistent-nuisance/`) and
+  `69-persistent-nuisance-summary.R`, which writes
+  `persistent-nuisance-{diff,rates}.csv`. The `gxn1` progression presets
+  (`persistent_nuisance`) are specified in `docs/84` Section 7.8.
 - Section 3.9: `64-run-a5-variants.R` (data in
   `published/a5-variants/`, with `all.rds`, `meta.rds` and the guard
   result) and `65-a5-variants-summary.R`, which writes

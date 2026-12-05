@@ -3,7 +3,7 @@
 ## Size and power of the A5 variants of script 64 against A4 and against
 ## A5 at the same baseline noise, by family. A5s frees the biomarker
 ## effect at baseline; A4c uses baseline as a covariate (docs/45
-## Section 6, docs/87). Suffix 0: exact baseline; suffix 1: noise at m = 1
+## Section 6, docs/87). Suffix 0: noise-free baseline; suffix 1: noise at m = 1
 ## (script 61). Pooling and pairing follow 62-a5-noise-summary.R: size
 ## pools the null cells of a family, power its reference alternative,
 ## paired on the trial, SE from per-replicate means within (source,

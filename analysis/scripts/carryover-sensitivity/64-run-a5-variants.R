@@ -10,7 +10,7 @@
 ##        baseline row), Sx ~ bm + t + Dbc + bl, bl the patient's baseline
 ##        value; refit adds bm:Dbc.
 ##
-## Each is fitted with the baseline exact (suffix 0) and with the noise of
+## Each is fitted with the baseline noise-free (suffix 0) and with the noise of
 ## script 61 at m = 1 (suffix 1; same z, so paired with A5n1 of script 61).
 ## A4 and the noise-free A5 come from published/a5-baseline, A5n1 from
 ## published/a5-noise; nothing is refitted except a plain A4 for the

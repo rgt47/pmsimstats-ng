@@ -113,6 +113,7 @@ merge described above.
 | $\sigma_u^2$, $\sigma_\varepsilon^2$ | variances of the random intercept and of the residual of the analysis model (2026-10-09; not $\sigma_b^2$, $\sigma_e^2$) | points$^2$ | | docs/41, docs/56, docs/57, CM |
 | $\eta_t$ | design expectancy at visit $t$: 1 open label, 0.5 blinded, 0 at baseline; paper 06 writes $\eta(\text{phase})$ for the same object (2026-10-09; formerly $e_t$) | none | column `e`; regressor `De` | papers 01, 06; docs/36 to docs/58, CM |
 | $\tilde\eta_{it}$ | measured (participant-reported) placebo-belief covariate, if an analysis uses one; reserved (2026-10-09) | none | | docs/43 |
+| $\mu_{BL}$ | population mean of the baseline level, the first-visit outcome before any treatment component (2026-12-05); the published set has $\mu_{BL} = 83.07$ and $\sigma_{BL} = 18.48$ | points | `blparam` (`BL` row, mean) | docs/87 |
 | $\sigma_{TV}$, $\sigma_{PB}$, $\sigma_{BL}$ | standard deviations of the natural-course and placebo-belief components and of the baseline level; $\sigma_{PB,t} = \sigma_{PB}\,\eta_t$ (2026-10-09) | points | `blparam`, `respparam` SDs | docs/35 to docs/38, docs/46, docs/49, docs/51, CM |
 
 ## Treatment exposure and carryover
@@ -131,6 +132,7 @@ merge described above.
 | $\phi(\cdot)$, $\phi_t$ | decay-family weight (exponential, linear, Weibull, power) and its value at visit $t$, the residual fraction $e^{-\lambda t_{sd}}$ off drug after exposure and 0 before (2026-10-09) | none | `carryover_decay()`; `exp(-lambda_cor * tsd)` | docs/34, docs/36, docs/37, CM |
 | $G(t_{od}; m, d, r)$ | modified Gompertz mean of a component (Part 3), $G(0) = 0$ (2026-10-09) | points | `modgompertz` | docs/40, docs/46, docs/49, docs/51, docs/53, docs/55, CM |
 | $\mu_{BR,t}$, $\mu_{\text{last}}$ | mean drug response at visit $t$ after carryover; its value at the last on-drug visit, the anchor of anchored carryover (2026-10-09) | points | `brmeans` | docs/36, docs/37, docs/53 to docs/55 |
+| $\mu_{TV,t}$, $\mu_{PB,t}$ | mean natural-course and placebo-belief components at visit $t$ (2026-12-05); $\mu_{TV,t} = G(w_t; m_{TV}, d_{TV}, r_{TV})$ on the calendar clock, with no carryover and no expectancy scaling; $\mu_{PB,t} = \eta_t\,G(\tau_t; m_{PB}, d_{PB}, r_{PB})$ on the expectancy clock $\tau_t$; both are 0 at baseline | points | process means of `build()` in `gxn1` | docs/87 |
 | $s_f$ | scale factor on the carryover exponent in the 2024 upstream code (commit 8609f12), default 2 (2026-10-09) | none | `scalefactor` | docs/53 to docs/55 |
 
 Decay families implemented on the data-generating side: exponential

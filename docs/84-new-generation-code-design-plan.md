@@ -555,6 +555,126 @@ not been compared with script 64's draws from the paper 02 driver, so
 parity with the 47,000-trial variants run is not established. The
 generated-baseline visit (`rows = 'add_baseline'`) remains planned.
 
+### 7.8 Scope: progression presets (2026-12-05)
+
+**Purpose.** The mean path and the temporal correlation of the three
+response components (`br`, `tv`, `pb`) are Gompertz and AR(1) in every
+paper 01 and 02 run. The conclusions about the baseline row (`docs/87`)
+depend on that choice, because every component is zero at baseline and the
+baseline therefore shares only the patient level $BL_i$ with later visits.
+A progression preset names an alternative mean path or correlation
+structure for the three components, so that a robustness run is a few lines
+and not a new driver.
+
+**What exists (inspected, not all run).** `process_def()` accepts, per
+component, a Gompertz curve (`max`, `disp`, `rate`), an arbitrary `curve`
+function of the clock, a distributed `lag`, a first-order `state` model
+(`target`, `tau_in`, `tau_out`), an expectancy scaling, a carryover rule
+with exponential, linear or Weibull decay, and a covariance function
+`cov_fn` (for example `wiener_cov()`). The kernel of the correlation is
+AR(1) or compound symmetry. Tests cover `state`, `lag`, the decay
+functions, a step `curve` and a `wiener_cov` process
+(`test-extended-forms.R`, `test-special-cases.R`). The preset constructors
+`spec_arm()`, `spec_construct()` and `spec_hendrickson()` fix the three
+processes at the published Gompertz values.
+
+**Findings from the scoping.**
+
+1. *`lag` counts visits, not weeks.* The convolution is over visit lags.
+   The Hybrid schedule has gaps of 4, 4, 1, 1, 1, 1, 4 and 4 weeks, so a
+   cumulative effect built with `lag` would accumulate per visit and not per
+   week. The `state` model uses the gaps in weeks and is the right form for
+   a cumulative `br` in this design.
+2. *Component names are load-bearing.* `moderation_shift()` finds the
+   processes by the names `br` and `tv`. Presets must keep the names `tv`,
+   `pb` and `br`.
+3. *A persistent deviation needs no new code up to a point.* A `cov_fn`
+   equal to $\sigma_p^2 \mathbf{1}\mathbf{1}' + \sigma_e^2 I$ gives a
+   component whose deviation is partly fixed per patient. We built `tv`
+   this way in the Hybrid design (published constants, separable cross
+   correlation 0.2, total SD 10) for persistent shares $f$ of the variance.
+   Verified by running `build()`: $f$ = 0.2, 0.4, 0.6 and 0.8 build (minimum
+   eigenvalue 0.095) and $f$ = 0.9 builds (0.023); $f = 0.99$ and $f = 1$ are
+   refused as non-positive definite. So persistence is available up to about
+   0.9 and the limit is the same feasibility ceiling as for the coupling. A
+   fully fixed deviation would need an independent patient-level node added
+   to the sum of the components after baseline, which is new code in
+   `draw_paths()`.
+4. *The baseline is not a process node.* The processes have one value per
+   post-baseline visit, so a persistent component is absent from the
+   baseline row automatically. This is the property that makes the persistent
+   case informative for A5.
+5. *Parameters for new shapes have no source.* The published Gompertz
+   constants (`tv` 6.506, 5, 0.35; SDs 10, 10 times expectancy, 8) are
+   Hendrickson's: the package data at commit 58b32a9, verified in
+   `analysis/report/01-dgp-mean-moderation-vs-mvn/m1-parameter-provenance-
+   2026-11-02.md`. That note does not say how Hendrickson derived them, and
+   it shows that paper 02's `simulation-core.R` set is a different one (a
+   test fixture with `tv` on the `br` curve, `tv` SD 6, `pb` SD 2). The
+   note also finds that the published parameters give a standard deviation
+   of change from baseline (16.0 to 19.2) closer to the CSP 563 data (17 to
+   24) than the fixture set (about 11). Alternative shapes need a calibration
+   rule or the comparison confounds shape with effect size.
+
+**Proposed interface.**
+
+- `progression(br, tv, pb, persistence, calibrate_to)` returns a list of
+  `process_def()` objects named `tv`, `pb` and `br`.
+  - `br`: `'gompertz'` (default), `'state'` (cumulative, with `tau_in`,
+    `tau_out` and `target`), `'step'`.
+  - `tv` and `pb`: `'gompertz'` (default), `'constant'` (the mean is a
+    step to a level from the first post-baseline visit; `pb` keeps the
+    expectancy scaling), `'zero'`.
+  - `persistence`: named vector of persistent variance shares in [0, 0.9],
+    default 0 (AR(1), unchanged).
+  - `calibrate_to`: a reference visit and mean, so that a new shape matches
+    the published mean at that visit (default: the published mean at week
+    8 on drug).
+- `spec_progression(spec, progression)` replaces the processes of a
+  specification from `spec_construct()` or `spec_arm()`.
+- Named presets: `'published'` (identical to the current specification),
+  `'constant_nuisance'`, `'cumulative_br'` and `'persistent_nuisance'`.
+
+**Tests.** (1) `'published'` reproduces `spec_hendrickson()` exactly
+(means, SDs and correlation matrix). (2) Each preset has zero means at
+baseline and a positive-definite matrix on every path of every paper 01
+design. (3) Each mean equals the direct formula at the visits. (4) The
+persistent share gives the stated within-patient correlation. (5) An
+infeasible request is refused with the feasibility message. Existing
+results must not change, because the default is `'published'`.
+
+**Effort and risk.** About one day for the interface, the four presets and
+the tests, plus the run time of the two robustness comparisons. The
+fully fixed deviation (finding 3) is an additional small change to the
+draw step and is not included. The risks are the calibration rule
+(finding 5) and treating a robustness run as evidence about real trials,
+since none of the alternatives has an empirical source.
+
+**Decisions needed.** (a) Whether `calibrate_to` is the default or an
+option. (b) Whether persistence above 0.9 matters enough to add the
+independent patient-level node. (c) Which comparison to run first
+(`'persistent_nuisance'`, the sharpest test of the baseline assumption, or
+`'cumulative_br'`).
+
+**Status (2026-12-05, later).** The interface is built in `gxn1`
+(`R/progression.R`): `progression()`, `progression_preset()` and
+`spec_progression()`, with the presets of this section and the options
+`'emax'`, `'weibull'`, `'dose_ramp'` and `'dose_ramp_lag'`. The dose-ramp
+options drive the drug effect from a titration schedule (relative dose
+rising linearly over `ramp_weeks` of time on drug, an Emax function of the
+relative dose, optionally through a first-order effect compartment) and
+restart the ramp at each re-exposure. The `state` model of `process_def()`
+now accepts a target that is a function of time on drug (steps of at most
+0.05 week). The suite has 425 checks, none failing (level 5 power test
+excluded). The first comparison, `persistent_nuisance`, is in `docs/87`
+Section 3.10: A5 and A5s lose 5 to 10 points against A4 at persistent shares
+of 0.8 to 0.9. Not done: resuming at the dose reached after a
+discontinuation, the independent patient-level node for shares above 0.9,
+and any run of `cumulative_br`, `constant_nuisance` or the dose-ramp
+options. The titration lengths (5 and 6 weeks) come from two prazosin trials
+read in this project; `ed50`, `tau_in` and `tau_out` have no support in the
+trials read and are sensitivity parameters.
+
 ## 8. Timing
 
 Start after paper 01 is submitted and its repository is tagged

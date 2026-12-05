@@ -122,8 +122,8 @@
   \renewcommand{\headrulewidth}{0pt}%
   \renewcommand{\footrulewidth}{0.4pt}}
 \renewcommand{\stampsource}{\textasciitilde{}/\allowbreak{}prj/\allowbreak{}res/\allowbreak{}36-pmsimstats-ng/\allowbreak{}pmsimstats-ng/\allowbreak{}analysis/\allowbreak{}report/\allowbreak{}02-carryover-sensitivity/\allowbreak{}supplement.Rmd}
-\renewcommand{\stamptime}{2026-11-20 09:20 PST}
-\renewcommand{\stampversion}{\detokenize{whitepapers-pre-series-221-g9c39c59f5-wip}}
+\renewcommand{\stamptime}{2026-12-02 11:09 PST}
+\renewcommand{\stampversion}{\detokenize{5bb309af9-wip}}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{booktabs}
@@ -139,7 +139,8 @@
 \usepackage{float}
 \usepackage{colortbl}
 \usepackage{pdflscape}
-\usepackage{tabu}
+\usepackage{tabularx}
+\usepackage{xltabular}
 \usepackage{threeparttable}
 \usepackage{threeparttablex}
 \usepackage[normalem]{ulem}
@@ -160,7 +161,7 @@
 
 \title{Supplement to: Testing a predictive biomarker under drug carryover in aggregated N-of-1 trials: a staged simulation study}
 \author{pmsimstats team}
-\date{November 20, 2026}
+\date{December 02, 2026}
 
 \begin{document}
 \maketitle
@@ -171,8 +172,9 @@
 }
 \setstretch{1.1}
 This supplement gives the tables that support the main text but are
-not needed to follow it. The analyses are labeled A0 to A4 as in the
-definition table of the main text: A0 is the starting analysis, A1
+not needed to follow it. The analyses are labeled A0 to A4. A1 to A4 are as in the
+definition table of the main text, and the first section defines A0:
+A0 is the starting analysis, A1
 the binary indicator with the working-covariance standard error, A2
 the binary indicator with the cluster-robust standard error (CR2), A3
 the exposure-weighted predictor at the true half-life with CR2 (an
@@ -182,11 +184,220 @@ companion papers call A4 G10. The scenario families are those of the
 main text. Every table is computed from stored simulation output by
 the same code as the main text (\texttt{shared-data.R}).
 
-\section{Rung 0 to rung 1: the starting analysis}\label{rung-0-to-rung-1-the-starting-analysis}
+\section{The starting analysis (A0)}\label{the-starting-analysis-a0}
 
-Table \ref{tab:stage3-null} gives Type I error at the six null
-cells of the base grid. Table \ref{tab:iso-table} separates the
-three differences between A0 and A1.
+A0 is the analysis used with the starting data-generating process. It
+is not one of the four analyses of the main text. This section defines
+it and gives the evidence behind the statement of the main text that
+its test is liberal because it lacks a residual correlation structure.
+Table \ref{tab:stage3-null} gives Type I error at the six null cells
+of the base grid. Table \ref{tab:iso-table} separates the three
+differences between A0 and A1.
+
+\textbf{A0} is the starting analysis, adapted from the analysis published
+with the starting DGP {[}@hendrickson2020{]}. We read the published
+analysis from the published repository (commit \texttt{58b32a9},
+\texttt{R/lme\_analysis.R}, and the driver of its publication results). We
+did not use this project's vendored copy, which had acquired a
+residual correlation structure at some later point. The published
+analysis fits \texttt{lme4::lmer} with a random intercept and no residual
+correlation structure. It uses the binary on-drug indicator and takes
+Satterthwaite \(p\)-values from \texttt{lmerTest}. It also adds a baseline row
+for each patient, an off-drug outcome at time zero, and it has no
+expectancy term. A0 departs from it in two respects. First, it adds
+the expectancy main effect \(D_e\) whenever expectancy varies within
+the design. Second, it has no baseline row, because the analyzed data
+of this study start at the first post-baseline visit. Under the crossover
+design expectancy is constant, so \(D_e\) drops out. A0 also drops
+patients who are never on drug. A0 differs from A1 in three respects
+at once. These are the absence of \texttt{corCAR1}, the \(D_e\) term, and the
+software and degrees-of-freedom method. A separate simulation changes
+them one at a time (E0n, E0nc and E1nc), and a second one starts from the published
+analysis itself. Both are reported below.
+
+A1 replaces the starting analysis (A0) in the main text. A0 fits \texttt{lme4::lmer}
+with a random intercept and takes Satterthwaite \(p\)-values from
+\texttt{lmerTest}. It has no residual correlation structure. It adds the
+expectancy main effect \(D_e\) whenever expectancy varies within the
+design, and it drops patients who are never on drug (above). A1 fits
+\texttt{nlme::lme} with a random intercept and a \texttt{corCAR1} residual
+correlation. It has no expectancy term, keeps every patient, and uses
+the working-covariance standard error. A0 and A1 therefore differ in three
+respects at once. These are the software and degrees-of-freedom method,
+the residual correlation, and the expectancy term with the exclusion of
+patients. Table \ref{tab:stage3-null} reports Type I error at the six
+null cells of the corrected grid. The grid has three designs and two
+sample sizes, all at \(t_{1/2} = 1\) week. It has no null cell at other
+half-lives outside Hybrid.
+
+A0 rejects at 0.074 to 0.150 in these six
+cells. It is above the two-MCSE band in every cell: at
+0.128 to 0.150 under CO, 0.088 to 0.126 under OL+BDC
+and 0.074 to 0.076 under Hybrid. A1 rejects at
+0.024 to 0.052, below nominal at
+5 of the six cells. The step from A0 to
+A1 therefore moves the test from liberal to conservative.
+
+\textbf{A0 is liberal in every design, least so under Hybrid.} Across the four Hybrid and OL+BDC null scenarios of
+Table \ref{tab:stage4-null}, A0 rejects at
+0.094 to 0.096.
+It reaches 0.096 under OL+BDC. In
+the 2,000-replicate Hybrid cells of Table \ref{tab:tab-type1-cr2} it
+is 0.067 to 0.069, above its band
+(0.040 to 0.060 at 2,000 replicates). Its inflation is therefore
+clear in every design and smallest under Hybrid. The raw power of A0
+at the alternatives is not comparable with that of the other analyses
+because the test is liberal. The main text compares it after adjusting every analysis to the same
+size (Section `Which analysis to use').
+
+A separate run attributes the change from A0 to A1. It fits five
+analyses to the same simulated trials and changes one
+element at a time. E0n refits the formula and the sample of A0 with
+\texttt{nlme} and no residual correlation. It changes only the software and
+the degrees-of-freedom method. E0nc adds \texttt{corCAR1} to E0n. E1nc drops
+the expectancy term and the exclusion rule of A0 and keeps \texttt{nlme}
+without residual correlation. A1 adds \texttt{corCAR1} to E1nc. The run
+covers the 30 cells of the grid at 1,000
+replicates per cell. E0nc failed to converge in at most
+5 replicates of a cell. The other four analyses
+converged in every replicate. Table \ref{tab:iso-table} gives the
+results at \(t_{1/2} = 1\) week.
+
+\textbf{The residual correlation accounts for the whole size correction.}
+Adding \texttt{corCAR1} to E0n lowers Type I error from
+0.147 (MCSE 0.008)
+to 0.049
+(0.005) under CO, from
+0.091 (0.006)
+to 0.029
+(0.004) under OL+BDC, and from
+0.070
+(0.006) to
+0.035
+(0.004) under Hybrid. Pooled over
+the six null cells the paired change is
+-0.065 (paired SE
+0.009). Adding \texttt{corCAR1} to the A1
+formula (E1nc to A1) has the same effect,
+-0.065
+(0.009). Without the residual
+correlation the standard error is too small. The calibration ratio
+\(\kappa\) of E0n is 0.74 to
+0.94 at the null cells. With
+\texttt{corCAR1} it is 0.98 to
+1.13. The overcorrection below
+nominal under Hybrid and OL+BDC is the conservatism that A2
+removes.
+
+\textbf{The software and the degrees-of-freedom method have no effect.} A0 and
+E0n give \(p\)-values that differ by less than
+0.0001 in every
+replicate. Their rejection
+rates agree in all 30 cells.
+
+\textbf{The expectancy term and the exclusion rule have almost no effect.}
+The exclusion rule of A0 drops no patient in any replicate of this
+grid, because the drug indicator varies within patients in every
+design. Under CO the expectancy term is absent from A0, so E0n and E1nc are
+the same model. Under Hybrid and OL+BDC, removing the expectancy term
+changes Type I error by -0.003 to
++0.000 at the null cells (paired SE at most
+0.002). It changes power by
+-0.010 to +0.006 at the
+alternative cells (paired SE at most 0.004).
+A0 is therefore liberal because it has no residual correlation
+structure.
+
+\textbf{The published analysis itself is liberal for the same reason.} A0
+is an adaptation (see the definition above). A further run fits the
+analysis exactly as published to the stored trials of the 30-cell
+grid. It keeps the baseline row and has no expectancy term (E0p). It
+then changes one element at a time. E0pn refits E0p with \texttt{nlme},
+E0pnc adds \texttt{corCAR1}, and dropping the baseline row from E0pnc gives
+A1. The run reproduces the stored A0 fit in all but 9 of
+the 15,000 replicates, which are
+excluded. A further 2 replicates are excluded because one
+fit did not converge. At the six null cells the published analysis
+rejects at 0.097. It rejects at 0.145 under
+CO, 0.076 under OL+BDC and 0.071
+under Hybrid. Refitting it with \texttt{nlme} changes no decision. Adding
+\texttt{corCAR1} lowers the pooled rate by
+0.053 (paired SE
+0.005) to 0.045. As for
+A0, the residual correlation removes the excess.
+
+\textbf{The baseline row adds much of the power.} At the six reference
+alternatives the published analysis with \texttt{corCAR1} (E0pnc) has power
+0.481, against 0.332 for
+A1 and 0.372 for A4 on the same cells. E0pnc and
+A1 differ only in the baseline row. Dropping it lowers power
+by 0.129 to 0.173 across the three
+designs and changes size by -0.007 (paired SE
+0.003). The baseline row adds an
+off-drug observation of every patient, which presumably sharpens the
+contrast between on-drug and off-drug occasions. None of A1 to A4 uses it, because the analyzed data of this study
+start after baseline. All of them omit it, so the comparisons between
+them are presumably little affected. The absolute power of every
+analysis is
+presumably lower than it would be with the baseline row. We did not
+fit A2 to A4 with one.
+
+\textbf{The residual correlation also accounts for the change in power.}
+Pooled over the six reference alternatives, adding \texttt{corCAR1} to E0n
+changes power by -0.134 (paired SE
+0.013). Adding it to E1nc changes
+power by
+-0.134 (0.013). At
+\(t_{1/2} = 1\) week it lowers power in all 12 alternative
+cells, by 0.069 to 0.176.
+Part of this loss is the removal of the excess rejections of a liberal
+test. There are 3 exceptions, all at
+\(t_{1/2} = 0\) under Hybrid and OL+BDC. There \texttt{corCAR1} raises power by
+0.019 to 0.034 (paired SE
+0.011 to 0.015). The
+gain exceeds two paired SE in
+1 of these cells. The
+residual correlation makes the estimate more precise in these
+designs. Under Hybrid at \(N = 35\) and \(t_{1/2} = 0\) the
+empirical standard deviation of the estimate falls from
+2.024 to
+1.696. Under CO
+the empirical standard deviation changes by at most
+5
+percent, and the reported standard error rises by
+26
+to
+27
+percent. Under CO the residual correlation therefore corrects only
+the standard error.
+
+\textbf{The residual correlation changes the estimate under carryover.}
+At \(t_{1/2} = 1\) week and \(c_{bm} > 0\), adding \texttt{corCAR1} moves the
+mean estimate toward zero. The shift is
+11
+to 17 percent under Hybrid
+and OL+BDC, and 2 to
+3 percent under CO. At \(t_{1/2} = 0\) the
+change is at most
+1
+percent. The binary indicator does not represent carryover, so its
+coefficient depends on how the fit weights the off-drug occasions. A
+plausible mechanism is that generalized least squares under a serial
+correlation gives less weight to an occasion that is strongly
+correlated with its neighbors. The first off-drug occasions sit next to
+on-drug ones, and they carry most of the residual effect. We did not
+verify this mechanism.
+
+A1 therefore turns a liberal test into a conservative one. In the
+base grid A1 rejects the null at 0.038 against
+0.107 for A0. It also costs power. A1 has
+0.332 against 0.457 for A0
+(power figure of the main text). The comparison of power is not
+like for like, because A0 rejects too often under the null.
+After adjustment to the same size the two are within about five
+points of each other in most cells, and within eight in all (main
+text, Section `Which analysis to use'). A2 to A4 recover power with a
+correctly sized test.
 
 \begin{table}
 \centering
@@ -244,7 +455,7 @@ OL+BDC & Power & 0.317 (0.010) & 0.317 (0.010) & 0.182 (0.009) & 0.311 (0.010) &
 \end{tabular}
 \end{table}
 
-\section{Rung 2: the cluster-robust standard error}\label{rung-2-the-cluster-robust-standard-error}
+\section{A2: the cluster-robust standard error}\label{a2-the-cluster-robust-standard-error}
 
 Table \ref{tab:tab-type1-cr2} compares the working-covariance and
 cluster-robust standard errors of each regressor at four Hybrid null
@@ -285,7 +496,7 @@ $t_{1/2}$ & $N$ & Regressor & $\kappa$ WC & Type I WC & $\kappa$ CR2 & Type I CR
 \end{tabular}
 \end{table}
 
-\section{Rung 4: choosing the half-life}\label{rung-4-choosing-the-half-life}
+\section{A4: choosing the half-life}\label{a4-choosing-the-half-life}
 
 Table \ref{tab:stage3-selection} gives the half-life that A4
 selected. Tables \ref{tab:stage3-variants-null} and
@@ -371,6 +582,16 @@ $t_{1/2}$ & $N$ & $c_{bm}$ & A3 & A4 & A4 $-$ A3 & A3 & A4\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\textbf{Selecting on the interaction model.} The variant of A4 puts the
+interaction term in the selection model, \(\text{Sx} \sim bm + t + D_{bc}
++ bm{:}D_{bc}\), as \texttt{characterize\_carryover()} does. The selected
+half-life then depends on the coefficient under test. We fitted the
+variant with CR2 to the same simulated trials as A4. It rejected the
+null more often than A4 in every scenario family, by
++0.005 to +0.008. Its standard error was also a few
+percent too small under the alternative. Earlier drafts used it as the
+recommended analysis.
 
 \section{Stress scenarios}\label{stress-scenarios}
 
@@ -742,7 +963,7 @@ Set 2 & CO & 152 & 0.047 & 0.047 & 0.048 & 0.048\\
 
 \section{Sensitivity to the parameter set}\label{sensitivity-to-the-parameter-set}
 
-Table \ref{tab:sens-params} repeats the ladder of the main text under
+Table \ref{tab:sens-params} repeats the comparisons of the main text under
 parameter set 2, the simulation core's own values (Table 1 of the main
 text). Every run of the scenario families was made under both sets
 over the same grid. Set 2 has a placebo-response SD a fifth
@@ -753,7 +974,7 @@ as large and smaller natural-history and baseline variances.
 \caption{\label{tab:sens-params}Size (pooled null rejection rate) and power (pooled
     reference alternative) of the five analyses by scenario family,
     under parameter set 1 and, in parentheses, parameter set 2. The
-    set 1 values are those of the ladder figures of the main text. A
+    set 1 values are those of the figures of the main text. A
     dash means the analysis was not fitted in that family. From
     `37-ladder-tables-figures.R` run under each set.}
 \centering

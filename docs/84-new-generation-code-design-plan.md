@@ -540,6 +540,21 @@ Limits: 4 cells, one design, one DGP, a half-life equal to the truth, 300
 trials (Monte Carlo error about 0.01 for rejection rates). `mmrm`
 `sp_exp` has not been evaluated on the paper 02 DGP.
 
+### 7.7 Phase 3 status, A5 variants and paired analyses (2026-12-05)
+
+The `rows` axis of the analysis spec gained `'covariate'` (post-baseline
+rows with the baseline outcome as covariate `bl`) and `'free_bm'` (all rows
+plus a baseline-only term `bm:bl0`), with presets `'a4c'` and `'a5s'`, the
+two variants of `docs/87` Section 3.9. `simulate_multi()` applies a named
+list of analyses to the same simulated trials, so that differences are
+paired; for a given seed each analysis equals `simulate()` with that
+analysis alone (tested). Checks: 342 results, none failing, with the level
+5 power test excluded. The estimates of the new row rules equal direct
+`nlme` fits at a fixed half-life (tested on 3 trials). The presets have
+not been compared with script 64's draws from the paper 02 driver, so
+parity with the 47,000-trial variants run is not established. The
+generated-baseline visit (`rows = 'add_baseline'`) remains planned.
+
 ## 8. Timing
 
 Start after paper 01 is submitted and its repository is tagged

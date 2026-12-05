@@ -54,7 +54,11 @@ We agree with the direction and not yet with the change.
    trials per cell). The covariate version stays level with A4.
 5. The evidence for A5 is narrower than the evidence on which paper 02
    recommends A4. Four checks are missing (Section 5).
-6. Our recommendation is a staged one. Run the four checks. If they
+6. When the drug response is titrated (a 2 or 5 week dose ramp) A5 is at
+   least as powerful as A4 in every cell tested, with the largest gain
+   (+0.11 at $N = 70$) under the 5-week ramp (Section 3.11). We did not
+   cross this with persistent deviations.
+7. Our recommendation is a staged one. Run the four checks. If they
    hold, make A5 the recommended analysis for a trial with a
    pre-exposure baseline assessment, and keep A4 as the analysis for a
    trial without one. Sections 6 and 7 give the wording we would use now and
@@ -337,6 +341,61 @@ loss when natural-course deviations are mostly persistent. It strengthens
 the case for keeping A4, because we have no evidence on the size of the
 persistent share in real trials.
 
+### 3.11 A titrated drug response (dose-ramp run)
+
+Sections 3.9 and 3.10 leave the drug response at the published Gompertz
+curve. The prazosin trials we have read titrate the dose over 1 to 6 weeks,
+so we replace the drug-response (`br`) mean path with a dose-driven one. The
+relative dose rises linearly over a ramp of $L$ weeks of time on drug, the
+effect is linear in dose and reaches its plateau when the dose does, and the
+ramp restarts at each re-exposure. We ran four variants, each calibrated to
+the published mean at week 8: the Gompertz reference; a 2-week ramp; a
+5-week ramp (the length used in the PACT trial); and the 5-week ramp through
+a first-order effect compartment with a 2-week time constant. Scripts 70 and
+71, 300 trials per cell, $N$ = 35 and 70, $c_{bm}$ = 0 and 0.25, Hybrid
+design, half-life 0.5 week, the `gxn1` DGP of Section 3.10. A4 and A5 code
+the drug with the exposure-weighted indicator, which assumes a constant
+effect on drug, so a ramp is a misspecification of the mean structure of
+both analyses; we did not fit a ramp term.
+
+| Drug response | $N$ | A4 power | A5 power | A5 minus A4 (SE) |
+|:--|--:|--:|--:|--:|
+| Gompertz | 35 | 0.223 | 0.240 | +0.017 (0.020) |
+| Gompertz | 70 | 0.353 | 0.420 | +0.067 (0.021) |
+| 2-week ramp | 35 | 0.210 | 0.217 | +0.007 (0.023) |
+| 2-week ramp | 70 | 0.350 | 0.427 | +0.077 (0.024) |
+| 5-week ramp | 35 | 0.167 | 0.220 | +0.054 (0.019) |
+| 5-week ramp | 70 | 0.343 | 0.450 | +0.107 (0.023) |
+| 5-week ramp, lag | 35 | 0.178 | 0.223 | +0.047 (0.020) |
+| 5-week ramp, lag | 70 | 0.360 | 0.397 | +0.037 (0.022) |
+
+: Table 3d. Power at $c_{bm} = 0.25$ by drug-response shape.
+
+1. A5 was at least as powerful as A4 in all eight power cells. The largest
+   gain, +0.107 for the 5-week ramp at $N = 70$, is about 4.6 standard
+   errors.
+2. A4 lost power under the 5-week ramp at $N = 35$ (0.223 to 0.167), while
+   A5 stayed near 0.22. We suspect that the baseline row offsets part of the
+   loss from the misspecified drug indicator; we did not test this.
+3. The gain is not monotone in the ramp length. Averaged over $N$ it is
+   about +0.04 for the 2-week ramp, +0.08 for the 5-week ramp and +0.04 for
+   the lagged ramp. At $N = 35$ the Gompertz and 2-week gains are within
+   about one standard error of zero.
+4. Size stayed between 0.023 and 0.063 for both analyses. No null
+   difference exceeds 1.7 standard errors, and we see no inflation or loss.
+5. The ratio of the mean model standard error to the SD of the estimate was
+   0.87 to 1.01 in every cell.
+6. The half-life rule chose longer values under the ramps, and A5 chose
+   longer values than A4 in every variant (the 0.25-week candidate: A4 62
+   percent under Gompertz and 28 percent under the 2-week ramp; A5 49 and 14
+   percent). The data-generating half-life is 0.5 week in all cells, and we
+   did not examine why the rule overshoots at the ramps.
+
+This result runs against Section 3.10. A5 is not harmed by a titrated drug
+response and gains a little, whereas it loses power when the natural-course
+deviation is mostly persistent. We did not cross the two conditions, so we
+do not know how A5 fares when both apply.
+
 ## 4. A realistic baseline: what the data-generating process lacks
 
 **What the process does now.** The multivariate normal has nodes for
@@ -547,6 +606,11 @@ correlation, we recommend A4. The range would come from check 1.
   reading, not a second human review.
 - The check of the published analysis covers `implementations/original`
   only.
+- Section 3.11 uses the `gxn1` DGP with a linear-in-dose effect, one
+  $c_{bm}$ (0.25) and one half-life (0.5 week), 300 trials per cell, and A4
+  and A5 with the constant exposure-weighted indicator. The ramp length
+  comes from the PACT trial; the effect-compartment time constant has no
+  support in the trials read. It was not crossed with Section 3.10.
 - Section 3.10 uses the `gxn1` DGP with the published constants, one
   $c_{bm}$ (0.25), persistence applied to `tv` and `pb` together and not
   to `br`, and 300 trials per cell; the persistent share in real trials is
@@ -567,6 +631,10 @@ correlation, we recommend A4. The range would come from check 1.
   `all.rds` files (rejection at $p < 0.05$, paired on the trial) and
   writes `a5-review-table{1,2,3}.csv` beside `a5-noise/all.rds`. Its
   output reproduced the tables above.
+- Section 3.11: `70-dose-ramp-comparison.R` (data in
+  `analysis/data/carryover-sensitivity/dose-ramp/`) and
+  `71-dose-ramp-summary.R`, which writes `dose-ramp-rates.csv`. The
+  dose-ramp options are specified in `docs/84` Section 7.8.
 - Section 3.10: `68-persistent-nuisance.R` (data in
   `analysis/data/carryover-sensitivity/persistent-nuisance/`) and
   `69-persistent-nuisance-summary.R`, which writes

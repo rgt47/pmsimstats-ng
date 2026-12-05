@@ -497,13 +497,48 @@ What this does not show or has not been done:
   `gxn1`. The A5 variants (freed biomarker effect, covariate) are not
   presets yet, and `simulate()` still takes one analysis.
 - The level 5 power test was not rerun after this change.
-- `mmrm` and `glmmTMB` are not engines yet. `glmmTMB` was installed
-  (1.1.15.2) for a planned comparison; the comparison has not been run.
-  The plan: keep `nlme` as the reference for A4, add both as engine
-  values, fit all engines on identical trials, and treat random intercept
-  plus `ou()` in `glmmTMB` as a likelihood cross-check of `nlme`. CR2 for
-  fits other than `nlme::lme` has not been checked.
+- `mmrm` and `glmmTMB` are engines as of 7.6. CR2 for fits other than
+  `nlme::lme` has not been checked.
 - Not pushed: `gxn1` has no remote.
+
+### 7.6 Phase 3 status, `mmrm` and `glmmTMB` engines (2026-12-05)
+
+`nlme` stays the reference for A4. The spec now accepts engine
+`'glmmTMB'` (random intercept plus `ou()` on `t`, residual variance fixed
+at 0, which gives the marginal covariance of random intercept plus
+`corCAR1`) and `'mmrm'` (`sp_exp(t | ptID)`, with no random intercept, or
+`us(visit | ptID)`). New spec values: `random = 'none'` (`mmrm`) and
+`resid = 'unstructured'` (`mmrm`). The half-life rules work with both
+engines. CR2 stays `nlme`-only. The `singular` output is a
+non-convergence flag for the new engines. Tests: `test-analysis-engines.R`
+(27 checks, none failing).
+
+Comparison (scripts 66 and 67; 300 trials per cell; N = 35 and 70, c_bm =
+0 and 0.25; `gxn1` separable-AR(1) graded construct, Hybrid design, a
+fixed half-life of 0.5 week; AIC rule on the first 100 trials per cell).
+This DGP is not the paper 02 driver's.
+
+- `glmmTMB` reproduces `nlme` where it converges (median difference in the
+  estimate 0, 95th percentile 0.0005, maximum 0.02; the p-value decision
+  agrees in 98 to 99.7 percent of trials). The REML log-likelihoods differ
+  by less than 0.02 at the 5th and 95th percentiles.
+- 34 to 40 percent of `glmmTMB` fits at N = 35 and 18 to 22 percent at N =
+  70 were flagged with a non-positive-definite Hessian. Flagged fits
+  differ more from `nlme` (median 0.0066). The cause (weak identification
+  of the random-intercept and OU variance split) is a hypothesis, not
+  tested. `glmmTMB` took 0.3 to 1.7 s per fit against about 0.07 s for
+  `nlme`. It is a cross-check, not a replacement.
+- `mmrm` with `sp_exp` has size and power close to `nlme` model-based but
+  is a different model (median difference in the estimate 0.008).
+- `mmrm` unstructured is liberal: size 0.157 at N = 35 and 0.083 at N =
+  70, SE/SD 0.72 to 0.87.
+- CR2 against model-based `nlme` (same fit): size 0.037 and 0.063 against
+  0.027 and 0.033 in the null cells; the decisions differ in 3 to 10
+  percent of trials.
+
+Limits: 4 cells, one design, one DGP, a half-life equal to the truth, 300
+trials (Monte Carlo error about 0.01 for rejection rates). `mmrm`
+`sp_exp` has not been evaluated on the paper 02 DGP.
 
 ## 8. Timing
 

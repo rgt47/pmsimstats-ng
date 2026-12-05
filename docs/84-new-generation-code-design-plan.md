@@ -395,7 +395,9 @@ What this does not show or has not been done:
   met.
 - The thin wrappers for the old entry points are not built.
 - The F1 analysis (CR2 standard errors) and the half-life selection
-  methods are not in `gxn1`.
+  methods are not in `gxn1`. (Updated
+  2026-12-05: A4 and its half-life selection and CR2 inference are in
+  `gxn1`, Section 7.5; F1 itself, with the expectancy terms, is not.)
 - Level 5 covers the Hybrid design at c_bm 0.25 only.
 - `simulate()` masks `stats::simulate()` when `gxn1` is attached.
 - BLAS threads are not controlled in code.
@@ -435,9 +437,8 @@ files that need the reference (68 results) have none either.
 
 What this does not show or has not been done:
 
-- No new analysis is implemented. Half-life selection, CR2 inference,
-  the baseline row, the covariate coding and the freed-biomarker term are
-  step 2 onward; A4 is first, with a parity test that passes the stored data
+- No new analysis is implemented in this step (A4 followed, Section 7.5).
+  The covariate coding and the freed-biomarker term are step 3; A4 is first, with a parity test that passes the stored data
   of `E7null_cr2` through the new function (tolerance 1e-4).
 - `simulate()` still takes one analysis function. A named list of analyses
   fitted on each draw (so that variants are paired by construction) is
@@ -452,6 +453,57 @@ What this does not show or has not been done:
 Order of the remaining work on this item: (1) specification and presets
 (done); (2) port A4; (3) the A5 variants as presets; (4) several analyses
 per draw.
+
+### 7.5 Phase 3 status, A4 in gxn1 (2026-12-05)
+
+`gxn1` commit b8f8b1b ports the recommended analysis of paper 02 to the
+specification layer of Section 7.4.
+
+- New components. Half-life rules `fixed`, `aic_null` and `aic_full`
+  (candidates 0.25, 0.5, 1, 2 weeks; ML AIC to choose, REML refit; the
+  exposure-weighted column `Dbc` is 1 on drug, 2^(-tsd/h) off drug after
+  exposure, 0 before). CR2 inference through `clubSandwich` with
+  Satterthwaite degrees of freedom. A row rule `post` that drops the
+  baseline row. Half-life rules and CR2 need the `lme` engine and use the
+  `optim` optimizer, as the original; the data are sorted by patient and
+  time before fitting, because CR2 clusters by row position.
+- Presets `a4` (the `E7null_cr2` analysis: post-baseline rows, `corCAR1`,
+  aic_null, CR2; interaction model only) and `a5` (the same with the
+  baseline row). The treatment-effect version of A4 is not defined, because
+  nothing validates it.
+- `long_data()` gains the columns `tsd` and `De` (8 columns, were 6), and
+  every analysis returns a `half_life` column (`NA` unless a half-life
+  rule is used).
+
+Verified by running:
+
+- A4 (null rule), the full-model rule and a fixed half-life of 0.5 week
+  agree with a frozen copy of the original procedure on three trials
+  (tolerance 1e-10), and with the original `fit_spec_s7` (`E7null_cr2`,
+  `E7cr2`, `E3fix_cr2`) loaded from the repository on identical data
+  (tolerance 1e-8); A5 agrees with the original fit on the same rows. The
+  comparison is deterministic and does not depend on random streams. It is
+  not a comparison with the stored simulation results.
+- The suite without the reference repository gives 294 results with no
+  failure. The files that need the reference (level 5 power test excluded)
+  give 136, none failing.
+
+What this does not show or has not been done:
+
+- Three simulated trials of one design (Hybrid, N = 40, F arm) back the
+  parity claim; the original and the port agree on the data they are given,
+  but the port has not been run through the 47,000-trial cells of paper 02.
+- The treatment-effect analysis and F1 (expectancy terms) are not in
+  `gxn1`. The A5 variants (freed biomarker effect, covariate) are not
+  presets yet, and `simulate()` still takes one analysis.
+- The level 5 power test was not rerun after this change.
+- `mmrm` and `glmmTMB` are not engines yet. `glmmTMB` was installed
+  (1.1.15.2) for a planned comparison; the comparison has not been run.
+  The plan: keep `nlme` as the reference for A4, add both as engine
+  values, fit all engines on identical trials, and treat random intercept
+  plus `ou()` in `glmmTMB` as a likelihood cross-check of `nlme`. CR2 for
+  fits other than `nlme::lme` has not been checked.
+- Not pushed: `gxn1` has no remote.
 
 ## 8. Timing
 

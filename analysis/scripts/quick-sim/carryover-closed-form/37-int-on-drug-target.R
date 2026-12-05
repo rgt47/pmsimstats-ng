@@ -1,3 +1,5 @@
+## SUPERSEDED (2026-12-04): the computation now runs on gxn1; see 50-matrix-cells-gxn1.R.
+## Kept so that the stored outputs can be traced to the code that produced them.
 ## INT truth for the matrix of docs/81 Section 6J: the slope of the
 ## drug effect during exposure on the standardized biomarker, i.e.
 ## -c_bm sd_BR / sd_B times the mean of the coupling profile over the

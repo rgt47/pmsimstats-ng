@@ -1,3 +1,5 @@
+## SUPERSEDED (2026-12-04): the computation now runs on gxn1; see inst/tinytest/test-moment-formulas.R in the gxn1 package.
+## Kept so that the stored outputs can be traced to the code that produced them.
 ## Numerical checks of the formulas stated in sections 2.5, 3.7 and 4 of
 ## paper 01.
 ##   1. Var(Delta) from the builder equals the compound-symmetry formula

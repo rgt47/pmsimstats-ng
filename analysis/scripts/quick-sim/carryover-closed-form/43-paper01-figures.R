@@ -12,9 +12,14 @@
 ##
 ## Run from the repository root:
 ##   Rscript analysis/scripts/quick-sim/carryover-closed-form/43-paper01-figures.R
-suppressMessages({library(data.table); library(ggplot2)})
+## Matrix files come from 50-matrix-cells-gxn1.R (gxn1); --matrix-dir selects
+## the directory (default: its output), --fig-dir the figure directory.
+suppressMessages({library(data.table); library(ggplot2); library(gxn1)})
+args <- commandArgs(trailingOnly = TRUE)
+opt <- function(k, d) if (k %in% args) args[which(args == k) + 1] else d
 dd <- 'analysis/data/quick-sim/carryover-closed-form/'
-fd <- 'analysis/figures/paper01/'
+mc_dir <- paste0(opt('--matrix-dir', paste0(dd, 'matrix-cells-gxn1')), '/')
+fd <- paste0(opt('--fig-dir', 'analysis/figures/paper01'), '/')
 dir.create(fd, recursive = TRUE, showWarnings = FALSE)
 des_lab <- c(CO = 'Single cycle', `2-cycle` = 'Two cycle', Hybrid = 'Hybrid')
 rule_lab <- c(step = 'Constant after first exposure', graded = 'Decaying',
@@ -30,9 +35,9 @@ save_fig <- function(p, name, w, h) {
 }
 
 ## ---- Figure 1: interaction power and bias against half-life ----------
-ic <- fread(paste0(dd, 'matrix-cells/int-closed-form.csv'))[variant == 'E9' & construct == 'CS']
-tg <- fread(paste0(dd, 'matrix-cells/int-targets.csv'))[variant == 'E9' & construct == 'CS']
-mc <- fread(paste0(dd, 'matrix-cells/int-monte-carlo.csv'))[variant == 'E9' & construct == 'CS']
+ic <- fread(paste0(mc_dir, 'int-closed-form.csv'))[variant == 'E9' & construct == 'CS']
+tg <- fread(paste0(mc_dir, 'int-targets.csv'))[variant == 'E9' & construct == 'CS']
+mc <- fread(paste0(mc_dir, 'int-monte-carlo.csv'))[variant == 'E9' & construct == 'CS']
 tag <- function(x) x[, `:=`(Design = factor(des_lab[design], des_lab),
                             Rule = factor(rule_lab[rule], rule_lab))]
 ic <- tag(ic); tg <- tag(tg); mc <- tag(mc)
@@ -54,7 +59,7 @@ if (requireNamespace('patchwork', quietly = TRUE)) {
 }
 
 ## ---- Figure 2: treatment-effect bias, split into parts ---------------
-te <- fread(paste0(dd, 'matrix-cells/te-closed-form.csv'))[
+te <- fread(paste0(mc_dir, 'te-closed-form.csv'))[
   construct == 'CS' & carryover == 'anchored' & scenario == 'drug' & t_half %in% c(0.5, 1, 2)]
 te[, `:=`(Design = factor(des_lab[design], des_lab),
           Carryover = 100 * carry_part / theta, Placebo = 100 * pb_part / theta,
@@ -73,7 +78,7 @@ f2 <- ggplot(tl, aes(Design, pct, fill = Part)) +
 save_fig(f2, 'fig-te-bias-parts', 7.2, 3.8)
 
 ## ---- Figure 3: total N for 80 percent power against half-life --------
-pn <- fread(paste0(dd, 'matrix-cells/planning-n80-illustration.csv'))[design == 'Hybrid']
+pn <- fread(paste0(mc_dir, 'planning-n80-illustration.csv'))[design == 'Hybrid']
 pn[, `:=`(Rule = factor(rule_lab[rule], rule_lab),
           Structure = factor(c(CS = 'Compound symmetry', sep = 'Separable')[construct],
                              c('Compound symmetry', 'Separable')))]
@@ -89,49 +94,10 @@ f3 <- ggplot(pn[!is.na(N80)], aes(t_half, N80, colour = Rule)) +
 save_fig(f3, 'fig-n80-halflife', 7.2, 3.6)
 
 ## ---- Figure 4: interaction power by N, half-life, c_bm and rule ------
-src01 <- 'analysis/scripts/quick-sim/carryover-closed-form/01-e9-closed-form.R'
-want <- c('here04', 'keep', 'dgp', 'CBM', 'ALPHA', 'N', 'n', 'i_tv', 'i_pb', 'i_br', 'sd_B',
-          'sd_BR', 'ARM', 'RULES', 'is_cov', 'decay_profile', 'coupling', 'mod_profile',
-          'weights', 'path_moments', 'chi_q', 'pooled', 'closed', 'ceiling_of', 'use_design')
-for (ex in parse(src01)) {
-  is_assign <- is.call(ex) && identical(ex[[1]], as.name('<-')) && is.name(ex[[2]])
-  if (is_assign && as.character(ex[[2]]) %in% want) {
-    eval(ex, globalenv())
-  } else if (is.call(ex) && identical(ex[[1]], as.name('for')) &&
-             grepl('parse(here04)', paste(deparse(ex), collapse = ' '), fixed = TRUE)) {
-    eval(ex, globalenv())
-  }
-}
-source('analysis/scripts/quick-sim/carryover-closed-form/31-general-sigma-builder.R')
-use_general_builder(dgp)
-use_design('Hybrid')
-w_path <- Ns / N
-power_n <- function(m, Nn) {
-  gbar <- sum(w_path * m$gamma); mubar <- sum(w_path * m$mu)
-  resid <- sum(w_path * (m$tau2 + (m$mu - mubar)^2 + sd_B^2 * (m$gamma - gbar)^2))
-  chi <- qchisq((seq_len(400) - 0.5) / 400, Nn - 1)
-  tc <- qt(1 - ALPHA / 2, Nn - 2)
-  ncp <- gbar * sd_B * sqrt(chi) / sqrt(resid)
-  mean(pt(-tc, Nn - 2, ncp) + pt(tc, Nn - 2, ncp, lower.tail = FALSE))
-}
-grid <- CJ(rule = c('step', 'graded', 'mean'), t_half = c(0, 0.1, 0.2, 0.5, 1, 2),
-           cbm = c(0.10, 0.15, 0.20, 0.25), N_tot = c(30, 50, 70, 100, 150, 200, 300, 400))
-mom <- unique(grid[, .(rule, t_half, cbm)])
-mom[, m := lapply(seq_len(.N), function(k)
-  rbindlist(lapply(paths, path_moments, rule = rule[k], th = t_half[k], variant = 'E9',
-                   cbm = cbm[k], construct = 'CS')))]
-chk <- mom[cbm == 0.25, .(rule, t_half, own = mapply(function(m) power_n(m, 70L), m))]
-ref <- ic[design == 'Hybrid' & c.bm == 0.25, .(rule, t_half, stored = power)]
-chk <- merge(chk, ref, by = c('rule', 't_half'))
-cat('Heatmap check: largest difference from the stored N = 70 power',
-    signif(max(abs(chk$own - chk$stored)), 3), '\n')
-stopifnot(max(abs(chk$own - chk$stored)) < 1e-6)
-grid <- merge(grid, mom, by = c('rule', 't_half', 'cbm'))
-grid[, power := mapply(function(m, Nn) power_n(m, as.integer(Nn)), m, N_tot)]
-grid[, ceil := mapply(function(r, t, c) ceiling_of(r, t, 'CS', 'Hybrid'), rule, t_half, cbm)]
-stopifnot(all(is.na(grid$ceil) | grid$cbm < grid$ceil | grid$rule == 'mean'))
-grid[, m := NULL]
-fwrite(grid, paste0(dd, 'matrix-cells/int-power-grid-n-halflife.csv'))
+## The grid is computed on gxn1 by 50-matrix-cells-gxn1.R.
+grid <- fread(paste0(mc_dir, 'int-power-grid-n-halflife.csv'))
+sd_B <- gxn1::spec_hendrickson()$bm$sd
+sd_BR <- 8
 grid[, `:=`(Rule = factor(rule_lab[rule], rule_lab),
             cbm_lab = factor(sprintf('c_bm = %.2f (slope %.3f)', cbm, -cbm * sd_BR / sd_B),
                              sprintf('c_bm = %.2f (slope %.3f)', sort(unique(cbm)), -sort(unique(cbm)) * sd_BR / sd_B)),

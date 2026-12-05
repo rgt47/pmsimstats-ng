@@ -1,3 +1,5 @@
+## SUPERSEDED (2026-12-04): the computation now runs on gxn1; see 50-matrix-cells-gxn1.R (the lmer Monte Carlo is not migrated).
+## Kept so that the stored outputs can be traced to the code that produced them.
 ## Design-by-estimand matrix of docs/81 Section 6F: three designs (single-
 ## cycle crossover CO, two-cycle crossover '2-cycle', Hybrid) by two
 ## estimands (INT: biomarker-by-treatment interaction; TE: treatment

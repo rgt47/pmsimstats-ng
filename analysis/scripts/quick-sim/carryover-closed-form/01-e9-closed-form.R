@@ -1,3 +1,5 @@
+## SUPERSEDED (2026-12-04): the computation now runs on gxn1; see 53-e9-closed-form-gxn1.R (numbers) and 54-e9-figures-gxn1.R (figures).
+## Kept so that the stored outputs can be traced to the code that produced them.
 ## Closed-form moments and power of the paired-difference interaction
 ## statistic (E9, compendium-mathematics Section 'Analysis specifications
 ## for carryover') for the Hybrid design, N = 70, as a function of

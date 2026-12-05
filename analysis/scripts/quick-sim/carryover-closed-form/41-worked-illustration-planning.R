@@ -1,3 +1,5 @@
+## SUPERSEDED (2026-12-04): the computation now runs on gxn1; see 50-matrix-cells-gxn1.R.
+## Kept so that the stored outputs can be traced to the code that produced them.
 ## Total sample size for 80 percent power of the interaction contrast (E9)
 ## from the stored closed-form cells of the matrix, for the worked
 ## illustration of section 5 of paper 01.

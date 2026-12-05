@@ -1,3 +1,5 @@
+## SUPERSEDED (2026-12-04): the computation now runs on gxn1; see 52-old01-comparison-gxn1.R.
+## Kept so that the stored outputs can be traced to the code that produced them.
 ## Monte Carlo comparison with the results of the old paper 01, run on data
 ## drawn from the general builder (31-general-sigma-builder.R) and analyzed
 ## with the published model (lmerTest::lmer, Sx ~ bm + Db + t + bm * Db +

@@ -354,13 +354,45 @@ Verified by running:
   The output went to a new directory, `matrix-cells-gxn1/`; the stored
   files were not overwritten.
 
+- Paper 01 migration, second part (same day):
+  - `53-e9-closed-form-gxn1.R` recomputes script 01's numerical output.
+    Compared by `55-compare-e9-gxn1-to-stored.R`, the per-path table (768
+    rows), the curves (8,712 and 2,904 rows), the gap curve, the heatmap
+    grid, the ceilings, the factorization and the comparison with the
+    stored `lmer` run agree with the stored files to within 1e-13 (most
+    exactly). The new Monte Carlo (283 cells, both variants, 5,000
+    replicates) agrees with the stored one (max |z| 3.24 for the mean and
+    2.98 for power over 566 cells, mean z near 0) and with the closed
+    forms (max |z| 3.16; 20 of 566 cells beyond 2, 3.5 percent).
+  - `54-e9-figures-gxn1.R` redraws the docs/37 figures from those files.
+    Figures 2 (power against the gap) and 3 (heatmap) are byte-identical
+    to the stored images; figures 1, 4 and 5 differ only in their Monte
+    Carlo points, which were redrawn.
+  - `52-old01-comparison-gxn1.R` replaces script 40. Item 2: 62 feasible
+    cells against the stored `04` summary, max |z| 3.14 for power, mean z
+    0.02. Item 1 (published against decaying rule, 8 cells): max |z| 1.61.
+    Constant rule at 0.1 week, 4,000 replicates: power 0.092.
+  - `43-paper01-figures.R` now reads the gxn1 matrix files; five of its six
+    paper figures are byte-identical to the stored ones (the sixth differs
+    in its Monte Carlo points).
+  - `inst/tinytest/test-moment-formulas.R` in `gxn1` replaces script 42
+    (82 checks). `gxn1` gained the covar structure and a decayed mean
+    rule; 311 checks pass with the reference repository, 234 without.
+  - The superseded scripts (01, 30, 37, 40, 41, 42) carry a header note and
+    were otherwise left unchanged; all new output went to new directories
+    (`matrix-cells-gxn1`, `e9-gxn1`, `old01-comparison-gxn1`), so the stored
+    files were not overwritten.
+
 What this does not show or has not been done:
 
-- Not migrated: script 01's other outputs and figures (per-path tables,
-  curves, heatmaps, validation against `lmer`), the `lmer` Monte Carlo of
-  script 30, scripts 40 and 43 (43 still reads stored files), and the many
-  other scripts that source script 31 or `04`. Those scripts still run on
-  the old code, so the phase 3 exit criterion is not met.
+- Not migrated: the `lmer` Monte Carlo of script 30; scripts 06, 07, 08, 10, 11, 17, 24 of the same directory, the
+  `hendrickson-problems` and `hybrid-design-primer` scripts, the
+  compendium checks, paper 02's recommended-analysis loader and the patches
+  verification, which also source script 31 or `04`. The dropout and
+  censoring machinery behind the stored figure 4B reproduction
+  (`fig4b-graded`, `g10-planning`) has no counterpart in `gxn1`. Those
+  scripts still run on the old code, so the phase 3 exit criterion is not
+  met.
 - The thin wrappers for the old entry points are not built.
 - The F1 analysis (CR2 standard errors) and the half-life selection
   methods are not in `gxn1`.

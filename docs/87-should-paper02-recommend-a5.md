@@ -56,8 +56,10 @@ We agree with the direction and not yet with the change.
    recommends A4. Four checks are missing (Section 5).
 6. When the drug response is titrated (a 2 or 5 week dose ramp) A5 is at
    least as powerful as A4 in every cell tested, with the largest gain
-   (+0.11 at $N = 70$) under the 5-week ramp (Section 3.11). We did not
-   cross this with persistent deviations.
+   (+0.11 at $N = 70$) under the 5-week ramp (Section 3.11). A replication
+   gave +0.03 to +0.04 for the same cells without persistence, and the
+   ramp did not protect A5 when the deviations were mostly persistent
+   (Section 3.12).
 7. Our recommendation is a staged one. Run the four checks. If they
    hold, make A5 the recommended analysis for a trial with a
    pre-exposure baseline assessment, and keep A4 as the analysis for a
@@ -393,8 +395,61 @@ both analyses; we did not fit a ramp term.
 
 This result runs against Section 3.10. A5 is not harmed by a titrated drug
 response and gains a little, whereas it loses power when the natural-course
-deviation is mostly persistent. We did not cross the two conditions, so we
-do not know how A5 fares when both apply.
+deviation is mostly persistent. Section 3.12 crosses the two conditions
+and replicates the ramp cells without persistence. The ramp gain in
+Table 3d (+0.054 and +0.107) did not replicate at that size (+0.030 and
++0.040), and we regard it as partly sampling noise.
+
+### 3.12 The dose ramp crossed with persistent deviations
+
+Sections 3.10 and 3.11 each varied one factor. Scripts 72 and 73 cross the
+drug-response shape (published Gompertz or the 5-week dose ramp) with the
+persistent share $f$ = 0, 0.5, 0.8 and 0.9 of the `tv` and `pb` variance.
+$N$ = 35 and 70, $c_{bm}$ = 0 and 0.25, Hybrid design, half-life 0.5 week,
+300 trials per cell, A4 and A5 on the same trials, new seeds. The Gompertz
+arm repeats script 68 and serves as the within-script control. The
+persistence applies to `tv` and `pb` only, not to the drug response.
+
+| $f$ | Gompertz, $N$ = 35 | Gompertz, $N$ = 70 | 5-week ramp, $N$ = 35 | 5-week ramp, $N$ = 70 |
+|:--|--:|--:|--:|--:|
+| 0 | -0.003 (0.016) | +0.037 (0.021) | +0.030 (0.021) | +0.040 (0.020) |
+| 0.5 | +0.020 (0.020) | +0.003 (0.024) | -0.020 (0.022) | +0.067 (0.024) |
+| 0.8 | +0.010 (0.023) | -0.033 (0.024) | -0.017 (0.025) | -0.027 (0.026) |
+| 0.9 | -0.037 (0.023) | -0.037 (0.025) | -0.050 (0.025) | -0.103 (0.028) |
+
+: Table 3e. A5 power minus A4 power at $c_{bm} = 0.25$ (paired standard
+error).
+
+1. At $f = 0.9$ the A5 minus A4 difference is negative in all four columns.
+   The largest loss is the 5-week ramp at $N = 70$: A4 0.667, A5 0.563, a
+   difference of -0.103 (about 3.7 standard errors).
+2. The ramp did not protect A5. At $f$ = 0.8 and 0.9 the ramp columns are
+   no better than the Gompertz columns, and at $f = 0.9$ they are somewhat
+   worse.
+3. We find no systematic interaction. The ramp minus Gompertz contrast of
+   the A5 minus A4 gap ranges from -0.067 to +0.063; the two largest are
+   about 1.8 and 1.9 standard errors, use an upper-bound standard error
+   (the arms have different seeds) and have opposite signs.
+4. The Gompertz control shows smaller high-persistence losses than script
+   68 (about -0.04 at $f = 0.9$ against -0.06 to -0.09). The two runs are
+   within sampling error of each other, but the persistence effect of
+   Section 3.10 is less certain than that section reads.
+5. Without persistence the ramp gain was +0.030 and +0.040, against +0.054
+   and +0.107 in Section 3.11. The $N = 70$ values differ by 0.067, about
+   2 standard errors of the difference. Both runs agree on the sign.
+6. Size stayed between 0.020 and 0.070 for both analyses in all 16 null
+   cells. The largest A5 minus A4 difference is +0.030 (ramp, $f = 0.8$,
+   $N = 35$; 2.1 standard errors among 16 comparisons).
+7. A5 selected the 2-week half-life more often than A4 in most cells, as in
+   Sections 3.10 and 3.11. Under the ramp A5 selected the 0.25-week
+   candidate in 11 to 25 percent of trials against 33 to 41 percent for A4.
+   We did not examine why.
+
+With standard errors of 0.02 to 0.03, differences under about 0.05 cannot
+be distinguished from zero. The combined picture strengthens the reading of
+Section 3.10 that the persistent share governs whether A5 loses power, and
+it weakens the claim of Section 3.11 that a ramp widens A5's advantage. We
+have no evidence on the persistent share in real trials.
 
 ## 4. A realistic baseline: what the data-generating process lacks
 
@@ -606,6 +661,9 @@ correlation, we recommend A4. The range would come from check 1.
   reading, not a second human review.
 - The check of the published analysis covers `implementations/original`
   only.
+- Section 3.12 uses the same DGP as Section 3.11, with persistence on
+  `tv` and `pb` only, one $c_{bm}$ and one half-life; the contrast standard
+  errors are upper bounds.
 - Section 3.11 uses the `gxn1` DGP with a linear-in-dose effect, one
   $c_{bm}$ (0.25) and one half-life (0.5 week), 300 trials per cell, and A4
   and A5 with the constant exposure-weighted indicator. The ramp length
@@ -631,6 +689,10 @@ correlation, we recommend A4. The range would come from check 1.
   `all.rds` files (rejection at $p < 0.05$, paired on the trial) and
   writes `a5-review-table{1,2,3}.csv` beside `a5-noise/all.rds`. Its
   output reproduced the tables above.
+- Section 3.12: `72-ramp-persistence-cross.R` (data in
+  `analysis/data/carryover-sensitivity/ramp-persistence/`) and
+  `73-ramp-persistence-summary.R`, which writes
+  `ramp-persistence-rates.csv`.
 - Section 3.11: `70-dose-ramp-comparison.R` (data in
   `analysis/data/carryover-sensitivity/dose-ramp/`) and
   `71-dose-ramp-summary.R`, which writes `dose-ramp-rates.csv`. The

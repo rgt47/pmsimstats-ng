@@ -1351,3 +1351,13 @@
 | `87-should-paper02-recommend-a5-2026-12-05-0919-f3d2c20a5-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/docs/87-should-paper02-recommend-a5.md` | `f3d2c20a5-wip` | 2026-12-05 09:19 PST |
 | `87-should-paper02-recommend-a5-2026-12-05-0925-f3d2c20a5-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/docs/87-should-paper02-recommend-a5.md` | `f3d2c20a5-wip` | 2026-12-05 09:25 PST |
 | `87-should-paper02-recommend-a5-2026-12-05-1116-67f09ea74-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/docs/87-should-paper02-recommend-a5.md` | `67f09ea74-wip` | 2026-12-05 11:16 PST |
+| `87-should-paper02-recommend-a5-2026-12-05-1204-b93fab208-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/docs/87-should-paper02-recommend-a5.md` | `b93fab208-wip` | 2026-12-05 12:04 PST |
+| `87-should-paper02-recommend-a5-2026-12-05-1311-b93fab208-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/docs/87-should-paper02-recommend-a5.md` | `b93fab208-wip` | 2026-12-05 13:11 PST |
+| `87-should-paper02-recommend-a5-2026-12-05-1358-84903d1b8-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/docs/87-should-paper02-recommend-a5.md` | `84903d1b8-wip` | 2026-12-05 13:58 PST |
+| `87-should-paper02-recommend-a5-2026-12-05-1613-09b8be885-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/docs/87-should-paper02-recommend-a5.md` | `09b8be885-wip` | 2026-12-05 16:13 PST |
+| `01-dgp-mean-moderation-vs-mvn-2026-12-05-1614-7d807014a-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/01-dgp-mean-moderation-vs-mvn/report.Rmd` | `7d807014a-wip` | 2026-12-05 16:14 PST |
+| `01-dgp-mean-moderation-vs-mvn-2026-12-05-1619-7d807014a-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/01-dgp-mean-moderation-vs-mvn/report.Rmd` | `7d807014a-wip` | 2026-12-05 16:19 PST |
+| `01-dgp-mean-moderation-vs-mvn-2026-12-05-1619-7d807014a-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/01-dgp-mean-moderation-vs-mvn/report.Rmd` | `7d807014a-wip` | 2026-12-05 16:19 PST |
+| `01-dgp-mean-moderation-vs-mvn-2026-12-05-1628-7d807014a-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/01-dgp-mean-moderation-vs-mvn/report.Rmd` | `7d807014a-wip` | 2026-12-05 16:28 PST |
+| `01-dgp-mean-moderation-vs-mvn-2026-12-05-1632-7d807014a-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/01-dgp-mean-moderation-vs-mvn/report.Rmd` | `7d807014a-wip` | 2026-12-05 16:32 PST |
+| `01-dgp-mean-moderation-vs-mvn-2026-12-05-1632-7d807014a-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/01-dgp-mean-moderation-vs-mvn/report.Rmd` | `7d807014a-wip` | 2026-12-05 16:32 PST |

@@ -155,8 +155,8 @@
   \renewcommand{\headrulewidth}{0pt}%
   \renewcommand{\footrulewidth}{0.4pt}}
 \renewcommand{\stampsource}{\textasciitilde{}/\allowbreak{}prj/\allowbreak{}res/\allowbreak{}36-pmsimstats-ng/\allowbreak{}pmsimstats-ng/\allowbreak{}analysis/\allowbreak{}report/\allowbreak{}01-dgp-mean-moderation-vs-mvn/\allowbreak{}report.Rmd}
-\renewcommand{\stamptime}{2026-12-04 10:21 PST}
-\renewcommand{\stampversion}{\detokenize{d2c88bde5-wip}}
+\renewcommand{\stamptime}{2026-12-05 16:32 PST}
+\renewcommand{\stampversion}{\detokenize{7d807014a-wip}}
 \usepackage{amssymb}
 \usepackage{booktabs}
 \usepackage{longtable}
@@ -176,7 +176,7 @@
 
 \title{Simulating crossover-type designs with anticipated carryover: choices in the data-generating process and what they show}
 \author{pmsimstats team}
-\date{December 04, 2026}
+\date{December 05, 2026}
 
 \begin{document}
 \maketitle
@@ -325,6 +325,8 @@ We call the framework a generalization in a limited sense. For a given earlier p
 
 \textbf{Hendrickson's process.} The original DGP is one setting of the seven choices. It uses the published schedule and clocks, the components \(TV\), \(PB\), and \(BR\) with Gompertz means, compounding carryover, compound symmetry within a component, a constant correlation between components (\(c_1 = 0.2\) at the same visit and \(c_\times = 0.1\) elsewhere), a step rule for the biomarker-response correlation, and silent repair of an invalid matrix. The builder reproduces the script that implements this setting in 288 cells, with a largest difference of zero. We compared that script with the published code in two ways. First, data drawn from the builder and analyzed with the published model gave power within Monte Carlo error of the published code in the cells we reran (section 4.2). Second, an earlier count of invalid matrices in the published grid agreed exactly with the published code {[}verify{]}. We did not compare the published code's covariance matrices with the builder's directly. The extended DGP of section 2.7 changes five of the seven settings: carryover, the correlation within a component, the correlation between components, the rule for the biomarker, and the treatment of an invalid matrix.
 
+\textbf{A parallel-group design.} The builder also accepts a design with two paths and no off-drug visit after an exposure, in which one arm is on drug at every visit and the other never. The mean, the covariance, and the biomarker correlation are built in the same way. Carryover cannot arise, because no participant stops the drug. The paired contrasts of section 3.7 do not apply, because they need an on-drug and an off-drug visit on every path. Section 3.7 gives the between-arm estimators for this design and checks their closed forms against Monte Carlo. We did not reproduce any published parallel-group simulation.
+
 \textbf{The ten reviewed studies.} Table 7 gives the setting of the builder that corresponds to the carryover form of each study, and the level of support. The table concerns the mean and the covariance. It does not concern the analysis, which differs among the studies and which the builder does not change.
 
 {\def\LTcaptype{none} % do not increment counter
@@ -363,6 +365,53 @@ Grenet et al. (\citeproc{ref-grenet2020}{8}) & No carryover; binary biomarker; c
 Table 7. Carryover forms of the reviewed studies and their setting in the framework. `Checked' means compared with the form's definition written out directly. The study entries come from our extraction of the papers, which was not independently checked.
 
 Three points follow. First, none of the ten studies was reproduced with its own parameters and code. Doing so would test their results, and that is a different task. Second, eight of the ten forms were checked against their definitions, and the carryover checks cover the mean in every case and the covariance of the Wiener form. The correlation structures of three studies are the compound symmetry and autoregressive constructs of section 4.1. The remaining two are not tested (Blackston) or accepted as an arbitrary function (Cruz). Third, we ran no check of one study's form in combination with another's, so a claim about a combination is unsupported. The forms that the framework does not cover are listed in section 7.4.
+
+\subsection{2.9 From the choices to software arguments}\label{from-the-choices-to-software-arguments}
+
+A reader who wishes to repeat a run needs to know which argument of the software sets which quantity in this section. Table 8 maps the arguments of the builder, as implemented in the R package gxn1, to the sections that define them. The last column states whether the section discusses the argument. Where it does not, the entry says so, and we have not tried to supply a derivation.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.0526}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.5263}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2105}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2105}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Argument
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Sets
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Default
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Section
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{processes} (\texttt{name}, \texttt{clock}) & The components and their clocks: drug time, expectancy time, calendar time & \(BR\), \(PB\), \(TV\) & 2.1 \\
+\texttt{max}, \texttt{disp}, \texttt{rate} & Gompertz parameters \(m\), \(d\), \(r\) of a component mean & published values & 2.1 \\
+\texttt{sd}, \texttt{scale\_by\_e} & Component standard deviation; multiplication of the mean and standard deviation by the design expectancy \(\eta_t\) & published values; on for \(PB\) & 2.1 \\
+\texttt{curve} & A mean function other than the Gompertz & none & 2.1 (named as an extension only) \\
+\texttt{carryover} & Anchored or compounding mean & anchored & 2.2 \\
+\texttt{t\_half}, \texttt{decay} & Half-life \(t_{1/2}\) and decay family & exponential & 2.2 \\
+\texttt{kernel}, \texttt{rho} & Correlation within a component: compound symmetry or \(\rho^{\lvert w_t - w_s\rvert}\) & autoregressive, 0.8 & 2.3 \\
+\texttt{cross}, \texttt{c1}, \texttt{cx} & Correlation between components: constant, separable or decaying; \(c_1\) at the same visit, \(c_\times\) at other visits & separable, 0.2, 0.1 & 2.3 \\
+\texttt{moderation}, \texttt{links} (\texttt{c}, \texttt{rule}) & The effect modifier: covariance, mean shift or both; strength \(c_{bm}\) and profile \(g_t\) & covariance & 2.4 \\
+\texttt{lambda\_cor}, \texttt{mean\_c}, \texttt{mean\_rule} & Decay rate of a graded link; strength and time profile of a mean shift & derived from \(t_{1/2}\); 0; on drug & 2.4 (the rules are named, the arguments are not) \\
+\texttt{bm}, \texttt{bl}, \texttt{bl\_link} & Mean and standard deviation of the biomarker and baseline; correlation of the biomarker with the baseline & published values; 0 & 2.3, 2.4 (the correlation as a possible confound) \\
+\texttt{stop\_on\_nonpd} & Stop at a matrix that is not positive definite, or repair it & stop & 2.5, 4.6 \\
+\texttt{design\_trial()} (\texttt{open\_label}, \texttt{bdc\_visits}, \texttt{washout}, \texttt{cycles}, \texttt{orders}, \texttt{spacing}, \texttt{expectancy}, \texttt{allocation}) & The visit schedule, the drug state at each visit along each path, the design expectancy and the allocation to paths & none & 2.6 (fixed numbers per path; no randomized allocation) \\
+\texttt{n}, \texttt{reps}, \texttt{seed}, \texttt{alpha} & Sample size, replicates, seed, significance level & none; 0.05 & 6.1 (item 13) \\
+\texttt{analysis} and \texttt{analysis\_model()} (\texttt{engine}, \texttt{random}, \texttt{resid}, \texttt{inference}, \texttt{halflife}, \texttt{rows}) & The estimator: model engine, random effects, residual correlation, inference, half-life rule and baseline coding & none & 3.7, 4.7 (the engines and the baseline row are not described) \\
+\texttt{estimand()}, \texttt{estimand\_between()} & Interaction or treatment effect, on-drug or contrast (paired contrasts); the same two effects as between-arm differences of a summary of each participant, for a parallel group & none & 3, 3.7 \\
+\end{longtable}
+}
+
+Table 8. Arguments of the builder and the sections of this paper that define them.
+
+Five groups of arguments are not covered by the sections above. The first is \texttt{progression()}, with its alternatives to the Gompertz mean (a saturating, Weibull, state-model or dose-driven form) and the persistent share of the variance of \(TV\) and \(PB\). The second is \texttt{shifts}, which adds a constant or trend shift of \(TV\) by the biomarker. The third is \texttt{lag}, \texttt{state} and \texttt{cov\_fn}, which the review of earlier studies (section 2.8, Table 7) uses as comparisons and which section 2 does not state as choices. The fourth is the choice among \texttt{lmer}, \texttt{lme}, \texttt{glmmTMB} and \texttt{mmrm} as the engine, with cluster-robust inference. The fifth is dropout and measurement error, which the software does not simulate. We have not examined any of these in this paper, and a report that varies one of them should give its value under the checklist of section 6.
 
 \section{3. The estimand}\label{the-estimand}
 
@@ -491,6 +540,55 @@ and the noncentrality is \(\lambda = \bar\beta\sqrt{SS_B}/\sigma_{\mathrm{res}}\
 \textbf{Power for the treatment effect.} Participants are allocated to paths in fixed numbers. Let \(m_p = \mathbf{a}_p^\top \boldsymbol{\mu}_{S,p}\) and \(v_p = \mathrm{Var}(D_p)\), and let \(\bar m = \sum_p w_p m_p\). The estimate \(\bar D\) has expected value \(\bar m\) and variance \(\sum_p w_p v_p / N\), since the path means are fixed by the allocation and do not vary between trials. The sample variance in the \(t\) statistic has expected value \(V = \sum_p w_p [v_p + (m_p - \bar m)^2]\), because it also contains the spread between path means. With \(s^2 = \sum_p w_p v_p / V \le 1\), the statistic is approximately \((\bar m\sqrt{N}/\sqrt{V} + sZ)/\sqrt{\chi^2_{N-1}/(N-1)}\) for a standard normal \(Z\). Dividing by \(s\) gives a noncentral \(t\) with \(N - 1\) degrees of freedom and noncentrality \(\bar m\sqrt{N}/(s\sqrt{V})\). The test rejects when \(|T_{N-1}(\cdot)| > t_{N-1,\,1-\alpha/2}/s\). The approximation is that the sample variance is treated as a scaled chi-square variable. We checked the formula against Monte Carlo in 144 cells (section 4.1). Two consequences follow. If \(\bar m = 0\) and the path means differ, as in the crossover designs under the null, then \(s < 1\) and the rejection rate is below the nominal level. If \(\bar m \ne 0\) under the null, as in the Hybrid design, it can exceed the nominal level, and it did.
 
 \textbf{What the means contain.} Write \(\theta_p\) for the mean of \(\mu_{BR,t}\) over the on-drug visits of path \(p\), \(\kappa_p = -\) the mean of \(\mu_{BR,t}\) over the off-drug visits, \(\pi_p = \mathbf{a}_p^\top\boldsymbol{\mu}_{PB}\) and \(\nu_p = \mathbf{a}_p^\top\boldsymbol{\mu}_{TV}\). Then \(m_p = \theta_p + \kappa_p + \pi_p + \nu_p\), and with \(\theta = \sum_p w_p\theta_p\) the treatment effect of section 3.3, the bias of the estimate is \(\bar m - \theta = \kappa + \pi + \nu\). The three parts are the carryover, the placebo contrast, and the natural-history contrast. The first depends on the half-life and the other two do not.
+
+\textbf{A parallel-group design.} Suppose the design has two paths, path 1 on drug at every visit and path 2 never, with \(n_1\) and \(n_2\) participants. The paired contrast is not available. Each participant is instead summarized by \(D_i = \mathbf{a}^\top \mathbf{Y}_i - c\,BL_i\), where \(\mathbf{a}\) is a vector of visit weights that is the same on both paths. We consider three choices of \(\mathbf{a}\): the mean over the visits, the last visit, and the least-squares slope on the visit weeks. For the first two the weights sum to one, and for the slope they sum to zero. The constant \(c\) is \(\sum_t a_t\) when the outcome is analyzed as it is, and zero when the baseline is subtracted, so that the summary is a change from baseline. With \(Y_{it} = BL_i - S_{it}\) we have \(D_i = (\sum_t a_t - c)\,BL_i - \mathbf{a}^\top \mathbf{S}_i\). The baseline level cancels for the slope and for a change from baseline, and it adds its variance otherwise.
+
+The treatment effect is estimated by the difference of the arm means of \(D_i\), with the sign chosen so that a lower score under path 1 is positive, and tested by the pooled-variance two-sample \(t\) test. The interaction is estimated by the difference of the arm slopes of \(D_i\) on the biomarker \(B_i\), and tested by the interaction term of the least-squares fit of \(D_i\) on \(B_i\), the arm, and their product. Let \(m_p\) and \(V_p\) be the mean and variance of \(D_i\) on path \(p\), let \(\gamma_p = \mathrm{Cov}(D_i, B_i)/\sigma_B^2\) be its slope on the biomarker, and let \(\tau_p^2 = V_p - \gamma_p^2\sigma_B^2\) be the variance about that slope. All four follow from the mean and covariance of the builder and the draw-time shifts, as in the paired case. The estimator of the treatment effect has mean \(m_2 - m_1\) and variance \(V_1/n_1 + V_2/n_2\). The estimator of the interaction has mean \(\gamma_2 - \gamma_1\) and variance \(\sum_p \tau_p^2 / \{(n_p - 3)\sigma_B^2\}\), where we used \(\mathbb{E}[1/S_{xx}] = 1/\{(n_p-3)\sigma_B^2\}\) for the sum of squares of the biomarker on path \(p\). Power follows from the noncentral \(t\) distribution, with the ratio of the expected model variance to the true variance rescaling the noncentrality and the critical value, as for the treatment effect above.
+
+Do these closed forms hold? We compared them with 20,000 Monte Carlo replicates in each of 24 cells. The cells were the three summaries, with and without the baseline, for both estimands, at 70 and 71 participants in a design of five weekly visits, with \(c_{bm} = 0.25\), a half-life of 0.5 week, and the published parameters. The estimates agreed within Monte Carlo error in 22 of 24 cells, and the two exceptions were interaction estimates at \(N = 70\) that differed by 0.006 against a Monte Carlo standard error of about 0.003 (about 2 standard errors; both used the same seed). The standard deviations agreed within 1 percent, and the powers within 0.004 except in two cells, at 0.006 and 0.008. Table 9 gives the cells at \(N = 70\). An earlier version of the interaction variance used \(1/\{(n_p-1)\sigma_B^2\}\) and understated the standard deviation by 2 to 3 percent. We replaced it with the exact inverse chi-square mean.
+
+Three results are worth noting. First, the bias is zero for every summary. Both arms share the expectancy and the calendar clocks, so the placebo and natural-history means cancel, and carryover cannot arise. The failure mode of section 4.3 does not apply to a parallel group with equal expectancy. If the arms differed in expectancy, as in an open-label comparison, the placebo means would not cancel, and we have not examined that case. Second, subtracting the baseline reduces the standard deviation of the treatment effect from 5.49 to 3.26 for the mean over visits, and raises power from 0.081 to 0.140. Third, the interaction has little power in this design. At \(N = 70\) and \(c_{bm} = 0.25\) it is 0.06 to 0.09. The interaction of the slope summary is zero by construction, because the biomarker-response correlation is constant over the weeks on drug, so the cell shows the size.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Estimand
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Summary
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Baseline
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estimate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SD, closed form / Monte Carlo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Power, closed form / Monte Carlo
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Treatment & Mean & As is & 2.87 & 5.49 / 5.49 & 0.081 / 0.079 \\
+Treatment & Mean & Change & 2.87 & 3.26 / 3.26 & 0.140 / 0.138 \\
+Treatment & Last & As is & 5.92 & 5.85 / 5.83 & 0.170 / 0.168 \\
+Treatment & Last & Change & 5.92 & 3.83 / 3.80 & 0.332 / 0.330 \\
+Treatment & Slope & Either & 1.42 & 1.07 / 1.07 & 0.261 / 0.268 \\
+Interaction & Mean & As is & 0.130 & 0.373 / 0.371 & 0.064 / 0.064 \\
+Interaction & Mean & Change & 0.130 & 0.221 / 0.220 & 0.090 / 0.089 \\
+Interaction & Last & As is & 0.130 & 0.398 / 0.394 & 0.062 / 0.060 \\
+Interaction & Last & Change & 0.130 & 0.260 / 0.258 & 0.078 / 0.076 \\
+Interaction & Slope & Either & 0.000 & 0.073 / 0.073 & 0.050 / 0.050 \\
+\end{longtable}
+}
+
+Table 9. Closed forms against Monte Carlo for a parallel-group design of five weekly visits (\(N = 70\), \(c_{bm} = 0.25\), half-life 0.5 week, published parameters, 20,000 replicates). The estimate is the closed-form expected value, equal to the target in every row. Standard error of a Monte Carlo power is at most 0.004.
 
 \section{4. Failure modes}\label{failure-modes}
 
@@ -889,7 +987,7 @@ Guards against
 5 & The correlation within each component and between components, with parameters. If the structure was chosen for convenience, say so & Power that is not interpretable without its structure (4.5) \\
 6 & The encoding of the effect modifier, and its profile on drug, off drug after exposure, and before exposure. Give the true value of the interaction & A rule that cannot represent a decaying effect (4.2) \\
 7 & The feasibility bound for each design, and what the software did when a matrix was infeasible. Report the number of cells refused or repaired & Silent repair of the stated process (4.6) \\
-8 & The design: schedule, expectancy, path allocation, which visits are on drug, and whether every off-drug visit follows an exposure. State whether the sequences are mirror images & Confounding of the treatment effect with natural history (4.3) \\
+8 & The design: schedule, expectancy, path allocation, which visits are on drug, and whether every off-drug visit follows an exposure. State whether the sequences are mirror images. For a parallel group, state that carryover cannot arise and give the expectancy of each arm & Confounding of the treatment effect with natural history (4.3) \\
 9 & Dropout and measurement error, or a statement that none was simulated & Silent omission (2.6) \\
 & \textbf{Methods} & \\
 10 & The analysis in full: the contrast or model, its terms, random effects, residual correlation, the covariance estimator and degrees of freedom, and the software with versions & An analysis that cannot be rerun \\
@@ -959,6 +1057,8 @@ The evidence has the following limits.
   \emph{The prior studies.} The ten studies are a convenience sample. We describe them as examples and make no claim about the literature as a whole.
 \item
   \emph{The published code.} Our Monte Carlo agreement with it is statistical. The stored output of the original script did not reproduce draw for draw on the machine we used, even when we ran that script, and we did not establish the cause {[}verify{]}.
+\item
+  \emph{The parallel-group design.} We checked the closed forms for one design (five weekly visits, two arms of equal weight and equal expectancy), one half-life, and one value of \(c_{bm}\), against Monte Carlo. We did not run the mixed-model analyses of the carryover-sensitivity study on it, we did not examine arms with different expectancy, and we did not reproduce a published parallel-group simulation. A mixed model fitted to the repeated measures is not the summary estimator of section 3.7, so its power need not equal the power in Table 9.
 \end{enumerate}
 
 \subsection{7.4 Carryover forms that the framework does not cover}\label{carryover-forms-that-the-framework-does-not-cover}

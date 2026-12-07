@@ -107,7 +107,7 @@ merge described above.
 | $\mathrm{BL}_i$ | participant-specific baseline level | points | | all |
 | $BR_{it}$ | biological (pharmacological) response component | points | | all |
 | $PB_{it}$ | placebo-belief response component | points | | all |
-| $TV_{it}$ | time-variant natural-history component | points | | all |
+| $TV_{it}$ | time-varying component (includes natural history, regression to the mean, and non-specific trial effects) | points | | all |
 | $\varepsilon_{it}$ | observation-level residual | points | | all |
 | $u_i$ | participant random intercept | points | `random = ~1` by `ptID` | all |
 | $\sigma_u^2$, $\sigma_\varepsilon^2$ | variances of the random intercept and of the residual of the analysis model (2026-10-09; not $\sigma_b^2$, $\sigma_e^2$) | points$^2$ | | docs/41, docs/56, docs/57, CM |

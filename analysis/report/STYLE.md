@@ -73,7 +73,7 @@ must then be listed in the paper's glossary.
 | RH | Hendrickson et al.; after first use, "the original DGP" or "the original analysis" |
 | separable AR(1), Kronecker | keep; define once as "the same first-order autoregressive correlation for every component, with a constant between-component correlation at every lag" |
 | expectancy, expectancy response, PB | placebo response; placebo-response component; expectancy is acceptable when defined as the participant's probability of being on drug by design |
-| natural course, TV | natural-history component |
+| natural course, natural history, TV | time-varying component |
 | drug response, BR | drug-response component |
 | gap-fill study | supplementary study |
 | warp-speed bootstrap | single-resample bootstrap |

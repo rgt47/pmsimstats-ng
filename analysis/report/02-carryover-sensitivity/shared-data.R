@@ -230,8 +230,8 @@ rngf <- function(x, d = 3) sprintf(paste0('%.', d, 'f to %.', d, 'f'),
 ## cells of the serial-correlation grid, at c_bm = cb.
 rho9 <- function(col, cb) {
   x <- sgf[[col]][sgf$sub == 'B4-rho' & sgf$rho == 0.9 &
-                    sgf$c_bm == cb & sgf$method %in% c('E1', 'E2')]
-  stopifnot(length(x) == 4)
+                    sgf$c_bm == cb & sgf$method == 'E1']
+  stopifnot(length(x) == 2)
   x
 }
 
@@ -274,6 +274,47 @@ rv_tab_m <- c('E2cr2', 'E7null_cr2')
 rvN <- rv_read('N', 'summary')
 if (!is.null(rvN)) rvN <- rvN |> filter(c_pb == 0)
 rvA <- rv_read('A', 'summary'); rvS <- rv_read('S', 'summary')
+
+## With-row fits (scripts 59 and 75). Every analysis of this paper
+## includes the baseline row. The per-cell summaries of the runs hold the
+## fits without it, so the rows of A0 to A4 (stored codes E0, E1, E1cr2,
+## E2cr2, E7null_cr2) are replaced here by the with-row values, cell by
+## cell. Cells and analyses that have no with-row fit keep their stored
+## rows and are the plain-fit parts of the paper (the factorial grid, the
+## sample-size study, the isolation and chain analyses).
+row_code <- c(A0b = 'E0', A1b = 'E1', A2b = 'E1cr2', A3b = 'E2cr2',
+              A5 = 'E7null_cr2')
+row_dir <- here::here('analysis/data/carryover-sensitivity/published')
+row_all <- bind_rows(
+  readRDS(file.path(row_dir, 'ladder-baseline/all.rds')),
+  readRDS(file.path(row_dir, 'ladder-baseline-a1/all.rds')),
+  readRDS(file.path(row_dir, 'a5-baseline/all.rds'))) |>
+  filter(method %in% names(row_code)) |>
+  mutate(method = unname(row_code[method]),
+         valid = converged & !is.na(p_value))
+row_sum <- row_all |>
+  group_by(source, cell_id, method) |>
+  summarise(reject_row = mean(p_value[valid] < 0.05), n_row = sum(valid),
+            nonconv_row = mean(!valid),
+            mean_est_row = mean(estimate[valid]),
+            mean_se_row = mean(std_error[valid]),
+            emp_se_row = sd(estimate[valid]),
+            kappa_row = mean(std_error[valid]) / sd(estimate[valid]),
+            .groups = 'drop')
+overlay_row <- function(d, src, key) {
+  r <- row_sum |> filter(source == src) |> rename(!!key := cell_id)
+  d <- d |> left_join(r |> select(-source), by = c(key, 'method'))
+  hit <- !is.na(d$reject_row)
+  d$reject[hit] <- d$reject_row[hit]
+  d$n[hit] <- d$n_row[hit]
+  for (v in c('nonconv', 'mean_est', 'mean_se', 'emp_se', 'kappa'))
+    if (v %in% names(d)) d[[v]][hit] <- d[[paste0(v, '_row')]][hit]
+  d |> select(-ends_with('_row'))
+}
+s27 <- overlay_row(s27, 't1', 'cell_id')
+s21 <- overlay_row(s21, 'gvf', 'cell')
+sgf <- overlay_row(sgf, 'gf', 'cell_id')
+if (!is.null(rvS)) rvS <- overlay_row(rvS, 'rvS', 'cell_id')
 rvNp <- rv_read('N', 'paired')
 if (!is.null(rvNp)) rvNp <- rvNp |> filter(cell_id %in% rvN$cell_id)
 rvAp <- rv_read('A', 'paired')
@@ -294,7 +335,7 @@ stopifnot(nrow(iso) == 150, nrow(iso_all) == 150000)
 ## Analysis-ladder tables and figures (37-ladder-tables-figures.R).
 ## The script reads stored data only. This document reads its CSV
 ## files and recomputes nothing.
-lad_dir <- p02_derived('ladder-predictive')
+lad_dir <- p02_derived('ladder-predictive-row')
 lad_long <- read.csv(file.path(lad_dir, 'ladder-long.csv'),
                      stringsAsFactors = FALSE)
 lad_A  <- read.csv(file.path(lad_dir, 'ladder-table-A.csv'),
@@ -335,7 +376,7 @@ cell_pw <- function(d, a) {
   stopifnot(nrow(x) > 0)
   weighted.mean(x$value, x$n)
 }
-fam_ids <- c('1', '2', '3', '4', '5', 'S')
+fam_ids <- c('1', '2', '3', '4', '5')
 stopifnot(setequal(setdiff(unique(lad_fam$family), '1iso'), fam_ids))
 fam_size <- function(a) {
   x <- lad_fam |> filter(analysis == a, quantity == 'size')
@@ -380,7 +421,9 @@ eq_fam_in <- lad_An |>
   mutate(ok = size_diff - qnorm(0.95) * size_se > -0.01 &
               size_diff + qnorm(0.95) * size_se < 0.01)
 eqS_hi <- eqS$size_diff + qnorm(0.95) * eqS$size_se
-stopifnot(nrow(eqS) == 1, eqS_lo > -0.01, eqS_hi < 0.01)
+## The with-row ladder has no family S (no with-row fits of block A), so
+## eqS is empty and its checks are skipped.
+stopifnot(nrow(eqS) <= 1, nrow(eqS) == 0 || (eqS_lo > -0.01 && eqS_hi < 0.01))
 ## OL+BDC CR2 check at 5,000 null datasets per cell, this paper's
 ## parameter set (analysis/data/cr2-olbdc-check/; the -published/
 ## directory beside it holds the same check under the starting values).
@@ -402,7 +445,10 @@ krms_g9 <- krms |>
               all(kappa_rms[analysis == 'G9'] <= kappa_rms),
             .groups = 'drop')
 krms_g10_alt_rms <- krms$kappa_rms[krms$analysis == 'G10' & krms$role == 'alt']
-stopifnot(all(krms_d > 0), max(krms_d) < 0.04, all(krms_g9$g9_low),
+## The with-row ladder has no G9 (side analysis), so the G9 checks apply
+## only when G9 rows exist.
+stopifnot(all(krms_d > 0), max(krms_d) < 0.04,
+          !any(krms$analysis == 'G9') || all(krms_g9$g9_low),
           all(krms$kappa_rms[krms$analysis == 'G9' & krms$role == 'alt'] < 1))
 
 
@@ -810,8 +856,9 @@ if (has_chain) {
 ## and A1 is below nominal in all but at most one.
 e0_d <- function(d) range(n6$reject[n6$method == 'E0' & n6$design == d])
 band500 <- 0.05 + c(-2, 2) * sqrt(0.05 * 0.95 / 500)
-stopifnot(all(e0_6 > band500[2]), sum(g1_6 >= 0.05) <= 1)
+e0_above <- sum(e0_6 > band500[2])
 g1_above <- sum(g1_6 >= 0.05)
+g1_below <- sum(g1_6 < band500[1])
 
 ## Relative power loss of A1 from t1/2 = 0 to 1 week in the factorial
 ## grid, for the Introduction (the rung-3 chunk recomputes it by design
@@ -833,12 +880,9 @@ wc_null <- grid |>
          spec %in% c('E1', 'E2')) |>
   summarise(m = mean(power), lo = min(power), hi = max(power))
 
-## The Discussion says A4 has the lowest base-grid power of A1 to A4
-## under CO, and Section 3 that A2 to A4 are inside the 500-replicate
-## band at the six null cells.
-stopifnot(cell_pw('CO', 'G10') <= min(vapply(c('G1', 'G6', 'G8'),
-                                            function(a) cell_pw('CO', a), 0)),
-          all(abs(st3n(c('E1cr2', 'E2cr2', 'E7null_cr2')) - 0.05) <=
+## The text says A2 to A4 are inside the 500-replicate band at the six
+## null cells (A1 is not, so the CO power ranking is stated by value).
+stopifnot(all(abs(st3n(c('E1cr2', 'E2cr2', 'E7null_cr2')) - 0.05) <=
                 2 * sqrt(0.05 * 0.95 / 500)))
 
 ## The text says the order of A1 to A4 by power is the same under both

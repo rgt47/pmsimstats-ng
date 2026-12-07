@@ -48,14 +48,24 @@ source(here::here('analysis/scripts/carryover-sensitivity/p02-sources.R'))
 if (p02_published()) fig_suffix <- paste0(fig_suffix, '-published')
 iso_dir <- Sys.getenv('LADDER_ISOLATION_DIR', p02_run('e0-isolation'))
 out_data <- Sys.getenv('LADDER_OUT_DATA',
-  p02_derived(if (pred) 'ladder-predictive' else 'ladder'))
+  p02_derived(if (Sys.getenv('LADDER_ROW', '0') == '1') 'ladder-predictive-row' else if (pred) 'ladder-predictive' else 'ladder'))
 out_fig <- Sys.getenv('LADDER_OUT_FIG', here::here('analysis/figures'))
 dir.create(out_data, recursive = TRUE, showWarnings = FALSE)
 dir.create(out_fig, recursive = TRUE, showWarnings = FALSE)
 
 alpha_level <- 0.05
 band <- c(0.04, 0.06)
-iso_present <- file.exists(file.path(iso_dir, 'all.rds'))
+## LADDER_ROW=1 (predictive scope only): rebuild the ladder from the
+## fits that include the baseline row (A0b to A4b; scripts 59 and 75).
+## They exist for the cells of families 1 to 4 and the slope block S, not
+## for blocks N and A, the isolation run or the coverage files, so those
+## parts are dropped. Outputs take a -row suffix.
+row_mode <- Sys.getenv('LADDER_ROW', '0') == '1'
+if (row_mode) {
+  stopifnot('LADDER_ROW needs --scope predictive' = pred)
+  fig_suffix <- paste0(fig_suffix, '-row')
+}
+iso_present <- !row_mode && file.exists(file.path(iso_dir, 'all.rds'))
 message('Isolation data present: ', iso_present)
 
 ## Analyses ---------------------------------------------------------
@@ -387,6 +397,30 @@ cells <- bind_rows(t1_cells, gvf_cells, gf_cells, j28_cells, rv_cells,
 reps <- bind_rows(t1_reps, gvf_reps, gf_reps, j28_reps, rv_reps, iso_reps,
                   bf_reps)
 
+if (row_mode) {
+  rd_row <- function(p) readRDS(file.path(data_dir, 'published', p, 'all.rds'))
+  row_code <- c(A0b = 'E0', A1b = 'G1', A2b = 'G6', A3b = 'G8', A5 = 'G10')
+  gf_jobs_row <- gf_def |> distinct(cell_id, job)
+  reps <- bind_rows(rd_row('ladder-baseline'), rd_row('ladder-baseline-a1'),
+                    rd_row('a5-baseline')) |>
+    filter(method %in% names(row_code)) |>
+    left_join(gf_jobs_row, by = 'cell_id') |>
+    mutate(analysis = unname(row_code[method]),
+           cell_key = case_when(
+             source == 't1' ~ paste0('t1|', cell_id),
+             source == 'gvf' ~ paste0('gvf|', cell_id),
+             source == 'gf' ~ paste('gf', job, cell_id, sep = '|'),
+             source == 'rvS' ~ paste0('rvS|', cell_id)),
+           valid = converged & !is.na(p_value),
+           reject = if_else(valid, as.numeric(p_value < alpha_level), NA_real_),
+           std_error = if_else(valid, std_error, NA_real_),
+           estimate = if_else(valid, estimate, NA_real_)) |>
+    filter(cell_key %in% cells$cell_key) |>
+    transmute(cell_key, rep, analysis, reject, std_error, estimate)
+  cells <- cells |> filter(cell_key %in% reps$cell_key)
+  message('with-row replicates: ', nrow(reps), ' in ', nrow(cells), ' cells')
+}
+
 stopifnot(
   'duplicate (cell, rep, analysis) rows' =
     !anyDuplicated(reps[, c('cell_key', 'rep', 'analysis')]),
@@ -595,7 +629,7 @@ step_results <- step_results |>
 rr_dir <- p02_derived('referee-reanalysis')
 cov_raw <- read.csv(file.path(rr_dir, 'm3-coverage.csv'),
                     stringsAsFactors = FALSE) |>
-  filter(level == 'cell')
+  filter(level == 'cell', !row_mode)
 ## The predictive scope shows A3 (G8) and A4 (G10); G10 coverage comes
 ## from the backfill refits (43-g10-coverage.R), same cells and method.
 if (pred) {
@@ -603,7 +637,7 @@ if (pred) {
     cov_raw |> filter(method == 'G8'),
     read.csv(file.path(rr_dir, 'm5-coverage-g10.csv'),
              stringsAsFactors = FALSE) |>
-      filter(level == 'cell', method == 'G10') |>
+      filter(level == 'cell', method == 'G10', !row_mode) |>
       ## No dropout_per column in this file; the patient-level dropout
       ## cells carry a -pt suffix.
       mutate(dropout_per = if_else(grepl('-pt$', cell_id), 'patient',
@@ -623,7 +657,7 @@ coverage_fam <- cov_raw |>
     read.csv(file.path(rr_dir, 'm6-coverage-family1-s.csv'),
              stringsAsFactors = FALSE,
              colClasses = c(family = 'character')) |>
-      filter(pred, level == 'cell') |>
+      filter(pred, level == 'cell', !row_mode) |>
       mutate(analysis = method)) |>
   filter(!is.na(family), family %in% fam_levels,
          analysis %in% c('G8', if (pred) 'G10' else 'G9')) |>
@@ -1229,13 +1263,16 @@ fig3b <- ggplot(fig3b_data, aes(family, value, colour = analysis,
   fig_theme +
   theme(axis.text.x = element_text(angle = 0, hjust = 0.5, size = 7))
 
-fig3 <- fig3a + (fig3b + theme(legend.position = 'none')) +
+## With the baseline row there is no coverage output, so the right panel
+## is dropped.
+fig3 <- if (row_mode) fig3a + theme(legend.position = 'bottom') else
+  fig3a + (fig3b + theme(legend.position = 'none')) +
   plot_layout(widths = c(2.2, 1))
 
 for (ext in c('pdf', 'png')) {
   ggsave(file.path(out_fig, paste0('02-ladder-fig3-calibration', fig_suffix,
                                    '.', ext)), fig3,
-         width = 6.5, height = 3.4, dpi = 300)
+         width = if (row_mode) 4.6 else 6.5, height = 3.4, dpi = 300)
 }
 
 ## Figure 4: size under the trend pathway and the patient-slope cell -------

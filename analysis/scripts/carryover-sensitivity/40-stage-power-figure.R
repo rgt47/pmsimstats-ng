@@ -27,6 +27,26 @@ run_dir <- p02_run('tier1-g-vs-f-e0')
 a <- readRDS(file.path(run_dir, 'all.rds'))
 s <- readRDS(file.path(run_dir, 'summary.rds'))
 
+## ROW=1: use the fits that include the baseline row (A1b to A4b of scripts
+## 59 and 75, job 27 cells), under the stored method codes.
+row_mode <- Sys.getenv('ROW', '0') == '1'
+row_reps <- function() {
+  pd <- file.path(root, 'analysis/data/carryover-sensitivity/published')
+  code <- c(A1b = 'E1', A2b = 'E1cr2', A3b = 'E2cr2', A5 = 'E7null_cr2')
+  dplyr::bind_rows(readRDS(file.path(pd, 'ladder-baseline-a1/all.rds')),
+                   readRDS(file.path(pd, 'ladder-baseline/all.rds')),
+                   readRDS(file.path(pd, 'a5-baseline/all.rds'))) |>
+    dplyr::filter(source == 't1', method %in% names(code)) |>
+    dplyr::mutate(method = unname(code[method]))
+}
+if (row_mode) {
+  stopifnot(p02_published())
+  meta0 <- a |> distinct(cell_id, design, N, c_bm, t1half)
+  a <- row_reps() |> select(cell_id, rep, method, p_value, converged) |>
+    left_join(meta0, by = 'cell_id')
+  s <- NULL
+}
+
 ## A0 (E0) is liberal, so its power is not comparable; it is omitted.
 stored <- c('E1', 'E1cr2', 'E2cr2')
 meta <- a |> distinct(cell_id, design, N, c_bm, t1half)
@@ -59,14 +79,17 @@ cell <- a |>
   mutate(mcse = sqrt(power * (1 - power) / n))
 
 ## Reject rates of the stored analyses must reproduce the stored summary.
-chk <- cell |>
-  filter(method %in% stored) |>
-  inner_join(s |> filter(c_bm == 0.45, N == 70) |>
-               select(design, t1half, method, reject),
-             by = c('design', 't1half', 'method'))
-stopifnot(nrow(chk) == sum(cell$method %in% stored),
-          max(abs(chk$power - chk$reject)) < 1e-9,
-          sum(cell$method == 'E7null_cr2') == 9)
+if (!row_mode) {
+  chk <- cell |>
+    filter(method %in% stored) |>
+    inner_join(s |> filter(c_bm == 0.45, N == 70) |>
+                 select(design, t1half, method, reject),
+               by = c('design', 't1half', 'method'))
+  stopifnot(nrow(chk) == sum(cell$method %in% stored),
+            max(abs(chk$power - chk$reject)) < 1e-9,
+            sum(cell$method == 'E7null_cr2') == 9)
+}
+stopifnot(sum(cell$method == 'E7null_cr2') == 9)
 
 d <- cell |>
   mutate(Analysis = factor(to_a(method), levels = setdiff(a_order, 'A0')),
@@ -98,7 +121,7 @@ p <- ggplot(d, aes(t1half, power, colour = Analysis, shape = Analysis,
         legend.position = 'top', legend.title = element_blank())
 
 fig_dir <- Sys.getenv('POWER_FIG_DIR', file.path(root, 'analysis/figures'))
-fig_base <- p02_fig('02-power-by-half-life')
+fig_base <- paste0(p02_fig('02-power-by-half-life'), if (row_mode) '-row')
 ggsave(file.path(fig_dir, paste0(fig_base, '.pdf')), p,
        width = 6.5, height = 3.2)
 ggsave(file.path(fig_dir, paste0(fig_base, '.png')), p,

@@ -27,6 +27,30 @@ source(file.path(root, 'analysis/scripts/carryover-sensitivity',
                  'p02-sources.R'))
 s <- readRDS(file.path(p02_run('tier1-g-vs-f-e0'), 'summary.rds'))
 
+## ROW=1: use the fits that include the baseline row (A1b to A4b of scripts
+## 59 and 75, job 27 cells), under the stored method codes.
+row_mode <- Sys.getenv('ROW', '0') == '1'
+row_reps <- function() {
+  pd <- file.path(root, 'analysis/data/carryover-sensitivity/published')
+  code <- c(A1b = 'E1', A2b = 'E1cr2', A3b = 'E2cr2', A5 = 'E7null_cr2')
+  dplyr::bind_rows(readRDS(file.path(pd, 'ladder-baseline-a1/all.rds')),
+                   readRDS(file.path(pd, 'ladder-baseline/all.rds')),
+                   readRDS(file.path(pd, 'a5-baseline/all.rds'))) |>
+    dplyr::filter(source == 't1', method %in% names(code)) |>
+    dplyr::mutate(method = unname(code[method]))
+}
+if (row_mode) {
+  stopifnot(p02_published())
+  s0 <- s
+  s <- row_reps() |>
+    filter(converged, !is.na(p_value)) |>
+    group_by(cell_id, method) |>
+    summarise(reject = mean(p_value < 0.05), .groups = 'drop') |>
+    left_join(s0 |> distinct(cell_id, design, N, c_bm, t1half, panel),
+              by = 'cell_id')
+  stopifnot(nrow(s) == 120, !anyNA(s$panel))
+}
+
 meta <- s |> distinct(cell_id, design, N, c_bm, t1half, panel)
 shown <- c('E1', 'E1cr2', 'E2cr2')
 if (p02_backfill()) {
@@ -87,7 +111,7 @@ p_a <- heat(d |> filter(panel == 'A'), 'c_bm',
   expression('Biomarker moderation ('*c[bm]*')'),
   expression('A: Power by design, analysis and biomarker effect'~
              (t['1/2']==1.0)))
-ggsave(file.path(fig_dir, paste0(p02_fig('02-heatmap-ladder-a'), '.pdf')), p_a,
+ggsave(file.path(fig_dir, paste0(p02_fig('02-heatmap-ladder-a'), if (row_mode) '-row', '.pdf')), p_a,
        width = 7.0, height = 4.4)
 
 ## The t1/2 = 1 week column of panel B is the c_bm = 0.45 column of
@@ -98,5 +122,5 @@ p_b <- heat(d_b, 't1half',
   expression('Carryover half-life ('*t['1/2']*', weeks)'),
   expression('B: Power by design, analysis and half-life'~
              (c[bm]==0.45)))
-ggsave(file.path(fig_dir, paste0(p02_fig('02-heatmap-ladder-b'), '.pdf')), p_b,
+ggsave(file.path(fig_dir, paste0(p02_fig('02-heatmap-ladder-b'), if (row_mode) '-row', '.pdf')), p_b,
        width = 7.0, height = 4.4)

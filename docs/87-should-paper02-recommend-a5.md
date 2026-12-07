@@ -42,7 +42,9 @@ We agree with the direction and not yet with the change.
    negative gain in two of five families. Under strong serial
    correlation ($\rho = 0.9$) there is no gain even with an noise-free
    baseline. A better test generates the baseline as a visit (Section
-   4), and has not been run.
+   4). In a reduced run (Hybrid, $N = 70$, Table 4a) the gain stayed at
+   +0.04 to +0.07 for $\rho$ of 0.5 and 0.7, and was +0.03 to +0.04
+   at $\rho = 0.9$, with size at nominal.
 3. Freeing the biomarker coefficient at baseline (A5s) removes the gain,
    and using the baseline as a covariate (A4c) gives none (Section 3.9).
    The gain of A5 appears to come from the assumption that the biomarker
@@ -60,7 +62,13 @@ We agree with the direction and not yet with the change.
    gave +0.03 to +0.04 for the same cells without persistence, and the
    ramp did not protect A5 when the deviations were mostly persistent
    (Section 3.12).
-7. Our recommendation is a staged one. Run the four checks. If they
+7. The row helps every rung of the ladder, not only A4: A0b, A2b, A3b
+   and A4b gain 4 to 17 points over A0, A2, A3 and A4 with a noise-free
+   baseline, and size is unchanged for A2 to A4 (Section 3.13). A0 stays
+   liberal. A0 as run omits a row that the published analysis includes
+   (Section 2.4). This argues for carrying the row through the whole
+   ladder, in one pass, once the baseline question is settled.
+8. Our recommendation is a staged one. Run the four checks. If they
    hold, make A5 the recommended analysis for a trial with a
    pre-exposure baseline assessment, and keep A4 as the analysis for a
    trial without one. Sections 6 and 7 give the wording we would use now and
@@ -115,8 +123,16 @@ analysis of Hendrickson et al. includes the baseline row. We checked
 the frozen reference code: `implementations/original/R/lme_analysis.R`,
 line 82, adds a `BL` row to the design (`t = 0`, `e = 0`, `tod = 0`,
 `tsd = 0`), and the long-format data passed to `lmer` include that
-row, with all drug terms and expectancy at zero. Paper 02's ladder
-analyses omit it. Paper 02's text also says that the companion paper on
+row, with all drug terms and expectancy at zero. That file is a later
+modified copy (nlme with `corCAR1`); the analysis at commit 58b32a9
+uses `lmer` with no residual correlation structure, and the row is in
+both. Paper 02's ladder analyses omit it, including A0, which is
+meant to represent the published analysis. A0 as run is therefore not
+the published analysis, and A0b is the faithful comparator. We found
+no recorded reason for the omission; it appears to have been inherited
+from the driver's long-format preparation (`prepare_long_data`), which
+pivots only post-baseline time points, and not to have been a design
+choice. Paper 02's text also says that the companion paper on
 prognostic biomarkers analyzes the baseline visit; we did not check
 that in code. We checked only `implementations/original`. The published
 model also includes the expectancy term $D_e$, which A4 and A5 do not,
@@ -451,6 +467,105 @@ Section 3.10 that the persistent share governs whether A5 loses power, and
 it weakens the claim of Section 3.11 that a ramp widens A5's advantage. We
 have no evidence on the persistent share in real trials.
 
+### 3.13 The baseline row across the ladder (scripts 75 and 76)
+
+Sections 3.1 to 3.12 study A5, which is A4b. Paper 02 reports a ladder of
+analyses, so we fitted A0b to A4b to the same 47,000 trials as `docs/86`.
+The baseline is the noise-free baseline of Section 2.1, so every power
+value below is an upper bound.
+
+| Family | A0b | A1b | A2b | A3b | A4b |
+|:--|--:|--:|--:|--:|--:|
+| 1 | 0.561 | 0.482 | 0.486 | 0.548 | 0.543 |
+| 2 | 0.289 | 0.262 | 0.265 | 0.293 | 0.291 |
+| 3 | 0.434 | 0.465 | 0.477 | 0.473 | 0.475 |
+| 4 | 0.624 | 0.631 | 0.634 | 0.642 | 0.631 |
+| 5 | 0.797 | 0.814 | 0.829 | 0.844 | 0.837 |
+
+: Table 3f. Power at the reference alternative of each family, with the
+baseline row.
+
+| Family | A0b | A1b | A2b | A3b | A4b |
+|:--|--:|--:|--:|--:|--:|
+| 1 | 0.097 | 0.045 | 0.054 | 0.051 | 0.052 |
+| 2 | 0.071 | 0.039 | 0.051 | 0.050 | 0.048 |
+| 3 | 0.065 | 0.031 | 0.040 | 0.044 | 0.044 |
+| 4 | 0.057 | 0.031 | 0.035 | 0.037 | 0.040 |
+| 5 | 0.070 | 0.042 | 0.043 | 0.043 | 0.043 |
+
+: Table 3f (continued). Size with the baseline row.
+
+1. *Size.* A2b to A4b are at 0.035 to 0.054 in every family. A0b stays
+   liberal (0.057 to 0.097), so the row does not repair the starting
+   analysis. A1b is conservative (0.031 to 0.045), as expected for model
+   standard errors.
+2. *Ordering.* In family 1 A3b and A4b exceed A2b by 0.062 and 0.057,
+   in family 2 by 0.028 and 0.026, and in families 3 to 5 the three are
+   within 0.02 of one another. The recommendation of A4b over A2b keeps
+   its conditional form.
+3. *Pairing guard.* The guard of script 75 failed on one A2 trial of
+   28,000 in source `gf`; the effect on a family rate is negligible.
+
+Evidence status: items 1 and 2 are verified from
+`ladder-baseline-family.csv`. The result carries the same dependence on
+a noise-free baseline and a shared biomarker main effect as Sections 3.1
+and 3.9; it does not remove it.
+
+### 3.14 The baseline row in the extension studies (scripts 79 and 80)
+
+Section 3.13 left A1b unrun and covered the five families only. Script 79
+fits the ladder with the baseline row (A0b to A4b) in four extension
+studies, with 500 trials per cell and the published parameters:
+MCO (10 cells), natural-course amplitude `tv_mult` of 0.5, 1 and 2 in four
+designs (24 cells), RESP dropout at 10, 20 and 30 percent (12 cells), and a
+graded block of half-life and decay-shape axes in Hybrid and OLBDC (48
+cells). The graded block was run with the baseline row only
+(`--baseline-only`). Script 80 checks convergence and size. The baseline is
+the noise-free baseline of Section 2.1, so the power values are upper
+bounds as before.
+
+| Study | A0b | A1b | A2b | A3b | A4b |
+|:--|--:|--:|--:|--:|--:|
+| MCO, power | 0.641 | 0.651 | 0.631 | 0.640 | 0.638 |
+| MCO, size | 0.050 | 0.053 | 0.046 | 0.046 | 0.047 |
+| Natural course, power | 0.730 | 0.685 | 0.695 | 0.749 | 0.744 |
+| Natural course, size | 0.077 | 0.042 | 0.046 | 0.046 | 0.044 |
+| Dropout, power | 0.602 | 0.599 | 0.609 | 0.626 | 0.618 |
+| Dropout, size | 0.077 | 0.045 | 0.052 | 0.052 | 0.052 |
+| Graded, power | 0.634 | 0.570 | 0.615 | 0.715 | 0.715 |
+| Graded, size | 0.076 | 0.039 | 0.052 | 0.051 | 0.052 |
+
+: Table 3g. Mean rejection rate with the baseline row, over the cells of
+each study (power at $c_{bm} = 0.45$, size at 0). 500 trials per cell.
+
+1. *A1b.* A1b is the most conservative analysis in size (0.039 to 0.053)
+   and has the lowest power of A1b to A4b in the graded block (0.570
+   against 0.715 for A3b and A4b). In the other three studies its power
+   is within 0.05 of the others.
+2. *Size.* A2b to A4b stay within 0.046 to 0.053 on average in every
+   study. A0b stays liberal (0.076 to 0.077) except in MCO. The graded
+   block has one flagged cell of 240: the null OLBDC cell of A2b at an
+   analysis half-life of 4 weeks, size 0.084, about 3.5 Monte Carlo
+   standard errors. A2b does not use the analysis half-life, and about 0.7
+   such cells are expected by chance in 240; I did not check the other
+   half-life cells of that design.
+3. *Natural course.* Sixteen of 120 cell-analysis pairs are flagged by the
+   script 80 screen: 15 are power gains above the screening bound of 0.20,
+   almost all in OLBDC, and one is a null size cell (OLBDC, A1b, size
+   0.014). The OLBDC power is attributed to a variance reduction (in one
+   cell the estimates were unchanged and the standard error fell); the
+   mechanism is not established, and the bound of 0.20 is
+   a screening threshold of mine, not a scientific limit.
+4. *Convergence.* The lowest convergence fraction in the graded block is
+   0.994 (A3b); no cell fell below 0.95.
+
+Evidence status: tables and items are verified from the family and cell
+CSVs of `analysis/data/carryover-sensitivity/published/extensions-baseline/`.
+The script 80 family summary had a bug (min and max equal to the mean in
+the row-only branch) that is fixed in the working tree. I did not examine
+whether the A1b to A4b ordering in the graded block depends on the analysis
+half-life axis cell by cell.
+
 ## 4. A realistic baseline: what the data-generating process lacks
 
 **What the process does now.** The multivariate normal has nodes for
@@ -493,6 +608,41 @@ weeks and gives the baseline a principled variance.
 : Table 4. Routes to a baseline generated as a visit. The costs are
 estimates, not measurements.
 
+**Result of the generated-baseline run (script 77, 78).** We ran route 3
+in a reduced form that does not need pairing with stored results: the
+Hybrid design with a week-0 timepoint (off drug, expectancy 0, four
+weeks before the first visit), $N = 70$, $t_{1/2} = 0.5$, $\rho \in
+\{0.5, 0.7, 0.9\}$, $c_{bm} \in \{0, 0.30\}$, 1,000 trials per cell. The
+extra node changes every draw, so all four analyses were fitted to the
+same new trials and compared within the run: A4 (no row), the old
+noise-free row ($Y = BL$), the generated visit with BR acting at
+baseline, and the generated visit without BR at baseline ($Y = BL - TV_0
+- PB_0$). The baseline SD is 23.1 with BR and 18.4 without.
+
+| $\rho$ | Old row | Visit, BR on | Visit, BR off |
+|--:|--:|--:|--:|
+| 0.5 | +0.108 (0.012) | +0.040 (0.012) | +0.071 (0.012) |
+| 0.7 | +0.080 (0.011) | +0.073 (0.012) | +0.077 (0.012) |
+| 0.9 | -0.002 (0.012) | +0.041 (0.011) | +0.027 (0.011) |
+
+: Table 4a. Power of A4 with a baseline row minus power of A4, $c_{bm} =
+0.30$, paired on the trial (SE in parentheses). Size at $c_{bm} = 0$:
+A4 0.036, 0.049 and 0.051; with the generated visit 0.043, 0.052 and
+0.054, at $\rho$ = 0.5, 0.7 and 0.9.
+
+Evidence status: verified, from `baseline-visit-{diffs,rates}.csv`. The
+gain does not vanish when the baseline is generated as a visit. At
+$\rho = 0.9$, where the old row gave nothing, the visit gives +0.03 to
++0.04 (2.5 to 3.8 SE). At $\rho = 0.5$ and 0.7 the visit keeps 0.04 to
+0.07. Size is inside the 0.04 to 0.06 band except A4 at $\rho = 0.5$
+(0.036, conservative). The row raises the share of trials that choose a
+half-life of 2 weeks or more at $\rho = 0.5$ (0.08 without, 0.31 with)
+and at 0.7 (0.01 and 0.07), which the independent check also saw. What
+the run does not cover: one design, one $N$, one $c_{bm}$, one gap, no
+measurement error at the baseline beyond the process's own visit
+variation, a predictive-only biomarker, and the same shared biomarker
+main effect at baseline (checks 2 and 4 remain open).
+
 We recommend route 1 first, on the base grid and the serial-correlation
 family, with $BR$ on and off. We do not predict the result. A baseline
 correlated with visit 1 may reduce the loss at $\rho = 0.9$, and it
@@ -504,7 +654,8 @@ the recommendation.
 
 **Evidence.** Four checks, in order of importance.
 
-1. *A generated baseline visit* (Section 4). Run A4 and A5 on the base
+1. *A generated baseline visit* (Section 4; done in a reduced form,
+   script 77, Table 4a; the full grid is not run). Run A4 and A5 on the base
    grid and the serial-correlation family, with $BR$ at baseline on and
    off, and a gap before the first visit. Report the gain, the size and
    the loss at $\rho = 0.9$.
@@ -534,7 +685,12 @@ following would need to be redone or rewritten.
 
 - The methods section, which states that no analysis in the paper uses
   the baseline visit.
-- The ladder figures and tables, with the row crossed with A2 to A4.
+- The ladder figures and tables, with the row crossed with every rung.
+  A0b, A2b, A3b and A4b exist (Section 3.13); A1b does not and would
+  need a run. The labels would be the suffix b on each rung, replacing
+  the temporary A5.
+- The A0 description, which presents A0 as the published analysis
+  although it omits the baseline row (Section 2.4).
 - The recommendation section and conclusion 5, including the A4 against
   A2 margins and the advice to use A2 under the crossover design.
 - The calibration section (bias, SE ratio and coverage), for A5.
@@ -621,6 +777,10 @@ family.
 We recommend option D, with option B as the text if the paper must go
 out before the checks are done.
 
+The A1b to A4b results of Section 3.14 do not change this recommendation. They
+show that A2b to A4b keep size in all four extension studies. They
+do not test the generated baseline, the main open point of option D.
+
 **Wording for option B (supported now).** For a trial with a
 pre-exposure baseline assessment, adding the baseline as an outcome row
 to A4 raised power by 4 to 17 points when the baseline was noise-free and by
@@ -628,8 +788,9 @@ to A4 raised power by 4 to 17 points when the baseline was noise-free and by
 added to it. The gain fell to zero at noise of about 0.7 to 1.5 times
 the visit-level SD, depending on the scenario, and was absent under
 serial correlation of 0.9. The baseline in the simulation has no
-visit-level variation, and a baseline generated as a visit has not been
-tested. When the biomarker coefficient at baseline was freed, or the
+visit-level variation. A baseline generated as a visit kept most of the
+gain in a reduced run (Table 4a) but has not been tested beyond the
+Hybrid design at $N = 70$. When the biomarker coefficient at baseline was freed, or the
 baseline was entered as a covariate, the gain was absent (differences
 from A4 of $-0.03$ to $+0.006$), so the gain depends on assuming the
 same biomarker main effect at baseline as at later visits. When most of the natural-course deviation was persistent per patient, A5 lost 5 to 10 points against A4 (a different
@@ -650,8 +811,9 @@ correlation, we recommend A4. The range would come from check 1.
 - Tables 1 and 3 give cell means of paired differences without standard
   errors.
 - The explanation offered for the $\rho = 0.9$ result is not verified.
-- The noise run is a crude proxy for a real baseline (Section 4). No
-  generated-baseline run exists.
+- The noise run is a crude proxy for a real baseline (Section 4). The
+  generated-baseline run (Table 4a) is reduced: Hybrid, $N = 70$, one
+  $c_{bm}$, one gap.
 - Section 4's route costs are estimates, and the route 1 requirement
   that the generator expose its components and covariance was not
   confirmed.
@@ -661,6 +823,10 @@ correlation, we recommend A4. The range would come from check 1.
   reading, not a second human review.
 - The check of the published analysis covers `implementations/original`
   only.
+- Section 3.13 uses the noise-free baseline and the published
+  parameter set only, omits A1b, and had one unmatched A2 trial in the
+  pairing guard. Its cell-level counts and calibration ratios were not
+  read.
 - Section 3.12 uses the same DGP as Section 3.11, with persistence on
   `tv` and `pb` only, one $c_{bm}$ and one half-life; the contrast standard
   errors are upper bounds.
@@ -689,6 +855,12 @@ correlation, we recommend A4. The range would come from check 1.
   `all.rds` files (rejection at $p < 0.05$, paired on the trial) and
   writes `a5-review-table{1,2,3}.csv` beside `a5-noise/all.rds`. Its
   output reproduced the tables above.
+- Section 3.13: `75-run-ladder-baseline.R` (data in
+  `published/ladder-baseline/`, with `all.rds`, `guard.rds` and
+  `meta.rds`) and `76-ladder-baseline-summary.R`, which writes
+  `ladder-baseline-family.csv` and `ladder-baseline-cell.csv`. The A4b
+  rows are the A5 rows of `a5-baseline/all.rds`. The trial files are not
+  committed.
 - Section 3.12: `72-ramp-persistence-cross.R` (data in
   `analysis/data/carryover-sensitivity/ramp-persistence/`) and
   `73-ramp-persistence-summary.R`, which writes

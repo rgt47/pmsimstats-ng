@@ -90,6 +90,12 @@ knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path
     38-run-e0-isolation.R, 39-check-e0-isolation.R
       -> analysis/data/carryover-sensitivity/e0-isolation/{all,summary}.rds
 
+  Baseline visit as an outcome row (A0b to A4b; docs/87):
+    75-run-ladder-baseline.R [--a1], 76-ladder-baseline-summary.R
+      -> published/ladder-baseline{,-a1}/ladder-baseline-family.csv
+    77-run-baseline-visit.R, 78-baseline-visit-summary.R
+      -> published/baseline-visit/baseline-visit-{diffs,rates}.csv
+
   Render through tools/render.sh, never rmarkdown::render() directly.
 -->
 
@@ -107,6 +113,34 @@ library(tidyr)
 library(knitr)
 source(here::here(
   'analysis/report/02-carryover-sensitivity/shared-data.R'))
+```
+
+```{r baseline-row-data, echo = FALSE}
+bl_dir <- here::here('analysis/data/carryover-sensitivity/published')
+bl_fam_f <- file.path(bl_dir, 'ladder-baseline', 'ladder-baseline-family.csv')
+bl_vis_f <- file.path(bl_dir, 'baseline-visit', 'baseline-visit-diffs.csv')
+bl_rate_f <- file.path(bl_dir, 'baseline-visit', 'baseline-visit-rates.csv')
+has_bl <- file.exists(bl_fam_f)
+has_blv <- file.exists(bl_vis_f) && file.exists(bl_rate_f)
+if (has_bl) {
+  bl_fam <- read.csv(bl_fam_f, stringsAsFactors = FALSE)
+  bl_pow <- bl_fam[bl_fam$quantity == 'power (reference alternative)', ]
+  bl_siz <- bl_fam[bl_fam$quantity == 'size', ]
+  bl_an <- c('A0', 'A1', 'A2', 'A3', 'A4')
+  bl_an <- bl_an[bl_an %in% bl_pow$analysis]
+  bl_cell <- function(d, f, a, digits = 3) {
+    r <- d[d$family == f & d$analysis == a, ]
+    if (nrow(r) == 0) return('--')
+    sprintf('%+.*f (%.*f)', digits, r$diff, digits, r$se_diff)
+  }
+  bl_pow_rng <- range(bl_pow$with)
+  bl_size_b <- bl_siz[bl_siz$analysis %in% c('A2', 'A3', 'A4'), ]
+  bl_size_with_rng <- range(bl_size_b$with)
+}
+if (has_blv) {
+  blv <- read.csv(bl_vis_f, stringsAsFactors = FALSE)
+  blv_rates <- read.csv(bl_rate_f, stringsAsFactors = FALSE)
+}
 ```
 
 # Abstract {-}
@@ -127,7 +161,8 @@ It uses a binary drug indicator with `corCAR1` residual correlation
 carryover in the model. It uses an exposure-weighted predictor at the
 true half-life (A3, an oracle) and then at the half-life chosen by AIC
 on the model without the interaction (A4). The analysis used with the
-starting process (A0) is described in the supplement.
+starting process (A0) is described in the supplement. We then added the
+baseline visit as an outcome row to each analysis (A0b to A4b).
 
 **Results.** Pooled over three designs in the base grid, the starting
 analysis (A0) rejected the null at `r f3(lv('E0', 'size'))` and A1 at
@@ -161,9 +196,13 @@ built from it is therefore too narrow, and A4 should be used for the
 test and not for an interval. Its gain over the binary indicator with
 CR2 (A2) is within Monte Carlo error in most cells. The gain appears
 mainly at half-lives of about one week or longer, and A2 is the simpler
-choice when the half-life is short or unknown. Even the oracle recovers
-only part of the power that carryover removes, so the rest has to be met
-by the design. Whether a biomarker is also prognostic is rarely known
+choice when the half-life is short or unknown. With the baseline visit as an outcome row, power at the reference
+alternatives was `r if (has_bl) sprintf('%.2f to %.2f', bl_pow_rng[1], bl_pow_rng[2])`
+and the size of A2b to A4b stayed near nominal. These values assume a
+noise-free baseline and a shared biomarker effect at baseline, so we
+report the row as a conditional option. Even the oracle
+recovers only part of the power that carryover removes, so the rest has
+to be met by the design. Whether a biomarker is also prognostic is rarely known
 before a trial. In that case the analysis of the companion paper
 applies. The results of this paper bear on its choice of half-life and
 its CR2 test. They are conditional on the correlation encoding, although
@@ -1093,7 +1132,8 @@ glance (Section \@ref(sec-glance)). Section \@ref(sec-part1) then gives
 the evidence for a correctly sized test (A1 and A2), and Section
 \@ref(sec-part2) gives the evidence for carryover in the analysis (A3
 and A4). Section \@ref(sec-stress) stresses the analyses in scenario
-families, Section \@ref(sec-calibration) reports calibration and
+families, Section \@ref(sec-baseline-row) adds the baseline visit as an
+outcome row, Section \@ref(sec-calibration) reports calibration and
 coverage, and Section \@ref(sec-which) states which analysis to use. The
 Monte Carlo standard error on power does not exceed 0.022 at $p = 0.5$
 in a 500-replicate cell. Differences smaller than this should not be
@@ -2036,6 +2076,96 @@ The random slope added failures of the final fit
 this slope variance, then, a random slope on time neither gains power
 nor changes size.
 
+## The baseline visit as an outcome row {#sec-baseline-row}
+
+Every analysis above fits the post-baseline visits only. The analysis of
+Hendrickson et al. also includes the baseline assessment as one extra
+outcome row per patient, with every drug term and the expectancy at zero.
+We refer to an analysis with that row by the suffix b: A0b, A1b, A2b, A3b
+and A4b. Each is the corresponding model of the ladder fitted to the
+post-baseline visits plus one added row per patient. The row enters the
+half-life selection of A4b and the final fit of every analysis.
+
+
+**Power and size.** We fitted the analyses with the row to the same
+47,000 simulated trials as families 1 to 5. The baseline in these trials
+has no visit-level noise: it equals the patient's latent level.
+Table \@ref(tab:tab-baseline-row) gives the power at the reference
+alternative of each family and the size at the null.
+
+```{r tab-baseline-row, echo = FALSE, eval = has_bl}
+tab_bl <- tibble::tibble(
+  Family = c('1', '2', '3', '4', '5'))
+for (a in bl_an) {
+  tab_bl[[paste0(a, 'b power')]] <- vapply(tab_bl$Family, function(f)
+    sprintf('%.3f', bl_pow$with[bl_pow$family == f & bl_pow$analysis == a]),
+    character(1))
+}
+for (a in bl_an) {
+  tab_bl[[paste0(a, 'b size')]] <- vapply(tab_bl$Family, function(f)
+    sprintf('%.3f', bl_siz$with[bl_siz$family == f & bl_siz$analysis == a]),
+    character(1))
+}
+kable_r(tab_bl, booktabs = TRUE, escape = FALSE, linesep = '',
+  caption = 'Power at the reference alternative and size of each analysis
+    with the baseline row, by family. The baseline is noise-free, so the
+    power values are upper bounds.') |>
+  kableExtra::kable_styling(font_size = 8)
+```
+
+`r if (has_bl) sprintf('With the row, power at the reference alternatives ranges from %.3f to %.3f over the analyses and families.', bl_pow_rng[1], bl_pow_rng[2])`
+In family 1, A3b and A4b exceed A2b by about six points, and in
+family 2 by about three. In families 3 to 5 the three analyses are
+within about two points of one another. The order of A2b, A3b and A4b is
+therefore the order of the ladder, and the recommendation of A4b over
+A2b keeps its conditional form.
+`r if (has_bl) sprintf('The size of A2b, A3b and A4b ranges from %.3f to %.3f over the five families.', bl_size_with_rng[1], bl_size_with_rng[2])`
+A0b remains liberal, so the row does not repair the starting analysis.
+
+**A baseline generated as a visit.** The row above is the patient's
+latent level. A real baseline is a visit, with its own variation and a
+correlation with the next visit. To test this, we added a week-0 visit
+to the Hybrid design, off drug, with expectancy zero, whose
+treatment-independent and drug-response nodes join the same correlation
+structure as the other visits. We fitted A4b with the latent-level row (the old row), with the
+generated visit, and with the generated visit without the
+drug-response component at baseline, to the same new trials. The run
+covers the Hybrid design, $N = 70$, $t_{1/2} = 0.5$ week, $c_{bm} \in
+\{0, 0.30\}$ and $\rho \in \{0.5, 0.7, 0.9\}$, with 1,000 trials per
+cell.
+
+```{r tab-baseline-visit, echo = FALSE, eval = has_blv}
+blv_r <- blv_rates[blv_rates$c_bm > 0, ]
+tab_blv <- tibble::tibble(
+  `$\\rho$` = blv_r$rho,
+  `Latent-level row` = sprintf('%.3f', blv_r$A4b_bl),
+  `Visit, response at baseline` = sprintf('%.3f', blv_r$A4b_v),
+  `Visit, no response at baseline` = sprintf('%.3f', blv_r$A4b_v_nobr))
+kable_r(tab_blv, booktabs = TRUE, escape = FALSE, linesep = '',
+  caption = 'Power of A4b by form of the baseline row, Hybrid design,
+    $N = 70$, $c_{bm} = 0.30$. The latent-level row is the old row; the
+    generated visit has its own variation and correlation with visit 1.') |>
+  kableExtra::kable_styling(font_size = 9)
+```
+
+`r if (has_blv) sprintf('Power with the generated visit was %.3f to %.3f over the three values of $\\rho$ and the two visit forms, against %.3f to %.3f with the latent-level row. Size with the generated visit ranged from %.3f to %.3f.', min(blv_r$A4b_v, blv_r$A4b_v_nobr), max(blv_r$A4b_v, blv_r$A4b_v_nobr), min(blv_r$A4b_bl), max(blv_r$A4b_bl), min(blv_rates$A4b_v[blv_rates$c_bm == 0]), max(blv_rates$A4b_v[blv_rates$c_bm == 0]))`
+At $\rho = 0.9$ the generated visit gave higher power than the
+latent-level row. At $\rho = 0.5$ and 0.7 it gave somewhat lower power.
+
+**What the row assumes.** The gain rests on two properties of the
+simulation. The first is that the biomarker has the same main effect at
+baseline as at later visits, which holds in the simulation by
+construction. When the biomarker coefficient at baseline was freed, or
+the baseline was entered as a covariate, the power benefit of the row was
+absent (companion note `docs/87`, Section 3.9). The second is that
+natural-course variation does not persist within a patient. In a
+supportive run with 300 trials per cell, the power of A4b fell by 5 to 10
+points when 80 to 90 percent of that variance was persistent. We
+have not examined a prognostic biomarker with the row. We therefore
+report the row as a conditional option and not as a replacement for A4.
+It is an upper bound for a trial whose baseline is noisier than a visit
+of the process.
+
 ## Calibration and coverage {#sec-calibration}
 
 Two measures show whether the reported standard error describes the
@@ -2782,7 +2912,8 @@ The companion paper [@pmsimstats_prognostic2026] examines that case.
 A trial whose biomarker may be prognostic should follow that paper. It
 pairs the selection rule of A4 with the expectancy terms. Where
 the biomarker may predict the natural-history trend, that paper also
-analyzes the baseline visit, which none of our analyses does.
+analyzes the baseline visit. In this paper the baseline row is a
+separate option (Section \@ref(sec-baseline-row)).
 
 The recommendation of A4 over A2 is a conditional one. Over the
 alternative cells of the Hybrid design A4 exceeds A2 by a mean that is
@@ -2831,13 +2962,14 @@ ranking of the analyses did not change (Section
 \@ref(sec-sens-params)). The mean-moderation comparison of Section
 \@ref(sec-bought) exists under parameter set 2 only. Each set has one
 trajectory shape per component, one response SD vector,
-$\rho = 0.7$ except in the $\rho$ grid, and $c_1 = 0.2$. No analysis
-of this paper includes the baseline visit as an outcome row. In the
-published analysis that row adds about
-`r sprintf('%.0f', -100 * chs('E0pnc', 'E1', alt = TRUE))` points of
-power at the reference alternatives (supplement). The
-absolute power of every analysis therefore probably understates what the
-same analysis would achieve with it. The recommendation comes from one
+$\rho = 0.7$ except in the $\rho$ grid, and $c_1 = 0.2$. Section
+\@ref(sec-baseline-row) reports the analyses with the baseline visit as
+an outcome row, with power of
+`r if (has_bl) sprintf('%.2f to %.2f', bl_pow_rng[1], bl_pow_rng[2])`
+at the reference alternatives and a noise-free baseline. A baseline
+generated as a visit gave similar power in a reduced run. We did not examine the row with a prognostic
+biomarker, with a biomarker effect at baseline that differs from that at
+later visits, or in the sample-size study. The recommendation comes from one
 design. Above $N = 70$ size was checked only for A2 and A4. Those
 checks used two or three values of $N$ per design and parameter set,
 under complete data. Absolute power values are therefore
@@ -3022,11 +3154,14 @@ term as a carryover adjustment in crossover trials is classical
    encoding, on two parameter sets that gave the same ranking (Table
    \@ref(tab:tab-params)), on one design and on a biomarker that is
    predictive only. Size was evaluated at $N = 35$ and $N = 70$ for
-   every analysis, and up to $N = 1{,}012$ for A2 and A4. Unfortunately,
-   no analysis uses the baseline visit as an outcome row. In the
-   published analysis that row added about
-   `r sprintf('%.0f', -100 * chs('E0pnc', 'E1', alt = TRUE))` points of
-   power. The analysis model is close to the conditional mean of the
+   every analysis, and up to $N = 1{,}012$ for A2 and A4. The
+   analyses with the baseline visit as an outcome row (A0b to A4b) had
+   power of
+   `r if (has_bl) sprintf('%.2f to %.2f', bl_pow_rng[1], bl_pow_rng[2])`
+   at the reference alternatives with a noise-free baseline, and A2b to
+   A4b kept size near nominal (Section \@ref(sec-baseline-row)). The
+   result depends on a shared biomarker effect at baseline, so we report
+   the row as a conditional option. The analysis model is close to the conditional mean of the
    DGP. Part of what the comparisons show is
    therefore that a correctly specified regressor outperforms a
    misspecified one.

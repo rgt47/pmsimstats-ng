@@ -1377,3 +1377,9 @@
 | `01-dgp-mean-moderation-vs-mvn-2026-12-07-1148-97caadcd3-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/01-dgp-mean-moderation-vs-mvn/report.Rmd` | `97caadcd3-wip` | 2026-12-07 11:48 PST |
 | `02-carryover-sensitivity-2026-12-07-1153-97caadcd3-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/report.Rmd` | `97caadcd3-wip` | 2026-12-07 11:53 PST |
 | `02-carryover-sensitivity-2026-12-07-1155-f655345c0-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/report.Rmd` | `f655345c0-wip` | 2026-12-07 11:55 PST |
+| `90-latent-process-partition-and-summary-measure-power-2026-12-07-2027-41db24e22.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/docs/90-latent-process-partition-and-summary-measure-power.md` | `41db24e22` | 2026-12-07 20:27 PST |
+| `02-carryover-sensitivity-2026-12-08-0727-41db24e22-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/report.Rmd` | `41db24e22-wip` | 2026-12-08 07:27 PST |
+| `01-dgp-mean-moderation-vs-mvn-2026-12-08-0733-41db24e22-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/01-dgp-mean-moderation-vs-mvn/report.Rmd` | `41db24e22-wip` | 2026-12-08 07:33 PST |
+| `supplement-2026-12-08-0734-41db24e22-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/supplement.Rmd` | `41db24e22-wip` | 2026-12-08 07:34 PST |
+| `02-carryover-sensitivity-2026-12-08-0740-41db24e22-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/report.Rmd` | `41db24e22-wip` | 2026-12-08 07:40 PST |
+| `supplement-2026-12-08-0740-41db24e22-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/supplement.Rmd` | `41db24e22-wip` | 2026-12-08 07:40 PST |

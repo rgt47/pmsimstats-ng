@@ -33,14 +33,49 @@ knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path
 ---
 
 <!--
-  Build pipeline for this manuscript (reconstructed 2026-10-26)
+  Build pipeline for this manuscript (reconstructed 2026-10-26; updated
+  2026-12-08 for the baseline row)
   ============================================================
-
   This Rmd runs no simulation code. It loads pre-computed summaries
   and figures produced by the scripts below, all run under the
   corrected simulation code (Corrections section). All paths are relative
-  to the repository root.
+  to the repository root. The parameter set is the published one
+  (PAPER02_PARAMS=published, the default), whose runs sit under
+  analysis/data/carryover-sensitivity/published/.
 
+  Every analysis A0 to A4 in the text, tables and figures includes the
+  baseline row (docs/87). The with-row fits are regenerated from the
+  stored seeds of the same trials and read by shared-data.R, which
+  overlays them on the stored without-row summaries cell by cell:
+    59-run-a5-baseline.R             A4 with the row (stored E7null_cr2)
+      -> published/a5-baseline/all.rds
+    75-run-ladder-baseline.R         A0, A2, A3 with the row
+      -> published/ladder-baseline/all.rds
+    75-run-ladder-baseline.R --a1    A1 with the row
+      -> published/ladder-baseline-a1/all.rds
+    76-ladder-baseline-summary.R     family summary of the three runs
+      -> published/ladder-baseline/ladder-baseline-family.csv
+  The runs cover the 30-cell grid (job 27), four cells of the scenario
+  job (job 21), the supplementary study (dropout, half-life, shape and
+  rho cells) and block S: 47,000 trials. They do not cover the
+  2,000-replicate size cells, family S, the factorial grid, the
+  sample-size study, the isolation and chain analyses, coverage or the
+  bootstrap interval. Those parts are fitted without the row, and the
+  text says so.
+
+  Ladder tables and figures with the row (reads stored data only):
+    LADDER_ROW=1 Rscript analysis/scripts/carryover-sensitivity/37-ladder-tables-figures.R --scope predictive
+      -> analysis/data/carryover-sensitivity/ladder-predictive-row-published/*.csv
+      -> analysis/figures/02-ladder-fig{1-size,2-power,3-calibration}-predictive-published-row.png
+    ROW=1 Rscript analysis/scripts/carryover-sensitivity/40-stage-power-figure.R
+      -> analysis/figures/02-power-by-half-life-published-row.{pdf,png}
+    ROW=1 Rscript analysis/scripts/carryover-sensitivity/45-ladder-heatmaps.R
+      -> analysis/figures/02-heatmap-ladder-{a,b}-published-row.pdf
+  The same scripts without LADDER_ROW or ROW write the without-row
+  ladder (ladder-predictive-published/). The supplement reads it for the
+  isolation steps, the selection variant and the parameter-set table.
+
+  Base runs behind the overlay (without the row):
   Factorial grid of A3 (simrun job 26, 2026-10-25, 540 cells x 500
   reps, of which this manuscript uses the 216-cell covariance-
   moderation slice):
@@ -54,8 +89,6 @@ knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path
   same trials (simrun job 27, 2026-10-25):
     Rscript analysis/scripts/carryover-sensitivity/27-run-tier1-g-vs-f-e0.R
       -> analysis/data/carryover-sensitivity/tier1-g-vs-f-e0/summary.rds
-    Rscript analysis/scripts/carryover-sensitivity/45-ladder-heatmaps.R
-      -> analysis/figures/02-heatmap-ladder-{a,b}.pdf
 
   Scenario cells (simrun job 21, 2026-10-23):
     Rscript analysis/scripts/carryover-sensitivity/06-g-vs-f-comparison.R
@@ -66,7 +99,8 @@ knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path
   2026-10-29.md); the last version of this Rmd that used it is at
   commit c866404be.
 
-  G10 on the stored trials of families 1 to 5 (2026-10-31):
+  G10 on the stored trials of families 1 to 5 (2026-10-31; parameter
+  set 2 only, because under set 1 A4 was fitted in the runs):
     Rscript analysis/scripts/carryover-sensitivity/41-run-g10-backfill.R
       -> analysis/data/carryover-sensitivity/g10-backfill/{all,summary,guard}.rds
 
@@ -79,20 +113,12 @@ knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path
   S11 of earlier drafts) are no longer part of this manuscript; they
   remain in supplement.Rmd and in archive/.
 
-  Analysis ladder tables and figures (reads stored data only):
-    Rscript analysis/scripts/carryover-sensitivity/37-ladder-tables-figures.R --scope predictive
-      -> analysis/data/carryover-sensitivity/ladder-predictive/*.csv
-      -> analysis/figures/02-ladder-fig{1,2,3}-*-predictive.png
-    Rscript analysis/scripts/carryover-sensitivity/40-stage-power-figure.R
-      -> analysis/figures/02-power-by-half-life.{pdf,png}
-  Isolation of the starting analysis (simrun job 42 on zeus; run before
-  37-ladder-tables-figures.R, which reads its all.rds):
+  Isolation of the starting analysis (simrun job 42 on zeus; without the
+  row; run before 37-ladder-tables-figures.R, which reads its all.rds):
     38-run-e0-isolation.R, 39-check-e0-isolation.R
       -> analysis/data/carryover-sensitivity/e0-isolation/{all,summary}.rds
 
-  Baseline visit as an outcome row (A0b to A4b; docs/87):
-    75-run-ladder-baseline.R [--a1], 76-ladder-baseline-summary.R
-      -> published/ladder-baseline{,-a1}/ladder-baseline-family.csv
+  Baseline generated as a visit (Section 3.5; docs/87):
     77-run-baseline-visit.R, 78-baseline-visit-summary.R
       -> published/baseline-visit/baseline-visit-{diffs,rates}.csv
 
@@ -644,8 +670,9 @@ $t = 0$ and every drug term and the expectancy set to zero. It is the
 form used by Hendrickson et al. [@hendrickson2020]. The row enters the
 half-life selection of A4 and the final fit of every analysis, and
 Section \@ref(sec-baseline-row) examines what it assumes. Some parts of
-the study were run before the row was added and were fitted without it:
-the factorial grid (simrun job 26), the sample-size study, the
+the study were run before the row was added and were fitted without it.
+These are the factorial grid (simrun job 26), the sample-size study,
+the coverage and bootstrap results, the size-adjusted comparison, the
 diagnostic tables of the supplement, the Hybrid run with independent
 seeds (family S) and parameter set 2. The text says so where it uses
 them.
@@ -984,7 +1011,7 @@ before any simulation ran. The check confirms that the smallest
 eigenvalue of the cell's covariance matrix is positive.
 
 The Hybrid run with independent seeds (family S) fits A3 and A4 at
-$N \in \{35, 70\}$. Its null cells use $t_{1/2} \in \{0.5, 1\}$ week
+$N \in \{35, 70\}$, without the baseline row. Its null cells use $t_{1/2} \in \{0.5, 1\}$ week
 with 5,000 replicates each. Its alternatives use $\{0.5, 2\}$ weeks
 with 1,000 replicates each. The run also adds the patient-slope cell of
 family 5. A4 was fitted in the same runs as the other analyses,
@@ -1006,14 +1033,15 @@ tab_fam <- tibble::tribble(
   '3', 'Serial correlation $\\rho \\in \\{0.5, 0.9\\}$', '500',
   '4', 'Patient-level dropout, completely at random or by baseline severity', '500',
   '5', 'Patient slope variance (SD 0.3 per week), Hybrid, $N = 70$', '1,000',
-  'S', 'Hybrid run with independent seeds: A3 and A4, $N \\in \\{35, 70\\}$', '1,000 to 5,000'
+  'S', 'Hybrid run with independent seeds: A3 and A4, $N \\in \\{35, 70\\}$; fitted without the baseline row', '1,000 to 5,000'
 )
 kable_r(tab_fam, booktabs = TRUE, escape = FALSE, linesep = '',
   caption = 'The six scenario families of the comparisons.
     Every biomarker is predictive only. Within a cell every analysis
-    is fitted to the same simulated trials. In family 5, A4 was added
-    to the stored trials in a repeat run. Family S has
-    independent seeds for every cell. Section \\ref{sec-grid}
+    is fitted to the same simulated trials. Every analysis of families
+    1 to 5 includes the baseline row. Family S was fitted without it
+    and has independent seeds for every cell. In family 5, A4 was added
+    to the stored trials in a repeat run. Section \\ref{sec-grid}
     describes the cells.') |>
   kableExtra::column_spec(2, width = '9.5cm') |>
   kableExtra::kable_styling(font_size = 9)
@@ -1325,13 +1353,13 @@ A1 adds `corCAR1` and rejects at `r f3(lv('G1', 'size'))` pooled. In
 single cells it ranges from `r fmt3(min(g1_6))` to `r fmt3(max(g1_6))`.
 It is at or above 0.05 in `r g1_above` of the six cells and below the
 band in `r g1_below`. Hence A1 is conservative on average but not
-uniformly. How, then, can the size be made dependable?
+uniformly. The next step is to make the size dependable.
 
 A1 also has less raw power than A0, `r f3(lv('G1', 'power'))` against
 `r f3(lv('E0', 'power'))`. However, the comparison is not like for like,
 because A0 rejects too often under the null. After adjustment to the
-same size the two are within about five points of each other in most
-cells, and within eight in all (Section \@ref(sec-which)).
+same size, in fits without the baseline row, the two are within 0.06 of
+each other in all 12 cells (Section \@ref(sec-which)).
 
 ### CR2 cluster-robust inference (A2) {#sec-part1-cr2}
 
@@ -1642,7 +1670,7 @@ standard error of `r sprintf('%.3f', pr_hy_g8_g6$se)`
 $t_{1/2} = 0$, where there is no carryover to model, and it grows with
 the half-life (Figure \@ref(fig:fig-power-by-half-life)).
 
-We turn next to the relative loss of A1 from $t_{1/2} = 0$ to 1 week
+The factorial grid gives the relative loss of A1 from $t_{1/2} = 0$ to 1 week
 across $N$ and $c_{bm}$, which the factorial grid supplies. That grid
 (job 26) was fitted without the baseline row, so this paragraph and the
 next two describe plain fits. The loss is
@@ -1651,8 +1679,7 @@ Hybrid and `r rl_txt('CO', 1)` under CO. At 0.5 week the losses are
 `r rl_txt('OLBDC', 0.5)`, `r rl_txt('Hybrid', 0.5)` and
 `r rl_txt('CO', 0.5)`. Carryover therefore removes up to half or more of
 the power under the two designs with a blinded-discontinuation phase.
-But how much of that loss does exposure weighting recover? It recovers
-only part. We take the 30-cell grid at $c_{bm} = 0.45$ and $N = 35$ and
+Exposure weighting recovers only part of that loss. We take the 30-cell grid at $c_{bm} = 0.45$ and $N = 35$ and
 70. There A3 recovers
 `r rec_txt('Hybrid')` of A2's loss from $t_{1/2} = 0$ to 1 week under
 Hybrid and `r rec_txt('OLBDC')` under OL+BDC. Recall that A3 is the
@@ -1691,9 +1718,9 @@ inferior to the binary indicator under CO. That result arose from the
 pre-exposure coding defect of Section
 \@ref(sec-corrections), and it does not survive the correction.
 
-**The working-covariance tests are conservative on average.** Under the
-null of the factorial grid (plain fits), the working-covariance test
-rejects at a mean
+**The working-covariance tests are conservative on average.** In the
+null cells of the factorial grid (plain fits), the working-covariance
+test rejects at a mean
 of `r sprintf('%.3f', null_mean$m)` across the exponential null cells
 (range `r sprintf('%.3f', null_mean$lo)` to
 `r sprintf('%.3f', null_mean$hi)`) against a nominal 0.05. Both
@@ -1720,10 +1747,10 @@ true half-life, which no real analyst knows. A4 removes that assumption.
 
 A4 replaces the true half-life with the half-life that AIC selects
 from the data, on the model without the interaction (Section
-\@ref(sec-g4)). We asked two questions. First, does the selection
-recover the power that the predictor obtains at the true half-life?
-Second, what does the selection step cost in size and in
-standard-error calibration? A3 and A4 were fitted to the same trials
+\@ref(sec-g4)). We asked two questions. The first is whether the selection recovers
+the power that the predictor obtains at the true half-life. The second
+is what the selection step costs in size and in standard-error
+calibration. A3 and A4 were fitted to the same trials
 in every family, so every comparison with A3 below is paired.
 
 ```{r stage3-variants-numbers, echo = FALSE}
@@ -2125,12 +2152,12 @@ Two checks examine what the row assumes. The first replaces the
 latent-level row by a baseline generated as a visit. The second states
 the conditions on which the results of this paper depend.
 
-**A baseline generated as a visit.** The row of the other sections is the patient's
-latent level. A real baseline is a visit, with its own variation and a
+**A baseline generated as a visit.** The row of the other sections is
+the patient's latent level. A real baseline is a visit, with its own variation and a
 correlation with the next visit. To test this, we added a week-0 visit
 to the Hybrid design, off drug, with expectancy zero, whose
 treatment-independent and drug-response nodes join the same correlation
-structure as the other visits. We fitted A4 with the latent-level row (the row of the other sections),
+structure as the other visits. We fitted A4 with the latent-level row,
 with the generated visit, and with the generated visit without the
 drug-response component at baseline, to the same new trials. The run
 covers the Hybrid design, $N = 70$, $t_{1/2} = 0.5$ week, $c_{bm} \in
@@ -2156,8 +2183,8 @@ At $\rho = 0.9$ the generated visit gave higher power than the
 latent-level row. At $\rho = 0.5$ and 0.7 it gave somewhat lower power.
 
 **What the row assumes.** The power of every analysis in this paper rests
-on two properties of the simulation. The first is that the biomarker has the same main effect at
-baseline as at later visits, which holds in the simulation by
+on two properties of the simulation. The first is that the biomarker
+has the same main effect at baseline as at later visits, which holds in the simulation by
 construction. When the biomarker coefficient at baseline was freed, or
 the baseline was entered as a covariate, the power benefit of the row was
 absent (companion note `docs/87`, Section 3.9). Those variants are not
@@ -2638,8 +2665,8 @@ $\rho = 0.7$ value at $\rho = 0.9$, and
 value at $\rho = 0.5$.
 
 A required $N$ is useful only if the test keeps its size at that $N$.
-But does it? Every other size check in this paper is at $N = 35$ or 70, so we turn
-to the null run of Section \@ref(sec-grid), which checks A4 and A2 at
+Every other size check in this paper is at $N = 35$ or 70. We therefore
+turn to the null run of Section \@ref(sec-grid), which checks A4 and A2 at
 the larger samples. Table S17 gives the results. Over the
 `r sum(ssnull$analysis == 'A4')` null cells A4
 rejects at `r f3(ssn_rng('A4')[1])` to `r f3(ssn_rng('A4')[2])`, inside
@@ -2839,7 +2866,7 @@ interaction. That changes power against the oracle A3 by
 includes the crossover design, once the selection compares ML fits and
 the predictor is coded correctly before first exposure. However, A4 does
 not show that the selection recovers the half-life, because the selected
-value is spread over the candidates (Table S4). The small power
+value falls on several candidates (Table S4). The small power
 cost means that the exposure weight is insensitive to the half-life over
 this range.
 
@@ -3100,7 +3127,7 @@ term as a carryover adjustment in crossover trials is classical
    oracle at the true half-life, A4 changes size by
    `r inc_rng('G8>G10', 'size_diff')` and power by
    `r inc_rng('G8>G10', 'power_diff')` across the five families. The
-   selected value is spread over the candidates. That is, the small
+   selected value falls on several candidates. That is, the small
    power cost reflects the insensitivity of the predictor to the
    half-life, not recovery of it. Leaving the interaction out of the
    selection keeps the size of the oracle. In contrast, selecting with
@@ -3181,7 +3208,24 @@ term as a carryover adjustment in crossover trials is classical
   \@ref(tab:tab-spec-summary). The companion papers and earlier drafts
   call them G1, G6, G8 and G10. Stored data files label them `E1`,
   `E1cr2`, `E2cr2` and `E7null_cr2`. The starting analysis A0 is `E0`
-  in the stored files and E0 in the companion papers.
+  in the stored files and E0 in the companion papers. The files of the
+  fits with the baseline row label A0 to A3 as `A0b` to `A3b` and A4 as
+  `A5`, the temporary label of `docs/87`.
+- **Baseline row.** One outcome row per patient that holds the baseline
+  score as the outcome, with time zero and every drug term and the
+  expectancy set to zero. Every analysis of the main text includes it.
+  The parts of the study listed in Section \@ref(sec-spec) were fitted
+  without it.
+- **Latent-level row.** The baseline row of families 1 to 5. It equals
+  the patient's latent level, which has no visit-level variation. We
+  also call this a noise-free baseline.
+- **Generated visit.** A baseline row simulated as a week-0 visit that
+  has its own variation and a correlation with the first later visit
+  (Section \@ref(sec-baseline-row)).
+- **Shared biomarker effect at baseline.** The assumption that the
+  biomarker has the same main effect on the baseline row as on later
+  visits. Each model has one biomarker main-effect coefficient, so the
+  assumption holds by construction in this simulation.
 - **A4.** The recommended analysis: the exposure-weighted predictor at
   the analysis half-life chosen by AIC on the model without the
   interaction, refitted by REML with the interaction and tested with
@@ -3193,8 +3237,9 @@ term as a carryover adjustment in crossover trials is classical
   independent-seed runs (`sd_slope`). It adds a patient-specific linear
   trend, unrelated to the biomarker, with the stated standard
   deviation per week.
-- **Isolation analyses (E0n, E0nc, E1nc).** Three analyses that change
-  one difference between A0 and A1 at a time. E0n refits the formula of
+- **Isolation analyses (E0n, E0nc, E1nc).** Three analyses, fitted
+  without the baseline row, that change one difference between A0 and A1
+  at a time. E0n refits the formula of
   A0 with `nlme` and no residual correlation. E0nc adds `corCAR1` to
   E0n. E1nc uses the formula of A1 with `nlme` and no residual
   correlation. A1 is E1nc with `corCAR1`.
@@ -3280,8 +3325,9 @@ term as a carryover adjustment in crossover trials is classical
   with the starting DGP: `lme4::lmer` with a random intercept, no
   residual correlation structure, a binary on-drug indicator, and
   Satterthwaite $p$-values. Unlike the published analysis it adds the
-  expectancy term where expectancy varies and has no baseline row
-  (supplement).
+  expectancy term where expectancy varies. It includes the baseline row,
+  as the published analysis does. The earlier fit without the row is
+  `E0` (supplement).
 - **Starting DGP.** The data-generating process of Hendrickson et al.
   (2020), the starting point of the companion study.
 - **Supplementary study.** A later simulation study that added the
@@ -3382,15 +3428,36 @@ other through `p02-sources.R`, selected by `PAPER02_PARAMS` (default
   `r if (has_rs) format(nrow(rs10$guard), big.mark = ',')`, and the
   bootstrap guard held in every replicate whose stored A4 fit had
   converged (499 of 500); 148 of its 99,301 resamples failed to fit.
+- The fits with the baseline row (local runs, R 4.6.2). `59-run-a5-baseline.R`
+  fits A4 with the row to 47,000 trials regenerated from the stored
+  seeds of job 27, four cells of job 21, the supplementary study and
+  block S (2026-12-04, commit `0c869d6`, 58 minutes, writing
+  `published/a5-baseline/`). `75-run-ladder-baseline.R` fits A0, A2 and
+  A3 with the row to the same trials (2026-12-05, commit `28aa92d`, 149
+  minutes, writing `published/ladder-baseline/`). With `--a1` it fits A1
+  (2026-12-06, 21 minutes, writing `published/ladder-baseline-a1/`).
+  Each run refits the analysis without the row as a guard against the
+  stored estimate. The guard held in 46,996 of 47,000 trials for A4, in
+  136,999 of 137,000 guarded fits for A0, A2 and A3, and in 44,999 of
+  45,000 for A1 (`guard.rds` of each run). The block-S trials are not
+  guarded for A0 and A2. `76-ladder-baseline-summary.R` writes the family
+  summary. `77-run-baseline-visit.R` generates the baseline as a visit
+  (1,000 trials per cell, 2026-12-06, writing `published/baseline-visit/`)
+  and `78-baseline-visit-summary.R` summarizes it.
 - The derived files and figures (`02-summarise-grid.R`,
   `34-referee-reanalysis.R`, `37-ladder-tables-figures.R`,
   `40-stage-power-figure.R`, `43-g10-coverage.R`,
   `45-ladder-heatmaps.R`, `49-coverage-family1-s.R` and
   `50-size-adjusted-power.R`) were rerun with
-  `PAPER02_PARAMS=published`.
+  `PAPER02_PARAMS=published`. The ladder tables and the figures built
+  from the with-row fits (`37-ladder-tables-figures.R`,
+  `40-stage-power-figure.R` and `45-ladder-heatmaps.R`) were rerun with
+  `LADDER_ROW=1` or `ROW=1` (below).
 
-**Drivers and data, by table and figure, for parameter set 2.** The
-scripts are the same for both sets. All paths below are under
+**Drivers and data, by table and figure.** The scripts are the same for
+both parameter sets. The job numbers, dates and commits below are those
+of the parameter set 2 runs. The repeats under parameter set 1 are
+listed above. All paths below are under
 `analysis/scripts/carryover-sensitivity/` (scripts) and
 `analysis/data/` (summaries).
 
@@ -3401,16 +3468,18 @@ scripts are the same for both sets. All paths below are under
   `02-grid-summary.rds`.
 - Corrected 30-cell grid of job 27: `27-run-tier1-g-vs-f-e0.R` (30
   cells, 500 replicates, 2026-10-25) producing
-  `carryover-sensitivity/tier1-g-vs-f-e0/{summary,all}.rds`. Table
-  \@ref(tab:tab-ref-cell) and Figure \@ref(fig:fig-power-by-half-life)
-  are computed from the per-replicate `all.rds` by the chunk of
-  Section \@ref(sec-part2-a3) and by `40-stage-power-figure.R`, which writes
-  `analysis/figures/02-power-by-half-life.{pdf,png}`. Table S1 and
-  Figures \@ref(fig:fig-hendrickson-a) and
-  \@ref(fig:fig-hendrickson-b) (via `45-ladder-heatmaps.R`) are drawn
-  from the summary. A4 in all of them comes from the backfill below. The size
-  diagnostic of Table S3 is block A of the
-  supplementary study below.
+  `carryover-sensitivity/tier1-g-vs-f-e0/{summary,all}.rds`. The
+  text, Table \@ref(tab:tab-ref-cell), Figure
+  \@ref(fig:fig-power-by-half-life), Table S1 and Figures
+  \@ref(fig:fig-hendrickson-a) and \@ref(fig:fig-hendrickson-b) use the
+  fits of A0 to A4 with the baseline row (above), which `shared-data.R`
+  overlays on the stored cells. Table \@ref(tab:tab-ref-cell) is computed
+  from the per-replicate with-row fits by the chunk of Section
+  \@ref(sec-part2-a3). `40-stage-power-figure.R` with `ROW=1` writes
+  `analysis/figures/02-power-by-half-life-published-row.{pdf,png}`, and
+  `45-ladder-heatmaps.R` with `ROW=1` writes the heatmaps with the suffix
+  `-published-row`. The size diagnostic of Table S3 is the 2,000-replicate
+  size block of the supplementary study below, fitted without the row.
 - Scenario cells: `06-g-vs-f-comparison.R` (9 of its 15 cells are
   reported; 500 replicates, 2026-10-23) producing
   `carryover-sensitivity/g-vs-f-comparison/summary.rds`.
@@ -3426,7 +3495,9 @@ scripts are the same for both sets. All paths below are under
   job's own outputs under `g9-gap-fill/job-NN/`. Tables
   S3, S9,
   S10 and \@ref(tab:stage4-dropout) are drawn
-  from it. The per-occasion dropout cells of job 31 and the
+  from it. For Tables S9, S10 and \@ref(tab:stage4-dropout), the fits with
+  the baseline row replace the stored rows of A0 to A4. Table S3 uses the
+  stored rows without the row. The per-occasion dropout cells of job 31 and the
   prognostic cells of the companion paper [@pmsimstats_prognostic2026] are
   in the same file. The pre-flight eigenvalue of every cell is in
   `preflight.rds`.
@@ -3439,7 +3510,8 @@ scripts are the same for both sets. All paths below are under
   heavy-missingness dispersion): `34-referee-reanalysis.R` producing
   the CSV files in `carryover-sensitivity/referee-reanalysis/`, from
   which Tables \@ref(tab:stage3-coverage) and S11 are drawn. Table S4
-  is computed from the backfill below.
+  is computed from the per-replicate fits of A4 with the baseline row
+  (`published/a5-baseline/all.rds`).
   The A4 rows of Table \@ref(tab:stage3-coverage) come from
   `43-g10-coverage.R`, which applies the same method to the A4 refits
   of `41-run-g10-backfill.R`, checks that its bounds for the selection
@@ -3456,18 +3528,18 @@ scripts are the same for both sets. All paths below are under
   producing `carryover-sensitivity/referee-variants/block-{N,A,S}/`
   with `summary.rds`, `selection.rds`, `paired.rds`, `preflight.rds`,
   `meta.rds` and the job's `provenance.yml`. Tables
-  S5, S6 and
-  S12 are drawn from them. Because these cells
+  S5 and S6 are drawn from them. Table S12 is drawn from the with-row fits of block S
+  (`published/a5-baseline/` and `published/ladder-baseline/`). Because these cells
   have their own seeds, comparisons between them and any other stored
   cell are unpaired. The runs also fitted the A3 formula at a fixed
   analysis half-life (`E3fix_cr2`), which is not reported. The null
   cells
   with a prognostic placebo pathway (block N) belong to the companion
   paper and are not reported here.
-- A4 in the other families: `41-run-g10-backfill.R` regenerates each
-  stored trial of jobs 27, 21, 32, 33 and 37 from its stored seed and
-  refits the stored selection variant (`E7cr2`) and fits A4 to it
-  (2026-10-31), writing `carryover-sensitivity/g10-backfill/`. The
+- A4 in the other families, parameter set 2 only: `41-run-g10-backfill.R`
+  regenerates each stored trial of jobs 27, 21, 32, 33 and 37 from its
+  stored seed and refits the stored selection variant (`E7cr2`) and fits
+  A4 to it (2026-10-31), writing `carryover-sensitivity/g10-backfill/`. The
   refit of `E7cr2` is the pairing check: a replicate is used only if
   it reproduces the stored fit, which held in
   54,989 of 55,000 replicates (`guard.rds`).
@@ -3485,13 +3557,17 @@ scripts are the same for both sets. All paths below are under
   `--g9` refits the selection variant (job 7, `g9-random-slope/`),
   which is not reported.
 - Ladder tables and figures: `37-ladder-tables-figures.R --scope
-  predictive` reads only stored data, in a few seconds, and writes the
-  CSV files in `carryover-sensitivity/ladder-predictive/` and the three
-  figures
-  `analysis/figures/02-ladder-fig{1-size,2-power,3-calibration}-predictive`
+  predictive` reads only stored data, in a few seconds. With
+  `LADDER_ROW=1` it uses the with-row fits, writes the CSV files in
+  `carryover-sensitivity/ladder-predictive-row-published/` and writes the
+  three figures
+  `analysis/figures/02-ladder-fig{1-size,2-power,3-calibration}-predictive-published-row`
   (Tables \@ref(tab:tab-spec-summary), \@ref(tab:tab-ladder-inc) and
   \@ref(tab:tab-ladder-score), Figures \@ref(fig:fig-ladder-size),
   \@ref(fig:fig-ladder-power) and \@ref(fig:fig-ladder-calibration)).
+  Without `LADDER_ROW` it writes the ladder without the row
+  (`ladder-predictive-published/`). The supplement reads that ladder for
+  the isolation steps, the selection variant and Table S18.
   `37-ladder-README.md` documents its definitions and known limits.
 - Sample size for A4: `46-run-sample-size.R` fits A4 and A2 over a
   grid of five values of $N$ per $c_{bm}$ (listed in the script; for
@@ -3570,11 +3646,12 @@ scripts are the same for both sets. All paths below are under
   files, and `37-ladder-tables-figures.R` reads `all.rds`, so the
   isolation run must precede the ladder script.
 
-Table and figure sources by job are as follows. Job 27 supplies Table
-\@ref(tab:tab-ref-cell), Figure \@ref(fig:fig-power-by-half-life),
-Table S1 and the two heatmaps. Job 26 supplies the decay-form comparison,
-the relative loss of A1 and the mean null rejection rate quoted in
-Section \@ref(sec-part2-a3).
+Table and figure sources by job are as follows. Job 27 supplies the
+trials behind Table \@ref(tab:tab-ref-cell), Figure
+\@ref(fig:fig-power-by-half-life), Table S1 and the two heatmaps, whose
+fits include the baseline row. Job 26 supplies the decay-form
+comparison, the relative loss of A1 and the mean null rejection rate
+quoted in Section \@ref(sec-part2-a3), all fitted without the row.
 
 The fitting functions for every specification (`fit_spec_s7`,
 `cr2_extract`, `select_half_life_aic`, `fit_spec_e0`,

@@ -347,6 +347,22 @@ lad_B  <- read.csv(file.path(lad_dir, 'ladder-table-B.csv'),
 lad_C  <- read.csv(file.path(lad_dir, 'ladder-table-C.csv'),
                    stringsAsFactors = FALSE)
 lad_fam <- lad_long |> filter(level == 'family')
+## Steps that exist only in the ladder fitted without the baseline row:
+## the isolation analyses (E0n, E0nc, E1nc) and the selection variant
+## (G10 to G9). The with-row ladder above has no such steps.
+lad_An_plain <- read.csv(file.path(p02_derived('ladder-predictive'),
+                                   'ladder-table-A-numeric.csv'),
+                         stringsAsFactors = FALSE)
+incp <- function(step, f = '1', w = 'power_diff') {
+  x <- lad_An_plain |> filter(step_id == step, family == f)
+  stopifnot(nrow(x) == 1)
+  x[[w]]
+}
+incp_rng <- function(step, w = 'power_diff') {
+  x <- (lad_An_plain |> filter(step_id == step))[[w]]
+  stopifnot(length(x) > 0, !anyNA(x))
+  sprintf('%+.3f to %+.3f', min(x), max(x))
+}
 ## One family-level value (size, power, kappa, coverage) of an
 ## analysis. The filter must identify exactly one row.
 lv <- function(a, q, f = '1', w = 'value') {
@@ -581,17 +597,18 @@ st3_g9g8 <- s27 |> filter(c_bm == 0, method %in% c('E2cr2', 'E7cr2')) |>
   with(max(abs(E7cr2 - E2cr2)))
 
 ## ---- stage3-selection computations (A4 selected half-life) ----
-## Half-life selected by A4 (stored E7null_cr2) per replicate, from the
-## backfill refits of the job-27 grid and the supplementary study,
-## Hybrid design, guarded replicates only.
+## Half-life selected by A4 with the baseline row (a5-baseline/all.rds,
+## stored code E7null_cr2 after the relabeling above), per replicate,
+## Hybrid cells of the job-27 grid and the supplementary study. The
+## 2,000-replicate size cells and the independent-seed runs have no
+## with-row fit.
 sel_meta <- bind_rows(
   sgf |> distinct(cell_id, t1half),
   cell_meta27 |> filter(design == 'Hybrid') |> distinct(cell_id, t1half))
 stopifnot(!anyDuplicated(sel_meta$cell_id))
-m9 <- bf_all |>
+m9 <- row_all |>
   filter(method == 'E7null_cr2', source %in% c('gf', 't1'),
-         unname(design) == 'Hybrid', converged, !is.na(h)) |>
-  semi_join(bf_ok, by = c('source', 'cell_id', 'rep')) |>
+         unname(design) == 'Hybrid', valid, !is.na(h)) |>
   inner_join(sel_meta, by = 'cell_id') |>
   group_by(true_t1half = t1half, N = unname(N)) |>
   summarise(n = n(), p_0.25 = mean(h == 0.25), p_0.5 = mean(h == 0.5),
@@ -599,6 +616,7 @@ m9 <- bf_all |>
   arrange(true_t1half, N)
 stopifnot(all(abs(m9$p_0.25 + m9$p_0.5 + m9$p_1 + m9$p_2 - 1) < 1e-9))
 m9_05 <- m9 |> filter(true_t1half == 0.5)
+m9_1 <- m9 |> filter(true_t1half == 1)
 
 ## ---- sample-size study (formerly the ss-setup chunk) ----
 ## 46-run-sample-size.R (six simrun jobs, 2026-11-11) and
@@ -763,6 +781,14 @@ sapp <- function(d, vs, w = 'diff') sap_pool[[w]][sap_pool$design == d &
 ## parameter set 2 A2 was ahead in every CO cell; under set 1 it is
 ## ahead in two of four.)
 stopifnot(abs(sapp('CO', 'A2')) < 2 * sapp('CO', 'A2', 'se'))
+## A1 minus A0 at equal size in each cell of the 30-cell grid at
+## t1/2 = 1 week (fits without the baseline row; Table S16).
+sap_a1_a0 <- sap |>
+  select(design, N, c_bm, analysis, power_adj) |>
+  pivot_wider(names_from = analysis, values_from = power_adj) |>
+  mutate(d = A1 - A0)
+stopifnot(nrow(sap_a1_a0) == 12)
+sap_a1_a0_n5 <- sum(abs(sap_a1_a0$d) <= 0.05)
 
 ## ---- sensitivity to the parameter set ----
 ## Family-level size and power of A0 to A4 under both parameter sets,
@@ -794,6 +820,10 @@ sens_sz_max <- max(abs(sens_sz$published - sens_sz$simcore2026)[sens_sz$a != 'A0
 ## The supplement says A0 is more liberal under set 1 in families 2 to 4.
 stopifnot(with(sens_sz[sens_sz$a == 'A0' & sens_sz$family %in% c('2', '3', '4'), ],
                all(published > simcore2026)))
+## Family 1 power of one analysis under set 1, fitted without the baseline
+## row (the reference alternatives of the 30-cell grid).
+sens_pw_pub <- function(a) sens_pw$published[sens_pw$family == '1' &
+                                              sens_pw$a == a]
 
 ## ---- the analysis exactly as published, and its chain to A1 ----
 ## 54-run-a0-published.R refits the stored trials of the 30-cell grid
@@ -852,8 +882,8 @@ if (has_chain) {
 }
 
 ## A0 and A1 at the six null cells of the 30-cell grid, by design. The
-## text says A0 is above the 500-replicate two-MCSE band in every cell
-## and A1 is below nominal in all but at most one.
+## text gives the number of cells in which A0 is above the 500-replicate
+## two-MCSE band (e0_above) and in which A1 is at or above 0.05 (g1_above).
 e0_d <- function(d) range(n6$reject[n6$method == 'E0' & n6$design == d])
 band500 <- 0.05 + c(-2, 2) * sqrt(0.05 * 0.95 / 500)
 e0_above <- sum(e0_6 > band500[2])

@@ -1389,3 +1389,9 @@
 | `02-carryover-sensitivity-2026-12-08-0751-84ab8ded2-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/report.Rmd` | `84ab8ded2-wip` | 2026-12-08 07:51 PST |
 | `supplement-2026-12-08-0752-84ab8ded2-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/supplement.Rmd` | `84ab8ded2-wip` | 2026-12-08 07:52 PST |
 | `16-missing-data-process-2026-12-08-1213-5a656579f-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/16-missing-data-process/report.Rmd` | `5a656579f-wip` | 2026-12-08 12:13 PST |
+| `02-carryover-sensitivity-2026-12-08-1222-35f9f83c8.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/report.Rmd` | `35f9f83c8` | 2026-12-08 12:22 PST |
+| `02-carryover-sensitivity-2026-12-08-1235-35f9f83c8-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/report.Rmd` | `35f9f83c8-wip` | 2026-12-08 12:35 PST |
+| `supplement-2026-12-08-1235-35f9f83c8-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/supplement.Rmd` | `35f9f83c8-wip` | 2026-12-08 12:35 PST |
+| `02-carryover-sensitivity-2026-12-08-1237-35f9f83c8-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/report.Rmd` | `35f9f83c8-wip` | 2026-12-08 12:37 PST |
+| `supplement-2026-12-08-1237-35f9f83c8-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/supplement.Rmd` | `35f9f83c8-wip` | 2026-12-08 12:37 PST |
+| `02-carryover-sensitivity-2026-12-08-1241-35f9f83c8-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/report.Rmd` | `35f9f83c8-wip` | 2026-12-08 12:41 PST |

@@ -440,93 +440,14 @@ stopifnot(all(krms_d > 0), max(krms_d) < 0.04,
 
 
 ## ---- scen-setup (formerly a report.Rmd chunk) ----
-null_lab <- c(hybrid_null = 'Hybrid', olbdc_null = 'OL+BDC',
-              t1hifhi_null = '$t_{1/2} = 2$ wk',
+null_lab <- c(t1hifhi_null = '$t_{1/2} = 2$ wk',
               shapemis_null = 'Weibull $k = 2$ data')
-alt_lab <- c(hybrid_alt = 'Hybrid, $c_{bm} = 0.45$',
-             hybrid_alt_lo = 'Hybrid, $c_{bm} = 0.25$',
-             olbdc_alt = 'OL+BDC, $c_{bm} = 0.45$',
-             t1hifhi_alt = '$t_{1/2} = 2$ wk, $c_{bm} = 0.25$',
+alt_lab <- c(t1hifhi_alt = '$t_{1/2} = 2$ wk, $c_{bm} = 0.25$',
              shapemis_alt = 'Weibull $k = 2$ data, $c_{bm} = 0.25$')
 e0_null <- s21$reject[s21$method == 'E0' & s21$cell %in% names(null_lab)]
 n6 <- s27 |> filter(c_bm == 0)
 e0_6 <- n6$reject[n6$method == 'E0']
 g1_6 <- n6$reject[n6$method == 'E1']
-
-## ---- iso-numbers (formerly a report.Rmd chunk) ----
-iso_lab <- c(E0 = 'A0', E0n = 'E0n', E0nc = 'E0nc', E1nc = 'E1nc',
-             E1 = 'A1')
-iso_rep <- unique(iso$n[iso$method != 'E0nc'])
-stopifnot(length(iso_rep) == 1,
-          all(iso$nonconv[iso$method != 'E0nc'] == 0),
-          setequal(as.character(unique(iso$method)), names(iso_lab)))
-iso_nc_max <- max(iso_rep - iso$n)
-iso_rw <- iso_all |>
-  mutate(rej = ifelse(converged & !is.na(p_value), p_value < 0.05, NA)) |>
-  select(cell_id, design, N, c_bm, t1half, rep, method, rej) |>
-  pivot_wider(names_from = method, values_from = rej)
-iso_pw <- iso_all |>
-  select(cell_id, rep, method, p_value) |>
-  pivot_wider(names_from = method, values_from = p_value)
-## Software and df method: largest p-value difference between E0 and
-## E0n over all replicates.
-iso_dp_sw <- max(abs(iso_pw$E0 - iso_pw$E0n), na.rm = TRUE)
-## The exclusion rule of E0 drops no patient in this grid.
-iso_no_drop <- all(iso_all$n_pat == iso_all$N)
-stopifnot(iso_no_drop)
-pd <- function(x, y) {
-  ok <- !is.na(x) & !is.na(y)
-  d <- as.numeric(y[ok]) - as.numeric(x[ok])
-  c(mean(d), sd(d) / sqrt(sum(ok)))
-}
-iso_st <- iso_rw |>
-  group_by(design, N, c_bm, t1half) |>
-  summarise(car_d = pd(E0n, E0nc)[1], car_se = pd(E0n, E0nc)[2],
-            de_d = pd(E0n, E1nc)[1], de_se = pd(E0n, E1nc)[2],
-            car1_d = pd(E1nc, E1)[1], car1_se = pd(E1nc, E1)[2],
-            .groups = 'drop')
-iso_de_null <- iso_st |> filter(c_bm == 0, design != 'CO')
-iso_de_alt <- iso_st |> filter(c_bm > 0, design != 'CO')
-iso_de_co <- iso_st |> filter(design == 'CO')
-stopifnot(all(iso_de_co$de_d == 0))
-iso_alt <- iso_st |> filter(c_bm > 0)
-iso_gain <- iso_alt |> filter(car_d > 0)
-iso_t1 <- iso_alt |> filter(t1half == 1)
-## Pooled null rejection rate by design and analysis (over N).
-iso_null <- iso_rw |>
-  filter(c_bm == 0) |>
-  pivot_longer(all_of(names(iso_lab)), names_to = 'method',
-               values_to = 'rej') |>
-  filter(!is.na(rej)) |>
-  group_by(design, method) |>
-  summarise(p = mean(rej), n = n(), .groups = 'drop') |>
-  mutate(mcse = sqrt(p * (1 - p) / n))
-inull <- function(d, m, w = 'p') {
-  x <- iso_null |> filter(design == d, method == m)
-  stopifnot(nrow(x) == 1)
-  x[[w]]
-}
-iso_k <- function(m, ...) iso |> filter(method == m, c_bm == 0, ...) |>
-  pull(kappa)
-iso_cell <- function(m, d, nn, cb, th, w) {
-  x <- iso |> filter(method == m, design == d, N == nn,
-                     abs(c_bm - cb) < 1e-9, abs(t1half - th) < 1e-9)
-  stopifnot(nrow(x) == 1)
-  x[[w]]
-}
-iso_ratio <- iso |>
-  filter(method %in% c('E0n', 'E0nc')) |>
-  select(design, N, c_bm, t1half, method, mean_est, mean_se, emp_sd) |>
-  pivot_wider(names_from = method,
-              values_from = c(mean_est, mean_se, emp_sd)) |>
-  mutate(se_ratio = mean_se_E0nc / mean_se_E0n,
-         sd_ratio = emp_sd_E0nc / emp_sd_E0n,
-         shrink = 1 - mean_est_E0nc / mean_est_E0n)
-iso_shr <- function(d, th) {
-  x <- iso_ratio |> filter(c_bm > 0, t1half == th, design %in% d)
-  100 * range(x$shrink)
-}
-pct <- function(x) sprintf('%.0f', x)
 
 ## ---- stage4-grid (formerly a report.Rmd chunk) ----
 sB <- sgf |>
@@ -589,268 +510,109 @@ stopifnot(all(abs(m9$p_0.25 + m9$p_0.5 + m9$p_1 + m9$p_2 - 1) < 1e-9))
 m9_05 <- m9 |> filter(true_t1half == 0.5)
 m9_1 <- m9 |> filter(true_t1half == 1)
 
-## ---- sample-size study (formerly the ss-setup chunk) ----
-## 46-run-sample-size.R (six simrun jobs, 2026-11-11) and
-## 47-sample-size-curves.R; 48-reconcile-sample-size-paper01.R compares
-## the published Hybrid run with the companion paper's runs.
-ss_dir <- here::here('analysis/data/carryover-sensitivity')
-ss_n80 <- read.csv(file.path(ss_dir, 'sample-size-n80.csv'))
-ss_fit <- read.csv(file.path(ss_dir, 'sample-size-fit.csv'))
-ss_sep <- read.csv(file.path(ss_dir, 'sample-size-sepcheck.csv'))
-ss_rec <- read.csv(file.path(ss_dir, 'sample-size-reconcile.csv'))
-ss_reps <- min(vapply(Sys.glob(file.path(ss_dir, 'sample-size-*-*',
-                                         'meta.rds')),
-                      function(f) readRDS(f)$reps, numeric(1)))
+## ---- sample-size study, with the baseline row ----
+## sspower and ssnull of 79-run-extensions-baseline.R (simrun job 82 and a
+## local run, 500 trials per cell, parameter set 1) summarized by
+## 84-sample-size-baseline-curves.R.
+ss_dir <- here::here(
+  'analysis/data/carryover-sensitivity/published/extensions-baseline')
+ss_n80 <- read.csv(file.path(ss_dir, 'sample-size-baseline-n80.csv')) |>
+  mutate(params = 'published')
+ss_fit <- read.csv(file.path(ss_dir, 'sample-size-baseline-fit.csv'))
+ss_sep <- read.csv(file.path(ss_dir, 'sample-size-baseline-sepcheck.csv'))
+ss_cells <- read.csv(file.path(ss_dir, 'sample-size-baseline-cells.csv'))
+ss_reps <- 500L
+stopifnot(nrow(ss_fit) == 18L, all(ss_cells$n >= 450L))
 ssN <- function(p, d, h, cb, a = 'A4', w = 'N80') {
-  x <- ss_n80[ss_n80$params == p & ss_n80$design == d &
-                ss_n80$t1half == h & abs(ss_n80$c_bm - cb) < 1e-9 &
-                ss_n80$analysis == a, ]
+  stopifnot(p == 'published')
+  x <- ss_n80[ss_n80$design == d & ss_n80$t1half == h &
+                abs(ss_n80$c_bm - cb) < 1e-9 & ss_n80$analysis == a, ]
   stopifnot(nrow(x) == 1)
   x[[w]]
 }
-## A2 needs a constant multiple of A4's N within a (set, design, t1/2),
+## A2 needs a constant multiple of A4's N within a (design, t1/2),
 ## because the curve model scales with c_bm sqrt(N).
 ss_ratio <- ss_n80 |>
   filter(abs(c_bm - 0.3) < 1e-9) |>
-  select(params, design, t1half, analysis, N80) |>
+  select(design, t1half, analysis, N80) |>
   pivot_wider(names_from = analysis, values_from = N80) |>
   mutate(r = A2 / A4)
 ssr <- function(d, h) {
   x <- ss_ratio |> filter(design == d, t1half == h)
-  lo <- sprintf('%.0f', 100 * (min(x$r) - 1))
-  hi <- sprintf('%.0f', 100 * (max(x$r) - 1))
-  if (lo == hi) lo else paste(lo, 'to', hi)
+  sprintf('%.0f', 100 * (x$r - 1))
 }
-## The text says A2 needs more N than A4 at a 1-week half-life in
-## Hybrid and OL+BDC, and that the two are within a few percent
-## elsewhere.
+## A2 needs more N than A4 at a 1-week half-life in Hybrid and OL+BDC and
+## is within 6 percent of it elsewhere.
 stopifnot(all(ss_ratio$r[ss_ratio$t1half == 1 & ss_ratio$design != 'CO'] > 1.1),
           all(abs(ss_ratio$r[!(ss_ratio$t1half == 1 & ss_ratio$design != 'CO')] - 1) < 0.06))
-## The companion paper's A4 runs by serial correlation (Hybrid,
-## starting values; 19-g9-planning-and-fig4b.R block N at rho 0.5, 0.7
-## and 0.9). c_bm = 0.25 is the value common to all three.
-rho_root <- here::here('analysis/data/quick-sim/carryover-closed-form',
-                       'published-planning')
-rho_n80 <- bind_rows(lapply(c(0.5, 0.7, 0.9), function(r) {
-  f <- file.path(rho_root, if (r == 0.7) 'block-N' else
-                   file.path(sprintf('rho%.1f', r), 'block-N'), 'n80-g10.csv')
-  read.csv(f) |> mutate(rho = r)
-})) |>
-  filter(abs(c_bm - 0.25) < 1e-9, !extrapolated)
-rho_r <- rho_n80 |>
-  select(rho, t_half, N80_G) |>
-  pivot_wider(names_from = rho, values_from = N80_G, names_prefix = 'r') |>
-  mutate(r09 = r0.9 / r0.7, r05 = r0.5 / r0.7)
-stopifnot(nrow(rho_r) == 3, !anyNA(rho_r))
-## A4 power at the closed-form (E9) N of the companion paper, from the
-## same driver's planning block (rho 0.7). Cells whose closed-form N
-## exceeded the cap of 400 were run at 400 and are left out of the
-## range quoted in the text; Table S15 shows them flagged.
-e9_g10 <- read.csv(file.path(rho_root, 'planning-g10.csv')) |>
-  filter(N_label == 'N80_E9')
-e9_g10_p <- range(e9_g10$power[!e9_g10$capped])
-stopifnot(nrow(e9_g10) == 27, sum(!e9_g10$capped) == 20,
-          all(e9_g10$power[!e9_g10$capped] > 0.8))
-ss_p_ratio <- ss_n80 |>
-  filter(analysis == 'A4') |>
-  select(params, design, t1half, c_bm, N80) |>
-  pivot_wider(names_from = params, values_from = N80) |>
-  mutate(r = published / simcore2026)
 
-## Coverage of A3 and A4 in family 1 and family S
-## (49-coverage-family1-s.R; referee report 2026-11-14, M2).
-m6 <- read.csv(file.path(rr_dir, 'm6-coverage-family1-s.csv'))
-m6_cell <- m6 |> filter(level == 'cell')
-m6_sum <- m6 |> filter(level == 'summary')
-m6_ref <- m6_cell |>
-  filter(family == '1', design == 'Hybrid', N == 70, c_bm == 0.45,
-         t1half == 1)
-stopifnot(nrow(m6_ref) == 2, nrow(m6_sum) == 4)
+## Coverage of A3 and A4 with the baseline row, families 1 to 4
+## (85-coverage-baseline.R, from the stored per-replicate fits).
+cov_cells <- read.csv(file.path(row_dir, 'coverage-baseline',
+                                'coverage-cells.csv'))
+cov_sum <- read.csv(file.path(row_dir, 'coverage-baseline',
+                              'coverage-summary.csv'))
+m6_ref <- cov_cells |>
+  filter(group == '1', design == 'Hybrid', N == 70, c_bm == 0.45,
+         grepl('t1.00$', cell_id))
+stopifnot(nrow(m6_ref) == 2, nrow(cov_sum) == 6)
+cov_g <- function(a, g, w, n = NA) {
+  x <- cov_sum[cov_sum$analysis == a & cov_sum$group == g &
+                 (is.na(n) | cov_sum$N == n), ]
+  stopifnot(nrow(x) == 1)
+  x[[w]]
+}
 ## The smallest calibration ratio of A4 at any alternative cell with
-## stored per-replicate output (families 1 to 4 and S).
-k_g10_min <- min(m6_cell$kappa[m6_cell$method == 'G10'])
+## stored per-replicate output (families 1 to 4).
+k_g10_min <- min(cov_cells$kappa[cov_cells$analysis == 'A4'])
 
-## Size of A4 and A2 at the large N of the sample-size table
-## (46-run-sample-size.R --null; referee report 2026-11-14, M1).
-ssnull <- bind_rows(lapply(
-  list.files(here::here('analysis/data/carryover-sensitivity'),
-             pattern = '^sample-size-null-', full.names = TRUE),
-  function(d) readRDS(file.path(d, 'summary.rds')) |>
-    mutate(params = readRDS(file.path(d, 'meta.rds'))$params))) |>
-  mutate(analysis = c(E1cr2 = 'A2', E7null_cr2 = 'A4')[method])
-## Two-MCSE band at 1,000 replicates.
-ssnull_band <- c(0.036, 0.064)
-stopifnot(nrow(ssnull) == 60, all(ssnull$n >= 990),
-          all(ssnull$reject[ssnull$analysis == 'A4'] >= ssnull_band[1] &
-                ssnull$reject[ssnull$analysis == 'A4'] <= ssnull_band[2]))
+## Size at the large N of the sample-size table (ssnull, 500 trials per
+## cell; two-MCSE band [0.031, 0.069]).
+ssnull <- read.csv(file.path(ss_dir, 'sample-size-baseline-size.csv')) |>
+  filter(analysis %in% c('A2', 'A3', 'A4'))
+ssnull_band <- c(0.031, 0.069)
+stopifnot(nrow(ssnull) == 36L, all(ssnull$n >= 450L))
 ssn_rng <- function(a, w = 'reject') range(ssnull[[w]][ssnull$analysis == a])
+ssn_out <- function(a) ssnull[ssnull$analysis == a &
+                                (ssnull$reject < ssnull_band[1] |
+                                   ssnull$reject > ssnull_band[2]), ]
 ## Calibration of A4 under the alternative in the sample-size runs.
-ss_alt_k <- bind_rows(lapply(
-  list.files(here::here('analysis/data/carryover-sensitivity'),
-             pattern = '^sample-size-(simcore2026|published)-',
-             full.names = TRUE),
-  function(d) readRDS(file.path(d, 'summary.rds'))))
-ss_k <- function(m, h) mean(ss_alt_k$kappa[ss_alt_k$method == m &
+ss_alt_k <- ss_cells[ss_cells$c_bm > 0, ]
+ss_k <- function(m, h) mean(ss_alt_k$kappa[ss_alt_k$analysis == m &
                                              ss_alt_k$t1half == h])
-ss_k_cor <- with(ss_alt_k[ss_alt_k$method == 'E7null_cr2' &
-                            ss_alt_k$t1half == 1, ], cor(N, kappa))
-## Failed fits of the sample-size runs refitted with an nlminb fallback
-## (51-refit-failed-fits.R; referee report 2026-11-15, minor 12).
-ss_refit <- bind_rows(lapply(c('simcore2026', 'published'), function(p)
-  read.csv(file.path(rr_both, sprintf('sample-size-refits-%s.csv', p)))))
-ss_refit_cells <- bind_rows(lapply(c('simcore2026', 'published'), function(p)
-  read.csv(file.path(rr_both, sprintf('sample-size-refit-cells-%s.csv', p)))))
-ss_refit_n <- sum(!ss_refit$stored_ok)
-## The Reproducibility section says the guard held in all but one fit.
-stopifnot(all(ss_refit$opt[!ss_refit$stored_ok] == 'nlminb'),
-          all(ss_refit_cells$n_still_failed == 0),
-          sum(!ss_refit$guard) == 1)
-ss_refit_d <- range(ss_refit_cells$reject_refit -
-                      ss_refit_cells$reject_stored)
-## Selection-aware intervals for A4 at the reference cell: parametric
-## bootstrap repeating the selection (52-a4-bootstrap-interval.R and
-## 53-a4-bootstrap-summary.R; referee report 2026-11-15, suggestion 2).
-## Not yet run under the published set: a4b is NULL there and a4bc()
-## returns NA, so the text prints NA until 52-a4-bootstrap-interval.R
-## is run for it.
-has_a4b <- file.exists(file.path(rr_dir, 'a4-bootstrap-coverage.csv'))
-a4b <- if (has_a4b) read.csv(file.path(rr_dir, 'a4-bootstrap-coverage.csv')) else NULL
-if (has_a4b) stopifnot(nrow(a4b) == 5, all(a4b$n == a4b$n[1]), a4b$n[1] >= 490,
-          a4b$min_boot[1] >= 180,
-          ## Section 3.4: misses fall mostly on the side nearer zero.
-          all(a4b$miss_high > a4b$miss_low),
-          ## '... and slightly overstates it.'
-          a4b$mean_sd_boot[1] > a4b$sd_est[1],
-          a4b$mean_sd_boot[1] < 1.15 * a4b$sd_est[1])
-a4bc <- function(i, w = 'coverage') if (is.null(a4b)) NA_real_ else
-  a4b[[w]][a4b$interval == i]
+ss_k_cor <- with(ss_alt_k[ss_alt_k$analysis == 'A4' & ss_alt_k$t1half == 1, ],
+                 cor(N, kappa))
 ## Smallest A4 calibration ratio in any single alternative cell, over
-## families 1 and S and the sample-size runs (referee report
-## 2026-11-15, M3d).
-k_a4_min <- min(k_g10_min,
-                ss_alt_k$kappa[ss_alt_k$method == 'E7null_cr2'])
+## the coverage cells and the sample-size runs, all with the baseline row.
+k_a4_min <- min(k_g10_min, ss_alt_k$kappa[ss_alt_k$analysis == 'A4'])
 
 ## Size-adjusted power of A0 to A4 on the 30-cell grid at t1/2 = 1
 ## week (50-size-adjusted-power.R; referee report 2026-11-14, M3).
-sap <- read.csv(file.path(rr_dir, 'size-adjusted-power-f1.csv'))
-sap_pair <- read.csv(file.path(rr_dir, 'size-adjusted-power-f1-paired.csv'))
+sap <- read.csv(file.path(row_dir, 'coverage-baseline', 'size-adjusted-power-f1.csv'))
+sap_pair <- read.csv(file.path(row_dir, 'coverage-baseline', 'size-adjusted-power-f1-paired.csv'))
 stopifnot(nrow(sap) == 60, nrow(sap_pair) == 24)
 sapd <- function(d, vs) sap_pair$diff[sap_pair$design == d & sap_pair$vs == vs]
 sapse <- function(d, vs) sap_pair$se[sap_pair$design == d & sap_pair$vs == vs]
 ## The text says A4 leads the size-adjusted A0 in every Hybrid and
-## OL+BDC cell and trails it in every CO cell.
-stopifnot(all(sapd('Hybrid', 'A0') > 0), all(sapd('OLBDC', 'A0') > 0),
-          all(sapd('CO', 'A0') < 0))
+## OL+BDC cell.
+stopifnot(all(sapd('Hybrid', 'A0') > 0), all(sapd('OLBDC', 'A0') > 0))
 ## Pooled over the four alternative cells of a design (referee report
 ## 2026-11-15, M2).
-sap_pool <- read.csv(file.path(rr_dir, 'size-adjusted-power-f1-pooled.csv'))
+sap_pool <- read.csv(file.path(row_dir, 'coverage-baseline', 'size-adjusted-power-f1-pooled.csv'))
 stopifnot(nrow(sap_pool) == 6)
 sapp <- function(d, vs, w = 'diff') sap_pool[[w]][sap_pool$design == d &
                                                    sap_pool$vs == vs]
 ## Under CO, A4 and A2 are within Monte Carlo error of each other once
-## sizes are equal; the text says so for the pooled difference. (Under
-## parameter set 2 A2 was ahead in every CO cell; under set 1 it is
-## ahead in two of four.)
+## sizes are equal; the text says so for the pooled difference.
 stopifnot(abs(sapp('CO', 'A2')) < 2 * sapp('CO', 'A2', 'se'))
 ## A1 minus A0 at equal size in each cell of the 30-cell grid at
-## t1/2 = 1 week (fits without the baseline row; Table S16).
+## t1/2 = 1 week (with the baseline row; Table S8).
 sap_a1_a0 <- sap |>
   select(design, N, c_bm, analysis, power_adj) |>
   pivot_wider(names_from = analysis, values_from = power_adj) |>
   mutate(d = A1 - A0)
 stopifnot(nrow(sap_a1_a0) == 12)
 sap_a1_a0_n5 <- sum(abs(sap_a1_a0$d) <= 0.05)
-
-## ---- sensitivity to the parameter set ----
-## Family-level size and power of A0 to A4 under both parameter sets,
-## from the ladder output of 37-ladder-tables-figures.R for each set.
-## Read by explicit path, so the comparison does not depend on
-## PAPER02_PARAMS.
-sens_codes <- c(E0 = 'A0', G1 = 'A1', G6 = 'A2', G8 = 'A3', G10 = 'A4')
-sens <- bind_rows(lapply(c(published = 'ladder-predictive-published',
-                           simcore2026 = 'ladder-predictive'), function(d)
-  read.csv(file.path(here::here('analysis/data/carryover-sensitivity'), d,
-                     'ladder-long.csv'), colClasses = c(family = 'character'))),
-  .id = 'params') |>
-  filter(level == 'family', quantity %in% c('size', 'power'),
-         analysis %in% names(sens_codes)) |>
-  mutate(a = unname(sens_codes[analysis])) |>
-  select(params, family, quantity, a, value, mcse)
-stopifnot(nrow(sens) == 2 * nrow(distinct(sens, family, quantity, a)),
-          all(c('published', 'simcore2026') %in% sens$params))
-sens_w <- sens |>
-  select(-mcse) |>
-  pivot_wider(names_from = params, values_from = value)
-## Power is lower under set 1 in every family and analysis.
-sens_pw <- sens_w |> filter(quantity == 'power')
-stopifnot(all(sens_pw$published < sens_pw$simcore2026))
-sens_pw_ratio <- range(sens_pw$published / sens_pw$simcore2026)
-## Size moves by at most this much between the sets, A0 excepted.
-sens_sz <- sens_w |> filter(quantity == 'size')
-sens_sz_max <- max(abs(sens_sz$published - sens_sz$simcore2026)[sens_sz$a != 'A0'])
-## The supplement says A0 is more liberal under set 1 in families 2 to 4.
-stopifnot(with(sens_sz[sens_sz$a == 'A0' & sens_sz$family %in% c('2', '3', '4'), ],
-               all(published > simcore2026)))
-## Family 1 power of one analysis under set 1, fitted without the baseline
-## row (the reference alternatives of the 30-cell grid).
-sens_pw_pub <- function(a) sens_pw$published[sens_pw$family == '1' &
-                                              sens_pw$a == a]
-
-## ---- the analysis exactly as published, and its chain to A1 ----
-## 54-run-a0-published.R refits the stored trials of the 30-cell grid
-## with the published analysis (E0p: lmer, Satterthwaite, baseline row,
-## no expectancy term), then changes one element at a time: E0pn
-## (nlme, same model), E0pnc (adds corCAR1), and A1 (drops the baseline
-## row). Replicates whose E0 refit does not reproduce the stored fit
-## are excluded from every method. Only the set-1 run has the chain.
-ch_dir <- p02_run('a0-published')
-ch_all <- readRDS(file.path(ch_dir, 'all.rds'))
-ch_guard <- readRDS(file.path(ch_dir, 'guard.rds'))
-has_chain <- all(c('E0p', 'E0pn', 'E0pnc', 'E1') %in% ch_all$method)
-if (has_chain) {
-  ch_ok <- ch_guard |> filter(match) |> select(cell_id, rep)
-  ch_excl <- nrow(ch_guard) - nrow(ch_ok)
-  ## The guard excludes a handful of replicates; E1 must reproduce the
-  ## stored A1 fit in every kept replicate, up to the optimizer
-  ## tolerance of nlme (largest difference 4e-5 on estimates of order 5).
-  stopifnot(ch_excl <= 10,
-            max(ch_guard$e1_diff[ch_guard$match], na.rm = TRUE) < 1e-4)
-  ch_w <- ch_all |>
-    semi_join(ch_ok, by = c('cell_id', 'rep')) |>
-    mutate(rej = as.numeric(p_value < 0.05)) |>
-    select(cell_id, rep, design, N, c_bm, t1half, method, rej, converged) |>
-    pivot_wider(names_from = method, values_from = c(rej, converged))
-  ## A replicate in which any method failed to converge is dropped from
-  ## all of them, so every comparison stays paired.
-  ch_conv <- Reduce(`&`, ch_w[grep('^converged_', names(ch_w))])
-  ch_nc <- sum(!ch_conv)
-  stopifnot(ch_nc <= 5)
-  ch_w <- ch_w[ch_conv, ]
-  ch_steps <- c(`E0>E0p` = 'design', `E0p>E0pn` = 'software',
-                `E0pn>E0pnc` = 'corCAR1', `E0pnc>E1` = 'baseline row')
-  ## Paired difference of two methods, pooled over the cells of a
-  ## design at the null or at the reference alternative (c_bm = 0.45,
-  ## t1/2 = 1 week), with the paired SE.
-  ch_pair <- function(a, b, d = NULL, alt = FALSE) {
-    x <- ch_w |> filter(t1half == 1, if (alt) c_bm == 0.45 else c_bm == 0)
-    if (!is.null(d)) x <- x |> filter(design %in% d)
-    dd <- x[[paste0('rej_', b)]] - x[[paste0('rej_', a)]]
-    c(diff = mean(dd), se = sd(dd) / sqrt(length(dd)))
-  }
-  ch_rate <- function(m, d = NULL, alt = FALSE) {
-    x <- ch_w |> filter(t1half == 1, if (alt) c_bm == 0.45 else c_bm == 0)
-    if (!is.null(d)) x <- x |> filter(design %in% d)
-    mean(x[[paste0('rej_', m)]])
-  }
-  ## The text says: the published analysis is liberal; the software
-  ## step changes nothing; corCAR1 brings size to the band or below;
-  ## dropping the baseline row lowers power in every design.
-  stopifnot(ch_rate('E0p') > 0.06,
-            all(ch_w$rej_E0p == ch_w$rej_E0pn),
-            ch_rate('E0pnc') <= 0.06,
-            all(vapply(c('CO', 'OLBDC', 'Hybrid'), function(d)
-              ch_pair('E0pnc', 'E1', d, alt = TRUE)['diff'] < 0, logical(1))))
-}
 
 ## A0 and A1 at the six null cells of the 30-cell grid, by design. The
 ## text gives the number of cells in which A0 is above the 500-replicate
@@ -861,58 +623,31 @@ e0_above <- sum(e0_6 > band500[2])
 g1_above <- sum(g1_6 >= 0.05)
 g1_below <- sum(g1_6 < band500[1])
 
-## Relative power loss of A1 from t1/2 = 0 to 1 week in the factorial
-## grid, for the Introduction (the rung-3 chunk recomputes it by design
-## and half-life).
-rl_i <- grid |> filter(dgp_arch == 'mvn', carryover_form == 'exponential',
-                       spec == 'E1', c_bm > 0) |>
-  select(design, N, c_bm, t1half, power) |>
-  pivot_wider(names_from = t1half, values_from = power, names_prefix = 'h') |>
-  mutate(loss1 = 1 - h1 / h0)
+## Relative power loss of A1 from t1/2 = 0 to 1 week in the 30-cell grid
+## at c_bm = 0.45 (with the baseline row), by design and N, for the
+## Introduction and the rung-3 chunk.
+rl_i <- s27 |> filter(method == 'E1', c_bm == 0.45) |>
+  select(design, N, t1half, reject) |>
+  pivot_wider(names_from = t1half, values_from = reject, names_prefix = 'h') |>
+  mutate(loss1 = 1 - h1 / h0, loss05 = 1 - h0.5 / h0)
+stopifnot(nrow(rl_i) == 6, !anyNA(rl_i$loss1))
 rl_pct <- function(d) {
   x <- rl_i$loss1[rl_i$design %in% d]
   sprintf('%.0f to %.0f percent', round(100 * min(x)) + 0, round(100 * max(x)) + 0)
 }
 
-## Mean null rejection of the working-covariance test (A1 and the
-## exposure-weighted predictor without CR2) in the factorial grid.
-wc_null <- grid |>
-  filter(dgp_arch == 'mvn', carryover_form == 'exponential', c_bm == 0,
-         spec %in% c('E1', 'E2')) |>
-  summarise(m = mean(power), lo = min(power), hi = max(power))
+## Calibration ratio of one analysis in the Hybrid reference cell
+## (N = 70, c_bm = 0.45, t1/2 = 1 week), with the baseline row.
+kref <- function(m) {
+  id <- unique(s27$cell_id[s27$design == 'Hybrid' & s27$N == 70 &
+                             s27$c_bm == 0.45 & s27$t1half == 1])
+  x <- row_sum$kappa_row[row_sum$source == 't1' & row_sum$cell_id %in% id &
+                           row_sum$method == m]
+  stopifnot(length(x) == 1)
+  x
+}
 
 ## The text says A2 to A4 are inside the 500-replicate band at the six
 ## null cells (A1 is not, so the CO power ranking is stated by value).
 stopifnot(all(abs(st3n(c('E1cr2', 'E2cr2', 'E7null_cr2')) - 0.05) <=
                 2 * sqrt(0.05 * 0.95 / 500)))
-
-## The text says the order of A1 to A4 by power is the same under both
-## parameter sets, except where two analyses differ by less than their
-## Monte Carlo error. Every pair whose order differs between the sets
-## must be within two (unpaired, so conservative) MCSE in both.
-sens_pairs <- sens |>
-  filter(quantity == 'power', a != 'A0') |>
-  inner_join(sens |> filter(quantity == 'power', a != 'A0'),
-             by = c('params', 'family', 'quantity'),
-             suffix = c('1', '2'), relationship = 'many-to-many') |>
-  filter(a1 < a2) |>
-  mutate(d = value1 - value2, tol = 2 * sqrt(mcse1^2 + mcse2^2)) |>
-  select(params, family, a1, a2, d, tol) |>
-  pivot_wider(names_from = params, values_from = c(d, tol))
-sens_swaps <- sens_pairs |>
-  filter(sign(d_published) != sign(d_simcore2026))
-stopifnot(nrow(sens_swaps) <= 2,
-          all(abs(sens_swaps$d_published) < sens_swaps$tol_published),
-          all(abs(sens_swaps$d_simcore2026) < sens_swaps$tol_simcore2026))
-
-## Typed facts about parameter set 2 in the text: A2 led A4 in all four
-## CO cells at equal size; A3 fell below the band in one family; A2 at
-## OL+BDC, N = 35, rejected at 0.074 in the 30-cell grid.
-s2_sap <- read.csv(file.path(here::here('analysis/data/carryover-sensitivity'),
-                             'referee-reanalysis', 'size-adjusted-power-f1-paired.csv'))
-s2_27 <- readRDS(file.path(here::here('analysis/data/carryover-sensitivity'),
-                           'tier1-g-vs-f-e0', 'summary.rds'))
-stopifnot(all(s2_sap$diff[s2_sap$design == 'CO' & s2_sap$vs == 'A2'] < 0),
-          sum(sens_sz$a == 'A3' & sens_sz$simcore2026 < 0.04) == 1,
-          abs(s2_27$reject[s2_27$c_bm == 0 & s2_27$method == 'E1cr2' &
-                             s2_27$design == 'OLBDC' & s2_27$N == 35] - 0.074) < 5e-4)

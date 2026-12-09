@@ -284,7 +284,7 @@ implemented.
 |---|---|---|
 | `bare-Dbc` | `Dbc` as a symbol outside a code span | 1 |
 | `bare-Sx` | `Sx` as a symbol outside a code span | 3 |
-| `legacy-spec-label` | `A1`, `A2`, `A3` (not in paper 02, which uses A0-A4) | Part 3, specifications |
+| `legacy-spec-label` | `A1`, `A2`, `A3` (not in paper 02, which uses A0b-A4b) | Part 3, specifications |
 | `N-per-path` | a value of $N$ directly qualified as per-path | 4 |
 
 `N-per-path` fires on `$N = 35$ per randomization path` but not on
@@ -642,6 +642,19 @@ labels are unrelated to the legacy stored `A1`/`A2`/`A3` codes of
 output archived before 2026-07-31; paper 02's Reproducibility section
 says so. `notation-lint.pl` exempts paper 02's sources from
 `legacy-spec-label`; the rule still applies to every other document.
+
+**Baseline-row labels A0b to A4b (papers 01 and 02 from 2026-12-09).**
+Both manuscripts display the five rungs with the suffix b, which marks the
+fit with the baseline row: A0b = A0, A1b = A1, A2b = A2, A3b = A3,
+A4b = A4 (stored `E7null_cr2`, G10 in the companion papers). Every
+analysis of paper 02 includes the baseline row, so the suffix is always
+present there. The A0 to A6 paragraph above records the earlier labels.
+The display mapping is `to_a()` in `spec-labels.R`. Stored summary files
+written before this date keep A0 to A4 in their values and column names;
+paper 02's `shared-data.R` relabels them on input. Paper 01 names its two
+paired contrasts in words, the post-baseline contrast (formerly E9) and
+the baseline-row contrast (formerly E9b). The crosswalk to the stored
+codes is in the README of paper 02.
 
 **Why not A/B/C and M1/M2/M3.** The original scheme used A/B/C for
 architectures and `A1`/`A2`/`A3` for specifications, colliding on the letter

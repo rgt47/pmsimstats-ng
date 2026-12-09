@@ -65,8 +65,8 @@ for (i in seq_len(nrow(res))) {
   }
 }
 tab <- bind_rows(out) |>
-  mutate(analysis = c(E0 = 'A0', E1 = 'A1', E1cr2 = 'A2', E2cr2 = 'A3',
-                      E7null_cr2 = 'A4')[method])
+  mutate(analysis = c(E0 = 'A0b', E1 = 'A1b', E1cr2 = 'A2b', E2cr2 = 'A3b',
+                      E7null_cr2 = 'A4b')[method])
 print(as.data.frame(tab |> filter(design == 'Hybrid') |>
   select(N, c_bm, analysis, size, power, power_adj, power_adj_se)),
   digits = 3)
@@ -74,7 +74,7 @@ write.csv(tab, file.path(out_dir, 'size-adjusted-power-f1.csv'),
           row.names = FALSE)
 cat('wrote', file.path(out_dir, 'size-adjusted-power-f1.csv'), '\n')
 
-## Paired differences: A4 against A0 and A2 on the same trials. The
+## Paired differences: A4b against A0b and A2b on the same trials. The
 ## null and alternative replicates are resampled jointly across the
 ## analyses, so the bootstrap SE reflects the pairing.
 wide <- d |>
@@ -105,7 +105,7 @@ for (dz in unique(wide$design)) for (n in unique(wide$N)) {
   }
 }
 pairs <- bind_rows(pairs) |>
-  mutate(vs = c(E0 = 'A0', E1cr2 = 'A2')[vs])
+  mutate(vs = c(E0 = 'A0b', E1cr2 = 'A2b')[vs])
 print(as.data.frame(pairs), digits = 3)
 write.csv(pairs, file.path(out_dir, 'size-adjusted-power-f1-paired.csv'),
           row.names = FALSE)
@@ -148,7 +148,7 @@ for (dz in unique(wide$design)) for (b in c('E0', 'E1cr2')) {
     !!!as.list(pool_one(wide |> filter(design == dz), 'E7null_cr2', b)))
 }
 pooled <- bind_rows(pooled) |>
-  mutate(vs = c(E0 = 'A0', E1cr2 = 'A2')[vs])
+  mutate(vs = c(E0 = 'A0b', E1cr2 = 'A2b')[vs])
 print(as.data.frame(pooled), digits = 3)
 write.csv(pooled, file.path(out_dir, 'size-adjusted-power-f1-pooled.csv'),
           row.names = FALSE)

@@ -1,8 +1,8 @@
 ## analysis/scripts/carryover-sensitivity/40-stage-power-figure.R
 ##
 ## Power against carryover half-life for the five rungs of paper 02's
-## analysis ladder (A0 to A4) on the corrected 30-cell grid (simrun
-## job 27), one panel per design. A4 (stored E7null_cr2, G10 in the
+## analysis ladder (A0b to A4b) on the corrected 30-cell grid (simrun
+## job 27), one panel per design. A4b (stored E7null_cr2, G10 in the
 ## companion papers) was fitted afterward to the same trials by
 ## 41-run-g10-backfill.R; replicates whose G9 refit failed the pairing
 ## guard are dropped. It replaces the job 26 figure 02xs-power-by-spec
@@ -20,7 +20,7 @@ root <- here::here()
 source(file.path(root, 'analysis/scripts/carryover-sensitivity',
                  'spec-labels.R'))
 ## Parameter set from PAPER02_PARAMS (p02-sources.R). Under the published
-## set A4 was fitted in the run itself and the backfill does not apply.
+## set A4b was fitted in the run itself and the backfill does not apply.
 source(file.path(root, 'analysis/scripts/carryover-sensitivity',
                  'p02-sources.R'))
 run_dir <- p02_run('tier1-g-vs-f-e0')
@@ -47,7 +47,7 @@ if (row_mode) {
   s <- NULL
 }
 
-## A0 (E0) is liberal, so its power is not comparable; it is omitted.
+## A0b (E0) is liberal, so its power is not comparable; it is omitted.
 stored <- c('E1', 'E1cr2', 'E2cr2')
 meta <- a |> distinct(cell_id, design, N, c_bm, t1half)
 if (p02_backfill()) {
@@ -92,15 +92,15 @@ if (!row_mode) {
 stopifnot(sum(cell$method == 'E7null_cr2') == 9)
 
 d <- cell |>
-  mutate(Analysis = factor(to_a(method), levels = setdiff(a_order, 'A0')),
+  mutate(Analysis = factor(to_a(method), levels = setdiff(a_order, 'A0b')),
          design = factor(design, levels = c('CO', 'OLBDC', 'Hybrid'),
                          labels = c('CO', 'OL+BDC', 'Hybrid')))
 
-cols <- c(A0 = '#7F7F7F', A1 = '#56B4E9', A2 = '#0072B2',
-          A3 = '#009E73', A4 = '#D55E00')
-shp <- c(A0 = 15, A1 = 1, A2 = 16, A3 = 16, A4 = 17)
-lty <- c(A0 = 'dotted', A1 = 'dashed', A2 = 'solid', A3 = 'solid',
-         A4 = 'solid')
+cols <- c(A0b = '#7F7F7F', A1b = '#56B4E9', A2b = '#0072B2',
+          A3b = '#009E73', A4b = '#D55E00')
+shp <- c(A0b = 15, A1b = 1, A2b = 16, A3b = 16, A4b = 17)
+lty <- c(A0b = 'dotted', A1b = 'dashed', A2b = 'solid', A3b = 'solid',
+         A4b = 'solid')
 dodge <- position_dodge(width = 0.06)
 
 p <- ggplot(d, aes(t1half, power, colour = Analysis, shape = Analysis,

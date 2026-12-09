@@ -109,8 +109,8 @@ for (p in unique(s$params)) {
     scale_colour_manual(values = c('0.2' = '#D55E00', '0.3' = '#009E73',
                                    '0.4' = '#0072B2'),
                         name = expression(c[bm])) +
-    scale_shape_manual(values = c(A2 = 1, A4 = 16), name = NULL) +
-    scale_linetype_manual(values = c(A2 = 'dashed', A4 = 'solid'),
+    scale_shape_manual(values = c(A2b = 1, A4b = 16), name = NULL) +
+    scale_linetype_manual(values = c(A2b = 'dashed', A4b = 'solid'),
                           name = NULL) +
     labs(x = 'Total sample size N (log scale)', y = 'Power') +
     theme_bw(base_size = 9) +
@@ -123,8 +123,8 @@ for (p in unique(s$params)) {
   }
 }
 
-cat('\nN for 80 percent power (A4), by parameter set:\n')
-print(as.data.frame(n80 |> filter(analysis == 'A4', c_bm %in% c(0.2, 0.3, 0.4)) |>
+cat('\nN for 80 percent power (A4b), by parameter set:\n')
+print(as.data.frame(n80 |> filter(analysis == 'A4b', c_bm %in% c(0.2, 0.3, 0.4)) |>
   mutate(N80 = round(N80)) |>
   select(params, design, t1half, c_bm, N80) |>
   pivot_wider(names_from = c_bm, values_from = N80, names_prefix = 'cbm')),

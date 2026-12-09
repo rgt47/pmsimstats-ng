@@ -1,10 +1,10 @@
 ## analysis/scripts/carryover-sensitivity/45-ladder-heatmaps.R
 ##
 ## Hendrickson-style power heatmaps (Hendrickson et al. 2020, Figure 4)
-## for the five rungs of paper 02's analysis ladder, A0 to A4, on the
+## for the five rungs of paper 02's analysis ladder, A0b to A4b, on the
 ## corrected 30-cell grid (simrun job 27). Panel A varies the biomarker
 ## effect at t1/2 = 1 week; panel B varies the half-life at
-## c_bm = 0.45. A4 (stored E7null_cr2) was fitted afterward to the same
+## c_bm = 0.45. A4b (stored E7null_cr2) was fitted afterward to the same
 ## trials by 41-run-g10-backfill.R; replicates whose G9 refit failed the
 ## pairing guard are dropped. The nine-specification versions written
 ## by 12-hendrickson-heatmap.R are left untouched. Reads stored data
@@ -22,7 +22,7 @@ root <- here::here()
 source(file.path(root, 'analysis/scripts/carryover-sensitivity',
                  'spec-labels.R'))
 ## Parameter set from PAPER02_PARAMS (p02-sources.R). Under the published
-## set A4 was fitted in the run itself and the backfill does not apply.
+## set A4b was fitted in the run itself and the backfill does not apply.
 source(file.path(root, 'analysis/scripts/carryover-sensitivity',
                  'p02-sources.R'))
 s <- readRDS(file.path(p02_run('tier1-g-vs-f-e0'), 'summary.rds'))
@@ -71,7 +71,7 @@ if (p02_backfill()) {
 }
 
 d <- s |>
-  ## A0 (E0) is liberal, so its power is not comparable; omitted.
+  ## A0b (E0) is liberal, so its power is not comparable; omitted.
   filter(method %in% shown) |>
   select(cell_id, design, N, c_bm, t1half, panel, method, reject) |>
   bind_rows(a4) |>
@@ -80,7 +80,7 @@ d <- s |>
             N_label = factor(paste0('N = ', N),
                              levels = c('N = 35', 'N = 70')),
             c_bm, t1half, panel,
-            spec = factor(to_a(method), levels = rev(setdiff(a_order, 'A0'))),
+            spec = factor(to_a(method), levels = rev(setdiff(a_order, 'A0b'))),
             power = reject)
 stopifnot(!anyNA(d$spec))
 

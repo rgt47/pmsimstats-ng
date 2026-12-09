@@ -38,7 +38,7 @@ coverage_block <- function(d, theta) {
          coverage_upper = mean(cov %in% TRUE | is.na(cov)),
          kappa = mean(d$std_error) / sd(d$estimate))
 }
-code <- c(A3b = 'A3', A5 = 'A4')
+code <- c(A3b = 'A3b', A5 = 'A4b')
 all_fits <- bind_rows(
   readRDS(file.path(row_dir, 'ladder-baseline/all.rds')),
   readRDS(file.path(row_dir, 'a5-baseline/all.rds'))) |>

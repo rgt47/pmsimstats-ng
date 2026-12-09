@@ -121,17 +121,17 @@ spec_shapes <- c('Unadjusted'        = 16,
 ## cover both the stored method codes and the G display codes, since
 ## some stored outputs (the ladder CSVs) already carry G codes. The
 ## G vectors above are unchanged because papers 01 and 15 use them.
-a_order <- c('A0', 'A1', 'A2', 'A3', 'A4')
+a_order <- c('A0b', 'A1b', 'A2b', 'A3b', 'A4b')
 
-a_code <- c(E0 = 'A0', E1 = 'A1', E1cr2 = 'A2', E2cr2 = 'A3',
-            E7null_cr2 = 'A4',
-            G1 = 'A1', G6 = 'A2', G8 = 'A3', G10 = 'A4')
+a_code <- c(E0 = 'A0b', E1 = 'A1b', E1cr2 = 'A2b', E2cr2 = 'A3b',
+            E7null_cr2 = 'A4b',
+            G1 = 'A1b', G6 = 'A2b', G8 = 'A3b', G10 = 'A4b')
 
-a_labels <- c(A0 = 'A0: starting analysis',
-              A1 = 'A1: binary indicator',
-              A2 = 'A2: binary indicator + CR2',
-              A3 = 'A3: exposure-weighted, true t1/2 + CR2',
-              A4 = 'A4: exposure-weighted, AIC t1/2 + CR2')
+a_labels <- c(A0b = 'A0b: starting analysis',
+              A1b = 'A1b: binary indicator',
+              A2b = 'A2b: binary indicator + CR2',
+              A3b = 'A3b: exposure-weighted, true t1/2 + CR2',
+              A4b = 'A4b: exposure-weighted, AIC t1/2 + CR2')
 
 ## Map stored or G codes to A codes; codes outside the short list
 ## become NA so callers can filter them out.

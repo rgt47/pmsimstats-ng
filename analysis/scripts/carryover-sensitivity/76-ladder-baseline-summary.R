@@ -2,9 +2,9 @@
 ##
 ## Size and power of each ladder analysis with the baseline row (b)
 ## against the same analysis without it, from the run of script 75:
-## A0b against A0, A2b against A2, A3b against A3 (and A1b against A1
+## A0b against A0b, A2b against A2b, A3b against A3b (and A1b against A1b
 ## when the run of script 75 --a1 is present). When the run of
-## script 59 is present, A4b (its A5) against A4 is added on the same
+## script 59 is present, A4b (its A5) against A4b is added on the same
 ## trials, so the whole ladder is in one table.
 ##
 ## Pooling follows 60-a5-summary.R: size pools the null cells of a
@@ -13,7 +13,7 @@
 ## 0.45) and, separately, all alternatives. Differences are paired on the
 ## trial; the SE is that of the per-replicate means within (source,
 ## replicate) units, because cells within a source share seeds. A trial
-## enters a pairing only when both fits returned a p-value. A0 is
+## enters a pairing only when both fits returned a p-value. A0b is
 ## liberal, so its power is not comparable with that of a correctly
 ## sized test; read its size first.
 ##
@@ -44,7 +44,7 @@ if (file.exists(file.path(a1_dir, 'all.rds'))) {
   res <- bind_rows(res, select(a1, any_of(names(res))))
 }
 
-pairs <- tibble(without = c('A0', 'A1', 'A2', 'A3', 'A4'),
+pairs <- tibble(without = c('A0b', 'A1b', 'A2b', 'A3b', 'A4b'),
                 with = c('A0b', 'A1b', 'A2b', 'A3b', 'A4b')) |>
   filter(with %in% res$method)
 ref_cbm <- c(`1` = 0.45, `2` = 0.25, `3` = 0.30, `4` = 0.45, `5` = 0.45)

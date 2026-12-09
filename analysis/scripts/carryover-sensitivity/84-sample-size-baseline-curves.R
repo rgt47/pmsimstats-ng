@@ -30,7 +30,7 @@ stopifnot(setequal(unique(sp$method), paste0('A', 0:4, 'b')),
           length(unique(sp$cell_id)) == 135L)
 s <- sp |>
   filter(method %in% c('A2b', 'A4b')) |>
-  group_by(cell_id, design, t1half, c_bm, N, analysis = sub('b$', '', method)) |>
+  group_by(cell_id, design, t1half, c_bm, N, analysis = method) |>
   summarise(n = sum(!is.na(p_value)), k = sum(p_value < 0.05, na.rm = TRUE),
             reject = k / n, nonconv = mean(!converged),
             mean_se = mean(std_error, na.rm = TRUE),
@@ -70,7 +70,7 @@ sep <- s |>
 nl <- load_study('ssnull')
 stopifnot(length(unique(nl$cell_id)) == 12L)
 size <- nl |>
-  group_by(cell_id, design, t1half, N, analysis = sub('b$', '', method)) |>
+  group_by(cell_id, design, t1half, N, analysis = method) |>
   summarise(n = sum(!is.na(p_value)), reject = mean(p_value < 0.05, na.rm = TRUE),
             mcse = sqrt(0.05 * 0.95 / n), nonconv = mean(!converged),
             kappa = mean(std_error, na.rm = TRUE) / sd(estimate, na.rm = TRUE),
@@ -104,8 +104,8 @@ g <- ggplot(lab(sp2), aes(N, reject, colour = c_bm, shape = analysis)) +
   scale_x_log10(breaks = c(30, 50, 100, 200, 500, 1000)) +
   scale_colour_manual(values = c('0.2' = '#D55E00', '0.3' = '#009E73',
                                  '0.4' = '#0072B2'), name = expression(c[bm])) +
-  scale_shape_manual(values = c(A2 = 1, A4 = 16), name = NULL) +
-  scale_linetype_manual(values = c(A2 = 'dashed', A4 = 'solid'), name = NULL) +
+  scale_shape_manual(values = c(A2b = 1, A4b = 16), name = NULL) +
+  scale_linetype_manual(values = c(A2b = 'dashed', A4b = 'solid'), name = NULL) +
   labs(x = 'Total sample size N (log scale)', y = 'Power') +
   theme_bw(base_size = 9) +
   theme(panel.grid.minor = element_blank(), legend.position = 'bottom',
@@ -115,7 +115,7 @@ for (ext in c('pdf', 'png')) {
          g, width = 6.5, height = 5.2, dpi = 300)
 }
 cat('N for 80 percent power (A4b):\n')
-print(as.data.frame(n80 |> filter(analysis == 'A4', c_bm %in% c(0.2, 0.3, 0.4)) |>
+print(as.data.frame(n80 |> filter(analysis == 'A4b', c_bm %in% c(0.2, 0.3, 0.4)) |>
   mutate(N80 = round(N80)) |> select(design, t1half, c_bm, N80) |>
   pivot_wider(names_from = c_bm, values_from = N80, names_prefix = 'cbm')), row.names = FALSE)
 cat(sprintf('\ngof failures: %d of %d; separate/common ratio %.3f to %.3f; max nonconv %.4f\n',

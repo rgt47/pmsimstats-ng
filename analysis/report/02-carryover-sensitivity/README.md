@@ -121,3 +121,26 @@ variants), the revision plan of the same date, the sister-paper
 consistency review against paper 01, and the readability and
 consistency review with its supporting figures. These are historical
 records, not manuscript inputs.
+
+## Analysis labels and stored codes
+
+*2026-12-09*
+
+The manuscript and supplement label the five analyses A0b to A4b. The
+suffix b marks the fit with the baseline row. The code and data files use
+other codes. Companion papers and earlier drafts use G codes.
+
+| Manuscript | Companion papers | Stored code | Description |
+|--|--|--|--|
+| A0b | E0 | `E0` | Starting analysis |
+| A1b | G1 | `E1` | Binary drug indicator |
+| A2b | G6 | `E1cr2` | Binary indicator with CR2 |
+| A3b | G8 | `E2cr2` | Exposure-weighted at the true half-life, CR2 |
+| A4b | G10 | `E7null_cr2` | Exposure-weighted at the AIC half-life, CR2 |
+
+The files of the with-row fits label A0b to A3b as `A0b` to `A3b` and A4b
+as `A5`, a temporary label of `docs/87`. `to_a()` in
+`analysis/scripts/carryover-sensitivity/spec-labels.R` maps the stored and
+G codes to the manuscript labels. Summary files written before 2026-12-09
+hold A0 to A4 in values and column names, and `shared-data.R` relabels them
+on input.

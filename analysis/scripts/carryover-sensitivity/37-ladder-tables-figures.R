@@ -42,7 +42,7 @@ fig_suffix <- if (pred) '-predictive' else ''
 
 data_dir <- here::here('analysis/data/carryover-sensitivity')
 ## Parameter set from PAPER02_PARAMS (p02-sources.R). Under the published
-## set every stored run is read from published/, A4 comes from the runs
+## set every stored run is read from published/, A4b comes from the runs
 ## (no backfill), and outputs take a -published suffix.
 source(here::here('analysis/scripts/carryover-sensitivity/p02-sources.R'))
 if (p02_published()) fig_suffix <- paste0(fig_suffix, '-published')
@@ -71,10 +71,10 @@ message('Isolation data present: ', iso_present)
 ## Analyses ---------------------------------------------------------
 
 ## Paper 02 short list (2026-11-11): in the predictive scope the
-## figures show only the five rungs, labeled A0 to A4 (to_a()). The CSV
+## figures show only the five rungs, labeled A0b to A4b (to_a()). The CSV
 ## files keep every analysis under its G code.
 source(here::here('analysis/scripts/carryover-sensitivity/spec-labels.R'))
-## LADDER_DROP_A0=1 omits A0 from the figures (paper 02 main text, where A0
+## LADDER_DROP_A0=1 omits A0b from the figures (paper 02 main text, where A0b
 ## is described in the supplement). The CSV files are unaffected only if
 ## LADDER_OUT_DATA points elsewhere; compare before overwriting.
 drop_a0 <- Sys.getenv('LADDER_DROP_A0', '0') == '1'
@@ -567,7 +567,7 @@ if (pred) {
     'G8>G10', 'G8', 'G10', 'core',
     'True half-life replaced by the half-life chosen by AIC on the model without the interaction term',
     'G6>G10', 'G6', 'G10', 'optional',
-    'A4 against A2: exposure weighting with a selected half-life against the binary indicator, both with CR2',
+    'A4b against A2b: exposure weighting with a selected half-life against the binary indicator, both with CR2',
     'G10>G9', 'G10', 'G9', 'side',
     'Half-life selection made on the model with the interaction term',
     'G1>G3', 'G1', 'G3', 'optional',
@@ -627,7 +627,7 @@ rr_dir <- p02_derived('referee-reanalysis')
 cov_raw <- read.csv(file.path(rr_dir, 'm3-coverage.csv'),
                     stringsAsFactors = FALSE) |>
   filter(level == 'cell', !row_mode)
-## The predictive scope shows A3 (G8) and A4 (G10); G10 coverage comes
+## The predictive scope shows A3b (G8) and A4b (G10); G10 coverage comes
 ## from the backfill refits (43-g10-coverage.R), same cells and method.
 if (pred) {
   cov_raw <- bind_rows(
@@ -1075,13 +1075,13 @@ for (ext in c('pdf', 'png')) {
          width = 6.5, height = 4.6, dpi = 300)
 }
 
-## Paper 02 (2026-11-11): A0 is liberal, so its power is not comparable
+## Paper 02 (2026-11-11): A0b is liberal, so its power is not comparable
 ## and it is left out of the power figure; its size is in figure 1.
 no_power <- if (pred) 'E0' else character(0)
 x_con <- max(x_pos) + 1
 x_scale2 <- scale_x_continuous(
   breaks = c(unname(x_pos[setdiff(x_labs$analysis, no_power)]), x_con),
-  labels = c(x_labs$label[!x_labs$analysis %in% no_power], 'A4 vs A2'),
+  labels = c(x_labs$label[!x_labs$analysis %in% no_power], 'A4b vs A2b'),
   expand = expansion(add = 0.5))
 
 fig2_power <- pooled |>
@@ -1139,7 +1139,7 @@ fig2_lims <- bind_rows(fig2_data, fig2_con |>
 fig2_blank <- bind_rows(
   fig2_lims |> transmute(panel, value = lo),
   fig2_lims |> transmute(panel, value = hi)) |>
-  ## At A3's position, which every family has, so no axis is widened.
+  ## At A3b's position, which every family has, so no axis is widened.
   mutate(x = unname(x_pos['G8']))
 ## Legend: the analyses drawn in the power figure, with display labels.
 fig2_breaks <- if (pred) setdiff(short_list, no_power) else waiver()

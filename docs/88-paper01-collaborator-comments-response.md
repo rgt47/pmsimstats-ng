@@ -122,13 +122,13 @@ NOTATION.md were not opened, and the rendered PDF was not read.
 | 13 | Partly made | Novelty is still conceded up front; prior parts are not each justified where introduced. |
 | 14 | Made | Defines DGP choice and component (lines 74 to 78). |
 | 15 | Made | The roadmap lists sections 2 to 8 (lines 132 to 138). |
-| 16 | Partly made | Added a sentence in 8.2 that a DGP choice is judged by how well it represents the phenomenon and not by power. 'Recommended analysis' is still undefined; the definition needs a decision. |
+| 16 | Made | 'Recommended analysis' is defined as A4b in section 5.7, and section 5.3 no longer says it has an expectancy term. Accuracy-versus-power sentence is in 8.2. |
 | 17 | Made | The wording 'must remain one' and 'options' no longer occurs. |
 | 18 | Partly made | Section 4 clarifies the example parameters. No look-back window and no prognostic-biomarker sentence in the methods. |
 | 19 | Partly made | Observed-response correlation computed and reported (line 217: 0.125, 0.104 to 0.125, 0.208 at 0.45). Not beside every cell; no matched-correlation power comparison. |
-| 20 | Partly made | Table 4 gives N for 80 percent power. Whether any cell exceeds 0.9 is unverified. The comparator of comment 49 is unresolved. |
-| 21 | Partly made | Grid is 0, 0.1, 0.2, 0.5, 1 and 2 weeks. The reason and the look-back are not stated. |
-| 22 | Decision open | Rule stated. No defense as a modeling choice, no double-decay explanation, no figure. |
+| 20 | Decision made | Comment 49 goes to the reviewer first, and nothing is added until they say which comparator they mean. The power grid crossing 0.9 is not yet checked. |
+| 21 | Decision made (2026-12-09) | The grid becomes {0, 0.2, 0.5, 1, 2} weeks, with the reason and the look-back window stated. Not yet applied to the text, tables and figures. |
+| 22 | Decision made (2026-12-09) | Adopt the gradual-onset process of docs/91. Needs the computations of docs/91 section 7 before the text changes. |
 | 23 | Partly made | The phrase sensitivity model is gone. A reference to the carryover-sensitivity study remains in the results and the limits. |
 | 24 | Decision open | No rescaling check reported. Residual response and onset restart are not separated. The 0.006 claim is gone from the text. |
 | 25 | Made | Each of the five captions now says what the figure shows and how to read it. |
@@ -141,9 +141,9 @@ NOTATION.md were not opened, and the rendered PDF was not read.
 
 Counts at the audit: Made 10 (items 2, 3, 6, 11, 14, 15, 17, 26, 27, 29);
 Partly made 15; Not made 4 (8, 25, 30, 31); Decision open 2 (22, 24).
-After the prose edits of 2026-12-09 (not yet committed): Made 16 (adding
-items 5, 7, 8, 25, 30 and 31); Partly made 13 (items 1, 4, 9, 10, 12, 13,
-16, 18, 19, 20, 21, 23, 28); Decision open 2 (items 22, 24).
+After the edits and decisions of 2026-12-09: Made 17 (adding items 5, 7, 8,
+16, 25, 30 and 31); Partly made 10 (items 1, 4, 9, 10, 12, 13, 18, 19, 23,
+28); Decisions made but not applied 3 (items 20, 21, 22); Decision open 1 (item 24).
 
 **Still needing a decision or a computation.**
 

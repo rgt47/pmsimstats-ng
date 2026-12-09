@@ -1,3 +1,7 @@
+---
+geometry: left=0.5in,right=1in,top=1in,bottom=1in
+---
+
 # The biomarker interaction should build up with the drug response: a reply to comments 52, 53 and 78 on paper 01
 *2026-12-09 07:53 PST*
 

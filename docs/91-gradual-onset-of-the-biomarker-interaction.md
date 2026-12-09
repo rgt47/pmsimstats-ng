@@ -4,20 +4,29 @@ geometry: left=0.5in,right=1in,top=1in,bottom=1in
 
 # The biomarker interaction should build up with the drug response: a reply to comments 52, 53 and 78 on paper 01
 *2026-12-09 07:53 PST*
+*Revised 2026-12-09 09:16 PST*
 
 **Author.** pmsimstats team
 
 **Purpose.** A collaborator questioned the rule that sets the strength of
 the biomarker-by-drug interaction in paper 01. This document gives the
-comments verbatim, states the reply we propose, and sets out how to
-implement it in the package and in gxn1. It plans work. No simulation was
-run for it, and no manuscript text was changed.
+comments verbatim, states the reply we propose, sets out the
+implementation, reports the computations that were run, and weighs the
+options for the paper, with the advantages and disadvantages of each.
+
+**Status (revised).** The rule is implemented in gxn1 with tests, and the
+closed-form and Monte Carlo computations of section 7 were run. The
+package of pmsimstats-ng and the manuscript text are not changed, apart from
+new rows in two tables of paper 01. The authors still have to choose among
+the options of section 10.
 
 **Evidence status.** The descriptions of the current rule and of the
 existing code come from reading `R/generateData.R` and `R/build.R` of gxn1
-(inspected). The statements about what the proposal would do to power,
-bias and the closed forms are derived by reasoning and have not been
-computed (inferred). Each is marked where it matters.
+(inspected). The closed-form results and the Monte Carlo results of
+section 7 were computed (verified, within the limits stated there). The
+explanation in 7.5 of why the gradual rule costs power is inferred and was
+not tested directly. Statements about paper 02 come from a read-only review
+and nothing was run for it (inspected).
 
 ## 1. The comments
 
@@ -166,6 +175,9 @@ true form, and it should be avoided.
 
 ## 5. Implementation
 
+*Status: 5.1 is done in gxn1 (section 8). 5.2, 5.3 and the parity test are
+not done.*
+
 **5.1 A new mean rule.** Add `mean_rule = 'carryover'` to gxn1. The shift
 applies at every visit, equals $\text{mean\_c} \cdot \sigma_{BR} \cdot
 \mu_{BR}(t)/\bar\mu$, and has no further decay factor. In
@@ -239,63 +251,276 @@ Each is deterministic.
 6. The covariance form with the trajectory profile is positive definite below
    `link_ceiling()` and refused above it.
 
-## 7. Computations before any text changes
+## 7. Computations that were run
 
-1. Closed-form power and bias of the interaction for the three designs, the
-   half-lives 0, 0.2, 0.5, 1 and 2 weeks, both correlation structures, and
-   $c_{bm} = 0.25$: the proposed rule beside the current decaying rule and
-   the constant rule. These replace the rows of Table 1 and the sample sizes
-   of Table 4.
-2. Monte Carlo confirmation at 5,000 replicates in the cells of the
-   summaries, as the paper does for the current rules.
-3. The observed-response correlation by visit and design, for the profile.
-4. The feasibility bound under the covariance form with the trajectory
-   profile, for both correlation structures.
-5. The loss of power from the analysis indicator under the ramped profile
-   (section 5.6).
+All results below were computed with gxn1 after the rule was implemented
+(section 5). The closed forms are exact for the paired contrast (E9) with
+the Hybrid design unless stated. Scripts: `89-gradual-onset-tables.R`,
+`88-matched-observed-correlation.R` and the Monte Carlo scripts named in
+7.3. Compound symmetry, $c_{bm} = 0.25$, $N = 70$.
 
-## 8. Effect on the paper
+**7.1 Closed form: power of the interaction test.** The rules are the
+constant rule (the original code), the decaying rule (the current extended
+rule), the gradual-onset rule, and the mean shift on drug only. The decaying
+rows reproduce Table 1 of the paper exactly, which checks the pipeline.
 
-The proposal changes the process, so it changes results. The following would
-need revision after the computations.
+| Rule | 0 | 0.5 | 1 | 2 |
+|---|---|---|---|---|
+| Constant after first exposure | 0.721 | 0.050 | 0.050 | 0.050 |
+| Decaying | 0.721 | 0.631 | 0.473 | 0.278 |
+| Gradual onset | 0.681 | 0.566 | 0.373 | 0.170 |
+| Mean shift on drug only | 0.681 | 0.682 | 0.682 | 0.682 |
 
-- **Sections 2.2 to 2.5:** the description of the rule, the figure of the
-  mean and the correlation together that docs/89 planned, and the
-  feasibility bound.
-- **Section 3.4 and 3.6:** the difference of estimand under the decaying rule
-  at long half-lives. Under the proposed rule the target on drug is the
-  average of the profile, and the off-drug part is the carryover mean. The
-  statement that the shortfall is 'a difference of estimand and not a bias'
-  must be rechecked.
-- **Section 5.2:** the constant rule remains as the comparator that
-  reproduces the original code, and its numbers (bias of 50%, 75% and 100%)
-  do not change. The decaying-rule rows of Table 1, Figure 1, Figure 5 and
-  Tables 4 and 5 would change.
-- **Abstract and Conclusions:** the sentence on recovered power at 0.1 to 0.2
-  week and the sample sizes of 87 and 233.
+Table 1. Power by carryover half-life (weeks, columns).
 
-If the authors prefer to keep the current rule, the paper should present it
-as a modeling choice and give the reason in the text. We do not have a
-reason that answers the collaborator's second question, and we would say so.
+**7.2 Closed form: total sample size for 80% power (Hybrid).**
 
-## 9. Limits and open questions
+| Rule, structure | 0 | 0.2 | 0.5 | 1 | 2 |
+|---|---|---|---|---|---|
+| Decaying, compound symmetry | 85 | 87 | 104 | 151 | 285 |
+| Gradual onset, compound symmetry | 93 | 95 | 120 | 201 | 530 |
+| Decaying, separable | 229 | 233 | 279 | 404 | 760 |
+| Gradual onset, separable | 237 | 243 | 310 | 524 | 1,394 |
 
-- The proposal assumes that the biomarker scales the amplitude of the
-  response. A biomarker could instead change how fast the response builds
-  (the rate parameter of the Gompertz curve). That is a different mechanism
-  with a different profile, and it is not covered.
-- We assume that $\sigma_{BR}$ is constant over visits. If it is scaled by
-  expectancy, the statement of the observed-response correlation in
-  section 3, consequence 2, changes.
-- The comparison with the current rule on drug is by reasoning. We have not
-  computed how much power the ramp costs.
-- The closed forms of gxn1 may need the profile as an argument (section 5.5).
-- The authors must decide whether the proposed rule replaces the current one
-  in the paper, or is added as a second rule that is compared with it.
+Table 2. Sample size by half-life (weeks, columns). The sample size under
+the gradual rule is 1.0 to 1.1 times the current one up to 0.2 week, 1.1 to
+1.2 times at 0.5 week, 1.3 times at 1 week, and 1.8 to 1.9 times at 2 weeks.
 
-## 10. What this document does not cover
+**7.3 Monte Carlo with the recommended analysis.** The Hybrid design, $N =
+70$, separable correlation, 1,000 replicates per cell, analysis A4b (the
+exposure-weighted drug indicator at a half-life chosen by AIC, CR2
+standard errors, the baseline row). The Monte Carlo standard error is about
+0.007 for size and 0.015 for power. The gradual rule here is the mean-shift
+form, run before the rule was committed to gxn1, through an in-memory
+patch of the shift function. We did not rerun it with the committed code.
 
-It does not change code or text, does not run any simulation, and does not
-assess how the other comments of the collaborator bear on the same rule. It
-does not address paper 02, which uses the current rule through its
-simulation driver.
+| Half-life | 0 | 0.2 | 0.5 | 1 | 2 |
+|---|---|---|---|---|---|
+| Size, decaying | 0.048 | 0.040 | 0.045 | 0.049 | 0.060 |
+| Size, gradual | 0.055 | 0.050 | 0.053 | 0.060 | 0.049 |
+| Power, decaying | 0.523 | 0.505 | 0.400 | 0.309 | 0.263 |
+| Power, gradual | 0.534 | 0.513 | 0.402 | 0.259 | 0.175 |
+
+Table 3. Size ($c_{bm} = 0$) and power ($c_{bm} = 0.25$) under A4b.
+
+Size cannot depend on the rule, because with $c_{bm} = 0$ the draws are the
+same. The ten values lie between 0.040 and 0.060, as expected. Power
+agrees to within 0.011 up to 0.5 week and is lower by 0.05 at 1 week and by
+0.09 at 2 weeks. The Monte Carlo agrees with the closed form in direction
+and in size, apart from the level, which differs because the analyses differ.
+
+**7.4 What separates the rule from the encoding.** The comparison in 7.1
+mixes two things. The decaying rule is a correlation encoding. The gradual
+rule is a mean-shift encoding. At no carryover the mean-shift encoding gives
+0.681 and the correlation encoding gives 0.721, because the correlation
+encoding lowers the residual variance of the contrast. To separate the two
+effects we also ran the mean-shift encoding with the decaying factor (the
+existing `'mean_decayed'` rule).
+
+| Rule, encoding | 0 | 0.5 | 1 | 2 |
+|---|---|---|---|---|
+| Decaying, correlation | 0.721 | 0.631 | 0.473 | 0.278 |
+| Decaying, mean shift | 0.681 | 0.599 | 0.454 | 0.272 |
+| Gradual onset, mean shift | 0.681 | 0.566 | 0.373 | 0.170 |
+
+Table 4. Power by half-life (weeks, columns), Hybrid, compound symmetry.
+
+Sample sizes for the same rows at 1 and 2 weeks are 151 and 285 (decaying,
+correlation), 159 and 293 (decaying, mean shift), and 201 and 530 (gradual
+onset). Three things follow.
+
+- The encoding costs 0.04 in power and 8 participants at no carryover (85
+  against 93). This is a cost of the encoding and not of the onset.
+- The decaying factor itself costs little at the half-lives tested (0.599
+  against 0.631 at 0.5 week, 0.272 against 0.278 at 2 weeks).
+- The gradual rule is the one that lowers power at long half-lives. At 2
+  weeks it gives 0.170 against 0.272 for the same encoding with the decaying
+  factor, a difference of 0.10 with no change of encoding.
+
+**7.5 Why the gradual rule costs power at long half-lives.** The contrast
+is the on-drug average minus the off-drug average. Any interaction that
+persists off drug is subtracted. The decaying rule removes the interaction
+quickly off drug, so little is subtracted. The gradual rule keeps the
+interaction at the carryover share of the drug response, so more is
+subtracted. This is the same mechanism that makes carryover bias the
+treatment effect, applied to the interaction. It is an inference from the
+form of the contrast and from the numbers above. We did not test it
+directly, for example by varying the off-drug share.
+
+**7.6 Observed-response correlation.** At $c_{bm} = 0.25$ the mean on-drug
+observed-response correlation is 0.115 in the Hybrid design under every
+rule. Under the gradual rule it varies by visit, from 0.059 at the lowest
+on-drug visit to 0.174 at the peak (half-life 1 week), against 0.104 to
+0.125 under the decaying rule. The peak exceeds the nominal value because
+the profile is normalized by its on-drug average and not by its maximum.
+Matching the rules on the on-drug average changed the power by at most
+0.007, so the differences in 7.1 come from the off-drug profile.
+
+## 8. What was implemented
+
+- **gxn1.** The mean rule `'carryover'` (`mean_rule`) shifts the drug
+  response at every visit by `mean_c` times $\sigma_{BR}$ times
+  $\mu_{BR}(t)$ over its on-drug average. It requires trajectory scaling and
+  is refused otherwise. The preset is `spec_construct(rule = 'mean_gradual')`.
+  Inspected and tested: `inst/tinytest/test-onset.R` has 40 checks (profile,
+  zero before first exposure, no-carryover limit, no second decay, refusal,
+  closed-form identities). The whole suite passes (733 tests). Commit
+  `0198ed0` in gxn1, local only.
+- **Not implemented.** The covariance form with a trajectory profile
+  (section 5.3). The package `R/generateData.R` of pmsimstats-ng (section
+  5.2), and so the parity test against gxn1. A draw-level test of the shift.
+  The installed copy of gxn1 is the old build, so the scripts load the
+  source with `pkgload::load_all()`.
+- **Paper.** Rows for the gradual rule were added to Tables 1 and 4 of paper
+  01, with one sentence defining the rule. The rest of the text, the
+  figures and the abstract were not changed.
+
+## 9. Issues
+
+The first four bear on the decision. The rest are limits of what we have
+shown.
+
+1. **Rule and encoding are confounded in the comparison with the current
+   rule.** Part of the difference (0.04 of power at no carryover) is the
+   encoding. Only the comparison in 7.4 isolates the rule. Without the
+   covariance form of the gradual rule we cannot say how much a correlation
+   encoding of the same rule would lose.
+2. **The gradual rule is the most pessimistic of the three rules for this
+   estimator.** It needs about 1.9 times the sample size at 2 weeks. This is
+   a consequence of the logic of the rule (interaction persists with
+   carryover), and it is also a consequence of choosing the on-minus-off
+   contrast. An estimator that used the off-drug visits differently might
+   not lose as much. We have not tested another estimator.
+3. **No empirical basis for either rule.** Both are modeling choices. The
+   gradual rule has a mechanistic rationale (a predictive biomarker scales
+   the response, so the interaction cannot exist before the response). The
+   current rule has none that answers the collaborator's second question. We
+   have no data that distinguish them.
+4. **The mechanism is one of several.** A biomarker could change how fast the
+   response builds (the rate parameter) and not its amplitude. That would
+   give a different profile. The gradual rule covers amplitude scaling only.
+5. **Normalization.** The profile is normalized by its on-drug average, so
+   the correlation at the peak is higher than $c_{bm}$ (0.174 against 0.125
+   at 1 week). Normalizing by the maximum would lower the peak to the
+   nominal value and lower the average. The choice changes power at a given
+   $c_{bm}$ and should be stated.
+6. **The analysis model is misspecified on drug.** A4b uses an indicator that
+   is 1 on drug, but the true interaction ramps. The Monte Carlo includes
+   this mismatch, and its cost is part of the 0.09 at 2 weeks. It is not
+   separated from the cost of the contrast.
+7. **Evidence is thin.** One design, $N = 70$, one value of $c_{bm}$, 1,000
+   replicates, and the Monte Carlo used the patched rule. The closed form
+   covers the three designs and both correlation structures, but only for
+   the paired contrast.
+8. **Statements to recheck.** Section 3.4 says the shortfall under the
+   decaying rule is 'a difference of estimand and not a bias'. Under the
+   gradual rule the shortfall is larger (59% in the Hybrid design at 2
+   weeks), and the off-drug part is the carryover mean, so the wording
+   needs rechecking.
+9. **Constant $\sigma_{BR}$.** If the standard deviation of the drug
+   response varied by visit, the statement of the observed-response
+   correlation would change.
+
+## 10. Options, with advantages and disadvantages
+
+**Option A. Replace the decaying rule by the gradual rule in the paper.**
+This is the decision recorded on 2026-12-09.
+
+- Advantages. It answers comments 52, 53 and 78 directly. It has one
+  curve, a stated mechanism and no second decay. It is the rule the
+  collaborator's questions point toward.
+- Disadvantages. It changes about 26 passages and every decaying-rule
+  number (Tables 1, 4 and 5, Figures 1 and 5, the abstract, section 6). It
+  roughly doubles the sample size at 2 weeks, which weakens the message
+  that the refined process recovers power. It rests on issue 1, because the
+  covariance form is not implemented. The paper then compares two encodings
+  at once. The constant rule would remain as the only comparator for the
+  original code.
+
+**Option B. Add the gradual rule as a second extended rule and keep the
+decaying rule.**
+
+- Advantages. Smaller rewrite. The paper can say that the two rules bracket
+  the answer: power at 2 weeks is 0.17 to 0.28 and the sample size 285 to
+  530. That is more honest than one number, because we cannot choose between
+  the rules on evidence (issue 3). It shows the reader that the rule matters,
+  which is the paper's thesis.
+- Disadvantages. It leaves the collaborator's second question partly
+  unanswered, since the decaying rule remains and its second decay is still
+  unjustified. It adds a row to every table. The paper grows.
+
+**Option C. Keep the decaying rule and present it as a modeling choice.**
+
+- Advantages. No new work. The numbers stay. The paper says plainly that the
+  rule is a choice and gives the reason for it.
+- Disadvantages. We have no reason that answers comment 52. The decaying
+  rule is the more optimistic of the two. A reviewer who accepts the
+  collaborator's reading will ask the same question.
+
+**Option D. Replace in the main text and report the decaying rule in a
+sensitivity section or supplement.**
+
+- Advantages. The main text has one coherent process. The supplement shows
+  how much the answer depends on the choice, which supports the thesis.
+- Disadvantages. It is the most work. The supplement needs its own tables and
+  text.
+
+**Recommendation.** We favor Option B for this paper, for two reasons. We
+cannot choose between the rules on evidence, and the difference between them
+is as large as the effects the paper reports. Presenting both shows the
+dependence directly. If the authors prefer one process in the main text,
+Option D keeps that and retains the comparison. Option A is acceptable only
+after the covariance form is implemented, so that the comparison with the
+decaying correlation does not mix encodings. Option C is the weakest answer
+to the collaborator.
+
+## 11. Effect on paper 01
+
+- Sections 2.2 to 2.5: a description of the gradual rule, a figure of the
+  mean and the interaction curves together, and the feasibility bound for
+  the covariance form once it exists.
+- Sections 3.4 and 3.6: recheck 'a difference of estimand and not a bias'
+  (issue 8).
+- Section 5.2: the constant rule and its numbers (bias of 50%, 75% and 100%)
+  do not change. Rows of Table 1, the sample sizes of Table 4, Figures 1 and
+  5 and the sample sizes in section 6 depend on the rule.
+- Abstract and conclusions: the sentence on recovered power at 0.1 to 0.2
+  week, and the sample sizes 87 and 233. Under the gradual rule these become
+  95 and 243 at 0.2 week.
+- Item 21 (the half-life grid) interacts with this. The gradual rule
+  differs from the decaying rule mainly at 1 and 2 weeks, which the new grid
+  puts in the range of interest and the earlier 0.1 to 0.2 grid did not.
+
+## 12. Effect on paper 02
+
+Paper 02 uses the current correlation rule through its simulation driver. We
+checked this by reading and have not run anything for it.
+
+- Size results (A0 to A4, the CR2 conservatism, the A4 selection) are
+  generated at $c_{bm} = 0$ and do not depend on the rule.
+- Power, bias, the gain of A3 and the half-life selection depend on the rule.
+  Under the gradual rule the true on-drug profile ramps while the analysis
+  indicator is 1 on drug, which adds a mismatch of unknown size to the A4
+  results.
+- Adopting the rule would change every power and sample-size table of paper
+  02 and require reruns with the baseline row.
+- Recommendation: do not change the primary process of paper 02. Add one
+  sentence to its process section and its limitations stating that
+  moderation is at full strength from the first on-drug visit and that the
+  gradual alternative is untested there. Run a gradual-onset arm only if the
+  authors want it as a sensitivity block. This also answers the paper's
+  limitation that the correlation encoding is unvalidated.
+
+## 13. What this document does not cover
+
+- It does not recommend a rule on empirical grounds. None exist.
+- It does not cover the covariance form of the gradual rule, other
+  estimators than the paired contrast and A4b, other designs than the Hybrid
+  design in the Monte Carlo, or a biomarker that changes the rate of the
+  response.
+- The Monte Carlo used a patched version of the rule and has not been rerun
+  with the committed code. The closed forms used the committed code.
+- The paper 02 review was by reading, by a subagent, and nothing was run. We
+  did not open its simulation driver in full.
+- The rendered paper 01 was not read page by page after the table rows were
+  added.

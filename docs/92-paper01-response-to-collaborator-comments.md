@@ -3,7 +3,7 @@ geometry: left=0.5in,right=1in,top=1in,bottom=1in
 ---
 
 # Paper 01: response to the collaborator's comments on the November 18 draft
-*2026-12-09 09:00 PST*
+*2026-12-09 09:40 PST*
 
 **Author.** pmsimstats team
 
@@ -23,12 +23,20 @@ behind it. Section numbers in our responses refer to the revised manuscript.
 **Status labels.** *Done*: the change is in the revised manuscript. *Partly
 done*: part of it is in, and we say what remains. *Planned*: we accept the
 comment and have not yet changed the text. *Question for you*: we need an
-answer before we act. *Decision made; computed*: the approach is chosen and tested, and
-the manuscript tables are not yet recomputed.
+answer before we act. *Decision made; computed*: the approach is chosen and
+tested, and the manuscript tables are not yet recomputed.
 
 **What is not yet done.** The numbers that depend on item 22 (the correlation
 rule) and item 21 (the half-life grid) will change, so those tables and
-figures are not final. The prose pass of item 1 comes last.
+figures are provisional. The prose pass of item 1 comes last.
+
+**What we need from you.** Two answers would let us finish.
+
+1. Item 20: which comparator do you mean in comment 49 (a parallel-group
+   trial of the same size, or the loss from the open-label design), and does
+   it belong in this paper?
+2. Item 22: do you agree that the gradual rule should replace the current
+   rule in the main tables, with the current rule kept as a comparator?
 
 ## Summary
 
@@ -972,7 +980,7 @@ correlation structures. The captions of Tables 1 and 4 now carry them, and the
 other tables hold $c_{bm}$ at 0.25 throughout.
 
 For comment 67 we compared the rules at the same observed-response
-correlation (Section 5.2; computation in script 88). For each design,
+correlation (Section 5.2). For each design,
 structure and half-life we rescaled $c_{bm}$ under each rule until its mean
 on-drug observed-response correlation equalled that of the mean shift confined
 to on-drug visits at $c_{bm} = 0.25$. The rescaling changed $c_{bm}$ by less
@@ -1085,7 +1093,10 @@ We will present the grid of 0, 0.2, 0.5, 1 and 2 weeks as the range of
 interest, keep the short values only for contrast with the earlier work, and
 state the reason for the grid and the look-back window. The current text
 still labels 0.1 to 0.2 week as the pharmacological range, so this change is
-not yet made. All five values of the new grid are already in our closed-form and Monte Carlo results, so the change drops the 0.1-week column and rewrites the text. We also ran the recommended analysis at 0, 0.5 and 2 weeks, which the stored runs lacked.
+not yet made. All five values of the new grid are already in our closed-form
+and Monte Carlo results. The change drops the 0.1-week column and rewrites the
+text. We also ran the recommended analysis at 0, 0.5 and 2 weeks, which the
+earlier runs lacked.
 
 ### 22. The asymmetric correlation rule and the double decay (p. 27, l. 640)
 

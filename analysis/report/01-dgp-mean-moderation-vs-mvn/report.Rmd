@@ -318,7 +318,7 @@ A reader who wishes to repeat a run needs to know which argument of the software
 | `stop_on_nonpd` | Stop at a matrix that is not positive definite, or repair it | stop | 2.5, 5.5 |
 | `design_trial()` (`open_label`, `bdc_visits`, `washout`, `cycles`, `orders`, `spacing`, `expectancy`, `allocation`) | The visit schedule, the drug state at each visit along each path, the design expectancy and the allocation to paths | none | 2.6 (fixed numbers per path; no randomized allocation) |
 | `n`, `reps`, `seed`, `alpha` | Sample size, replicates, seed, significance level | none; 0.05 | 7.1 (item 13) |
-| `analysis` and `analysis_model()` (`engine`, `random`, `resid`, `inference`, `halflife`, `rows`, `expectancy`, `optimizer`) | The estimator: model engine, random effects, residual correlation, inference, half-life rule, row coding (`as_given`, `post`, `covariate`, `free_bm`), inclusion of the design expectancy, and the optimizer (`lme` only). `analysis_preset()` stores named combinations, including the ladder A0 to A4, each fitted with and without the baseline row (the paper uses the models with the row, A0b to A4b) | none | 3.7, 5.6 (the engines, the row codings and the presets are not described) |
+| `analysis` and `analysis_model()` (`engine`, `random`, `resid`, `inference`, `halflife`, `rows`, `expectancy`, `optimizer`) | The estimator: model engine, random effects, residual correlation, inference, half-life rule, row coding (`as_given`, `post`, `covariate`, `free_bm`), inclusion of the design expectancy, and the optimizer (`lme` only). `analysis_preset()` stores named combinations, including the ladder A0b to A4b, each fitted with the baseline row (the fits without the row are also stored, and the paper does not use them) | none | 3.7, 5.6 (the engines, the row codings and the presets are not described) |
 | `estimand()`, `estimand_between()` | Interaction or treatment effect, on-drug or contrast (paired contrasts); the same two effects as between-arm differences of a summary of each participant, for a parallel group | none | 3, 3.7 |
 
 Table 8. Arguments of the builder and the sections of this paper that define them.
@@ -420,7 +420,7 @@ $$
 \Delta_i = \sum_t a_t Y_{it} = -D_i, \qquad D_i = \sum_t a_t S_{it}.
 $$
 
-In words, $D_i$ is the average improvement of participant $i$ on drug minus the average improvement off drug. The estimator of the treatment effect is the mean of $D_i$, the on-minus-off improvement. The estimator of the interaction is the least-squares slope of $\Delta_i$ on the biomarker $B_i$. We call the contrast E9 when it uses the post-baseline visits only. A variant, E9b, counts the baseline as one more off-drug visit, as Hendrickson et al.'s analysis does.
+In words, $D_i$ is the average improvement of participant $i$ on drug minus the average improvement off drug. The estimator of the treatment effect is the mean of $D_i$, the on-minus-off improvement. The estimator of the interaction is the least-squares slope of $\Delta_i$ on the biomarker $B_i$. We call it the post-baseline contrast when it uses the post-baseline visits only. A variant, the baseline-row contrast, counts the baseline as one more off-drug visit, as Hendrickson et al.'s analysis does.
 
 **Mean and variance.** Let $\boldsymbol{\mu}_S$ and $\Sigma_S$ be the mean and covariance of $(S_{it})_t$. Then
 
@@ -439,7 +439,7 @@ $$
 \end{aligned}
 $$
 
-For E9, $m_1 = 0$. Under the separable form of section 2.3, $\mathrm{Cov}(S_t, S_s) = (\mathbf{s}_t^\top K \mathbf{s}_s) A_{ts}$, with $\mathbf{s}_t$ the vector of component standard deviations at visit $t$, and the variance is the corresponding double sum.
+For the post-baseline contrast, $m_1 = 0$. Under the separable form of section 2.3, $\mathrm{Cov}(S_t, S_s) = (\mathbf{s}_t^\top K \mathbf{s}_s) A_{ts}$, with $\mathbf{s}_t$ the vector of component standard deviations at visit $t$, and the variance is the corresponding double sum.
 
 **The half-life does not enter the variance.** In the expression above no term depends on $t_{1/2}$. The half-life enters the response block neither through a variance nor through a correlation. It enters through the means $\boldsymbol{\mu}_S$, and under the correlation encoding through the profile $g_t$ of the correlation between the biomarker and the drug response. Hence $\mathrm{Var}(D)$ is free of the half-life. The argument holds for matrices that are not repaired. A repair changes the response block, and the change depends on the half-life through the profile.
 
@@ -449,7 +449,7 @@ $$
 \beta = -\,c_{bm}\,\frac{\sigma_{BR}}{\sigma_B} \sum_t a_t g_t = -\,c_{bm}\,\frac{\sigma_{BR}}{\sigma_B}\,(1 - \bar g_{\mathrm{off}}),
 $$
 
-where the second form uses $g_t = 1$ on drug and $\bar g_{\mathrm{off}}$ is the mean of $g_t$ over the post-baseline off-drug visits. The slope is specific to a path. The pooled slope is the allocation-weighted average over paths. The residual variance of the slope regression is $\sigma_\Delta^2 = \mathrm{Var}(D) - \beta^2\sigma_B^2$. For E9b the baseline carries weight $-1/(n_{off}+1)$ and a profile value of zero, so the factor $1 - \bar g_{\mathrm{off}}$ becomes $1 - n_{off}\bar g_{\mathrm{off}}/(n_{off}+1)$.
+where the second form uses $g_t = 1$ on drug and $\bar g_{\mathrm{off}}$ is the mean of $g_t$ over the post-baseline off-drug visits. The slope is specific to a path. The pooled slope is the allocation-weighted average over paths. The residual variance of the slope regression is $\sigma_\Delta^2 = \mathrm{Var}(D) - \beta^2\sigma_B^2$. For the baseline-row contrast the baseline carries weight $-1/(n_{off}+1)$ and a profile value of zero, so the factor $1 - \bar g_{\mathrm{off}}$ becomes $1 - n_{off}\bar g_{\mathrm{off}}/(n_{off}+1)$.
 
 **Power within a path.** Given the biomarker values of the $n$ participants on a path, $\Delta$ is normal with a mean that is linear in $B$ and a residual variance $\sigma_\Delta^2$ that does not depend on $B$. The least-squares slope is then exactly normal, and its $t$ statistic is exactly noncentral $t$ with $n - 2$ degrees of freedom and noncentrality $\lambda = \beta\sqrt{SS_B}/\sigma_\Delta$, where $SS_B = \sum_i (B_i - \bar B)^2 \sim \sigma_B^2 \chi^2_{n-1}$. Power is the tail probability
 

@@ -111,10 +111,10 @@ NOTATION.md were not opened, and the rendered PDF was not read.
 | 2 | Made | Opening states that a predictive biomarker needs a different trial and that the DGP matters (lines 53 to 62). |
 | 3 | Made | Now says the paper builds on the original DGP and is not a critique (lines 101 to 104). |
 | 4 | Partly made | Some plain pairing. Sections 2.3, 2.5 and 3.7 give algebra with no plain sentence. |
-| 5 | Partly made | Scope (drug with placebo or no drug) is stated at lines 61 to 62. Hybrid is named before it is described. |
+| 5 | Made | Hybrid is now described where it first appears in the body (every path starts on drug). Scope is stated at lines 61 to 62. |
 | 6 | Made | Premise paragraph on the latent components (lines 165 to 173). NOTATION.md was not checked. |
-| 7 | Partly made | Novelty statement present. No plain statement of the remaining gap. |
-| 8 | Not made | The Introduction does not describe a data-generating model plus a package that implements it. |
+| 7 | Made | Plain statement of the gap added after the review of prior studies (Introduction). |
+| 8 | Made | The Introduction now says the builder is the generator of the R package gxn1, with each DGP choice as an argument. |
 | 9 | Partly made | Uses the terms correlation encoding and mean-shift encoding. The usual mixed-model form is unnamed. |
 | 10 | Partly made | Lists are introduced by sentences. A full search for vague sentences was not done. |
 | 11 | Made | Section 4, settings used to compare the DGP choices. Reasons for some values are thin. |
@@ -122,7 +122,7 @@ NOTATION.md were not opened, and the rendered PDF was not read.
 | 13 | Partly made | Novelty is still conceded up front; prior parts are not each justified where introduced. |
 | 14 | Made | Defines DGP choice and component (lines 74 to 78). |
 | 15 | Made | The roadmap lists sections 2 to 8 (lines 132 to 138). |
-| 16 | Partly made | Section 8.1 frames loss as bias against a fixed target. No explicit accuracy-versus-power statement; recommended analysis is undefined. |
+| 16 | Partly made | Added a sentence in 8.2 that a DGP choice is judged by how well it represents the phenomenon and not by power. 'Recommended analysis' is still undefined; the definition needs a decision. |
 | 17 | Made | The wording 'must remain one' and 'options' no longer occurs. |
 | 18 | Partly made | Section 4 clarifies the example parameters. No look-back window and no prognostic-biomarker sentence in the methods. |
 | 19 | Partly made | Observed-response correlation computed and reported (line 217: 0.125, 0.104 to 0.125, 0.208 at 0.45). Not beside every cell; no matched-correlation power comparison. |
@@ -131,17 +131,19 @@ NOTATION.md were not opened, and the rendered PDF was not read.
 | 22 | Decision open | Rule stated. No defense as a modeling choice, no double-decay explanation, no figure. |
 | 23 | Partly made | The phrase sensitivity model is gone. A reference to the carryover-sensitivity study remains in the results and the limits. |
 | 24 | Decision open | No rescaling check reported. Residual response and onset restart are not separated. The 0.006 claim is gone from the text. |
-| 25 | Not made | The five captions describe contents and settings, not why the figure matters or how to read it. |
+| 25 | Made | Each of the five captions now says what the figure shows and how to read it. |
 | 26 | Made | No '(Discussion)' cross-references remain. |
 | 27 | Made | CSP 563 is gone. Prazosin appears once, as a worked-example parameter (line 726). |
 | 28 | Partly made | Section 2.8 frames the original DGP as a special case. No opening on how much technical detail matters. |
 | 29 | Made | Section 8 opens with take-home points and defines a repaired matrix. |
-| 30 | Not made | No defined-terms table. A0 to A4 are used by label. |
-| 31 | Not made | Section 8.3 is a numbered list of 10 items; to be rewritten as paragraphs. |
+| 30 | Made | Section 2.10 and Table 12 define the terms, including A0 and A4. |
+| 31 | Made | Section 8.3 is four paragraphs. The encoding comparison moved to 8.4. No literature on random-coefficient forms was added. |
 
-Counts: Made 10 (items 2, 3, 6, 11, 14, 15, 17, 26, 27, 29); Partly made
-15 (1, 4, 5, 7, 9, 10, 12, 13, 16, 18, 19, 20, 21, 23, 28); Not made 4
-(8, 25, 30, 31); Decision open 2 (22, 24).
+Counts at the audit: Made 10 (items 2, 3, 6, 11, 14, 15, 17, 26, 27, 29);
+Partly made 15; Not made 4 (8, 25, 30, 31); Decision open 2 (22, 24).
+After the prose edits of 2026-12-09 (not yet committed): Made 16 (adding
+items 5, 7, 8, 25, 30 and 31); Partly made 13 (items 1, 4, 9, 10, 12, 13,
+16, 18, 19, 20, 21, 23, 28); Decision open 2 (items 22, 24).
 
 **Still needing a decision or a computation.**
 

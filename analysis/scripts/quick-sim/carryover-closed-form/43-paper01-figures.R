@@ -113,10 +113,11 @@ save_fig(f4, 'fig-int-heatmap', 7.2, 8.2)
 
 ## ---- Figure 5: the layout of Figure 4B of Hendrickson et al. ---------
 hp <- fread('analysis/data/quick-sim/hendrickson-problems/fig4b-graded/fig4b-graded-cbm0.25-reps250.csv')
-g10 <- fread(paste0(dd, 'g10-planning/fig4b-g10-cbm0.25.csv'))
-pub <- hp[version == 'published', .(design, N, t_half, censoring, power, panel = 'A. Published code, constant correlation (analysis A0)')]
-gra <- hp[version == 'graded', .(design, N, t_half, censoring, power, panel = 'B. Published code, decaying correlation (analysis A0)')]
-ext <- g10[, .(design, N, t_half, censoring, power, panel = 'C. Extended process, decaying correlation (analysis A4)')]
+## Panel C: A4b, the baseline-row fit of script 87 (published parameters).
+g10 <- fread(paste0(dd, 'published-planning-row/fig4b-a4b-cbm0.25.csv'))
+pub <- hp[version == 'published', .(design, N, t_half, censoring, power, panel = 'A. Published code, constant correlation (published analysis)')]
+gra <- hp[version == 'graded', .(design, N, t_half, censoring, power, panel = 'B. Published code, decaying correlation (published analysis)')]
+ext <- g10[, .(design, N, t_half, censoring, power, panel = 'C. Extended process, decaying correlation (analysis A4b)')]
 hh <- rbind(pub, gra, ext)
 hh[, `:=`(design = factor(ifelse(design == 'N-of-1', 'Hybrid', design), c('OL', 'OL+BDC', 'CO', 'Hybrid')),
           censoring = factor(censoring, c('high dropout', 'more of biased', 'more of flat', 'balanced', 'No censoring')),

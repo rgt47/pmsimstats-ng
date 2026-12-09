@@ -5,7 +5,7 @@ header-includes:
 ---
 
 # Paper 02: Collaborator Comments on the 2026-11-18 Draft and Authors' Responses {.unlisted .unnumbered}
-*2026-12-02 10:05 PST (status of changes last updated 2026-12-02 11:06 PST)*
+*2026-12-02 10:05 PST (status of changes last updated 2026-12-08 22:18 PST)*
 
 **Author.** pmsimstats team
 
@@ -62,27 +62,31 @@ themself, or an endorsement.
 | 6 | 7 | 1 | "Both size and power" | Agreed | Made, not committed |
 | 7 | 8 | 1 | Lead with a schematic of the response components | Agreed | Made |
 | 8 | 9 | 1 | Table does not track the text | Agreed | Made |
-| 9 | 9 | 1 | Hybrid-only setting is narrow | Decision needed | Partly made |
+| 9 | 9 | 1 | Hybrid-only setting is narrow | Answered (2026-12-08): A4 for Hybrid and OL+BDC, A2 for CO and the multiple crossover | Partly made; families 2 to 5 and S not run on the other designs |
 | 10 | 9 | 1 | Second aim | Noted | No change needed |
 | 11 | 9 | 2 | Aims are uneven in size | Agreed | Made, not committed |
 | 12 | 9 | 2 | Introduce the designs by the goals they serve | Agreed | Made |
 | 13 | 13 | 2 | Drop Rung 0 or move it to the supplement | Agreed (2026-12-02) | Made, not committed |
-| 14 | 13 | 2 | Replace the rungs with two sections | Agreed (2026-12-02) | Made, not committed |
+| 14 | 13 | 2 | Replace the rungs with two sections | Agreed (2026-12-02); placement of the misspecified-decay results open | Partly made |
 | 15 | 15 | 2 | Side analysis is unclear | Partly addressed | Made, not committed |
 | 16 | 16 | 2 | "Single true decay parameter" | Agreed | Made |
 | 17 | 17 | 2 | Sample size for 80 percent power as a metric | Noted | No change needed |
 | 18 | 22 | 2 | Two brown points per panel | Agreed | Partly made |
-| 19 | 22 | 2 | Misspecified decay results; compare A4 with A2 | Partly addressed | Partly made |
-| 20 | 22 | 2 | Scenarios should be families, not fixed points | Decision needed | Simulation running |
-| 21 | 25 | 2 | Vary the time-varying component | Noted | Simulation running |
+| 19 | 22 | 2 | Misspecified decay results; compare A4 with A2 | Answered (2026-12-08) | Partly made; replicates not increased |
+| 20 | 22 | 2 | Scenarios should be families, not fixed points | Answered (2026-12-08); graded grid run | Made |
+| 21 | 25 | 2 | Vary the time-varying component | Answered (2026-12-08); amplitude varied | Made |
 | 22 | 26 | 2 | Figure 4 shows no reliability | Agreed | Made |
 | 23 | 26 | 2 | Reliability is in a later table | Agreed | Made |
-| 24 | 28 | 2 | Four designs, including a multiple crossover | Decision needed | Simulation running |
-| 25 | 31 | 2 | Dropout that depends on the response profile | Decision needed | Simulation running |
+| 24 | 28 | 2 | Four designs, including a multiple crossover | Answered (2026-12-08); base grid run | Made for the base grid |
+| 25 | 31 | 2 | Dropout that depends on the response profile | Answered (2026-12-08); previous-outcome rule run in the main driver, two block-dependent rules run in gxn1 | Made, at one strength and in Hybrid |
 
 The numbering below follows the page order of the draft. The five
 decisions are collected in the last section. Decision 2 (items 13 and
-14) was adopted on 2026-12-02; the other four remain open.
+14) was adopted on 2026-12-02. Decisions 1, 3, 4 and 5 were carried out on
+2026-12-08, in the form described under items 9, 20, 25 and 21. The
+updates under items 9, 14, 19, 20, 21, 24 and 25 give the numbers. They
+come from the fits with the baseline row (script 79), which the paper
+uses.
 
 ## Reviewer 1 (`afane`)
 
@@ -342,6 +346,19 @@ Hybrid design. **Not addressed.** The scenario families and the
 supplementary study were not extended to the crossover and OL+BDC
 designs; that depends on decision 1 (item 24).
 
+**Update (2026-12-08).** The manuscript has a new Results section,
+'Extension studies'. It adds the multiple crossover to the base-grid
+cells and varies the natural-history amplitude in all four designs. With
+the baseline row, A4 exceeds A2 at $N = 70$, $c_{bm} = 0.45$ and a
+half-life of 1 week by +0.078 to +0.094 in Hybrid and by +0.076 to
++0.134 in OL+BDC, across amplitudes 0.5, 1 and 2. In the crossover the
+difference is -0.016 to +0.016. In the multiple crossover it is +0.010
+to +0.032. The recommendation is therefore stated by design: A4 for
+Hybrid and OL+BDC, and A2 for the crossover and the multiple crossover.
+**Not done.** The scenario families 2 to 5 and S were not run on the
+crossover and multiple crossover designs. The graded study covers
+Hybrid and OL+BDC only.
+
 ### 10. Second aim (p. 9)
 
 > **Highlighted:** "second aim"
@@ -523,6 +540,13 @@ The rendered manuscript has no undefined references.
   The two referee reports and the split plan are dated records and
   were left alone.
 
+**Update (2026-12-08).** No change. The graded study (item 20) is
+reported in the new Results section 'Extension studies', not in Part 2.
+The fixed-point misspecified-decay results are still under 'Stress
+scenarios'. The decision is open. Either the fixed points move into
+Part 2 next to the graded figure, or they stay. The graded study covers
+two designs, so replacing the fixed points would lose the crossover.
+
 ### 15. Side analysis (p. 15, Section 2.4.7)
 
 > **Anchored at:** "2.4.7 Side analysis: selecting on the interaction
@@ -655,6 +679,14 @@ change row, or replace the change row with it.
 **Status (2026-12-02 10:55 PST).**
 **Partly made, not committed.** A paired A4 minus A2 step was added to script 37 (optional step G6>G10), is drawn as a gray diamond in the change row of the power figure (families 1 to 4), and the Part 2 results report it: +0.022 (paired SE 0.013) in the base grid, -0.002 to +0.022 across families 1 to 4. **Not done.** The number of replicates was not increased. The sentence concluding that Part 2 buys little power at the reference alternatives is my reading of that contrast, not yet checked against the A3 gain reported earlier.
 
+**Update (2026-12-08).** The A4 minus A2 contrast is drawn in the
+figure (commit `5bb309af9`). The replicate increase was not made for
+families 1 to 4. In the graded study (500 trials per cell, with the
+baseline row) the paired SE of A4 minus A2 is 0.014 to 0.018 per cell,
+and A4 exceeds A2 in every cell (+0.054 to +0.142). The Part 2 text on
+the misspecified-decay family has not been rechecked against these
+values.
+
 ### 20. Fixed scenarios versus families (p. 22)
 
 > **Anchored at:** the power-ladder figure
@@ -680,7 +712,26 @@ simulation. We recommend it, run on the designs chosen under item
 24.
 
 **Status (2026-12-02 11:06 PST).**
-**Simulation submitted, results pending.** Study `graded` of `58-run-reviewer-extensions.R` (decision 3) is queued or running as zeus job 81, 500 replicates per cell, A1 to A4 on the same trials. The manuscript has a TBD paragraph at the start of the Limitations section and no results from this study. The driver was smoke-tested locally with 2 replicates per cell (all fits converged); no production result has been inspected.
+**Superseded by the update of 2026-12-08 below (status as of 2026-12-02): simulation submitted, results pending.** Study `graded` of `58-run-reviewer-extensions.R` (decision 3) is queued or running as zeus job 81, 500 replicates per cell, A1 to A4 on the same trials. The manuscript has a TBD paragraph at the start of the Limitations section and no results from this study. The driver was smoke-tested locally with 2 replicates per cell (all fits converged); no production result has been inspected.
+
+**Update (2026-12-08).** **Change made.** The graded study (script
+58, `graded`) was refitted with the baseline row (script 79, 48 cells,
+500 trials each) and is reported in the manuscript with a new figure
+(script 82, `02-graded-misspecification`). It covers Hybrid and OL+BDC
+at $N = 70$ and $c_{bm} = 0.45$. The true half-life is 1 week. A3 is
+fitted at half-lives of 0.1 to 8 weeks. The true decay is also Weibull
+with shape 0.25 to 4, against an exponential analysis. Results with the
+row: A3 matches A2 at 0.1 week (difference +0.000). Its gain over A2 at
+the true half-life is +0.084 (SE 0.015) in Hybrid and +0.159 (0.018) in
+OL+BDC. The gain rises to +0.154 and +0.233 at 4 weeks. We did not
+examine why A3 gains more above the true half-life. A3 is never below
+A2. A4 exceeds A2 in every cell. The gain is +0.094 to +0.122 (Hybrid)
+and +0.090 to +0.142 (OL+BDC) on the half-life axis. It is +0.060 to
++0.126 and +0.054 to +0.140 on the shape axis. One null cell is high
+(A2, OL+BDC, A3 half-life 4 weeks: 0.084, about 3.5 Monte Carlo
+standard errors above 0.05). The earlier run without the row (zeus job
+81, 2026-12-02) is not used in the paper. It showed the gain of A3
+peaking at the true half-life, so the two versions differ in shape.
 
 ### 21. Varying the time-varying component (p. 25)
 
@@ -703,7 +754,19 @@ is extended (item 24), a two-level factor for the natural-history
 amplitude could be added to the design comparison at modest cost.
 
 **Status (2026-12-02 11:06 PST).**
-**Simulation submitted, results pending.** Study `nathist` of `58-run-reviewer-extensions.R` (decision 5) is queued or running as mercury job 59, 500 replicates per cell, A1 to A4 on the same trials. The manuscript has a TBD paragraph at the start of the Limitations section and no results from this study. The driver was smoke-tested locally with 2 replicates per cell (all fits converged); no production result has been inspected.
+**Superseded by the update of 2026-12-08 below (status as of 2026-12-02): simulation submitted, results pending.** Study `nathist` of `58-run-reviewer-extensions.R` (decision 5) is queued or running as mercury job 59, 500 replicates per cell, A1 to A4 on the same trials. The manuscript has a TBD paragraph at the start of the Limitations section and no results from this study. The driver was smoke-tested locally with 2 replicates per cell (all fits converged); no production result has been inspected.
+
+**Update (2026-12-08).** **Change made.** The natural-history study
+was refitted with the row (script 79) and is reported in the manuscript.
+The amplitude is scaled by 0.5, 1 and 2 in the four designs, at
+$N = 70$, $c_{bm} = 0.45$ and a half-life of 1 week. The power of A2
+changes by at most 0.046 within a design across the amplitudes. The
+designs rank as the multiple crossover, the crossover, Hybrid and OL+BDC
+at amplitudes 0.5 and 1. At amplitude 2 Hybrid (0.684) and the crossover
+(0.666) exchange places. A4 minus A2 is +0.078 to +0.094 in Hybrid,
++0.076 to +0.134 in OL+BDC and -0.016 to +0.032 in the crossover and
+multiple crossover. The null rejection rates of A1 to A4 range from
+0.014 to 0.062.
 
 ### 22. Reliability in Figure 4 (p. 26)
 
@@ -788,7 +851,23 @@ no expectancy terms, but it limits how far the new design can be
 carried into the companion paper.
 
 **Status (2026-12-02 11:06 PST).**
-**Simulation submitted, results pending.** Study `mco` of `58-run-reviewer-extensions.R` (decision 1) is queued or running as zeus job 80, 500 replicates per cell, A1 to A4 on the same trials. The manuscript has a TBD paragraph at the start of the Limitations section and no results from this study. The driver was smoke-tested locally with 2 replicates per cell (all fits converged); no production result has been inspected. The scenario families (items 9, 24) are not repeated on the fourth design; only the base grid.
+**Superseded by the update of 2026-12-08 below (status as of 2026-12-02): simulation submitted, results pending.** Study `mco` of `58-run-reviewer-extensions.R` (decision 1) is queued or running as zeus job 80, 500 replicates per cell, A1 to A4 on the same trials. The manuscript has a TBD paragraph at the start of the Limitations section and no results from this study. The driver was smoke-tested locally with 2 replicates per cell (all fits converged); no production result has been inspected. The scenario families (items 9, 24) are not repeated on the fourth design; only the base grid.
+
+**Update (2026-12-08).** **Change made for the base-grid cells.** The
+multiple crossover has 8 occasions 2.5 weeks apart, blinding throughout
+and expectancy weights of one half. It has two fixed paths: drug on
+occasions 1, 2, 5 and 6 (path A), and on occasions 3, 4, 7 and 8
+(path B). The order of drug and placebo is therefore not randomized
+independently within each cycle, as the reviewer described. That version
+has four paths and was not run. Results with the row (script 79, 10
+cells, 500 trials each): the null rejection rates of A1 to A4 range from
+0.038 to 0.056. At a half-life of 1 week and $c_{bm} = 0.45$, A4 exceeds
+A2 by +0.022 (SE 0.009) at $N = 70$ and by +0.028 (0.011) at $N = 35$.
+The values for A3 are +0.022 (0.008) and +0.030 (0.010). At half-lives of
+0 and 0.5 week the difference of A4 from A2 is -0.010 to +0.008. The
+carryover adjustment gains less here than in Hybrid (+0.082, SE 0.016, at
+the same cell). **Not done.** The scenario families were not repeated on
+this design, and the four-path version was not run.
 
 ### 25. Dropout that depends on the response (p. 31, l. 922)
 
@@ -803,7 +882,7 @@ carried into the companion paper.
 > responders during a study drug block, responders drop out more
 > during placebo blocks, etc - see the original pub for cases?
 
-**Response (Decision needed).** The current dropout mechanisms are
+**Response (Decision adopted 2026-12-08; text of 2026-12-02).** The current dropout mechanisms are
 completely at random and a hazard that rises with baseline severity.
 Neither depends on how the patient responds during the trial. The
 reviewer's case is the one most likely to bias the interaction test,
@@ -825,7 +904,39 @@ mostly driver work. Two choices are needed:
   earlier term once.
 
 **Status (2026-12-02 11:06 PST).**
-**Simulation submitted, results pending.** Study `dropout` of `58-run-reviewer-extensions.R` (decision 4) is queued or running as mercury job 58, 500 replicates per cell, A1 to A4 on the same trials. The manuscript has a TBD paragraph at the start of the Limitations section and no results from this study. The driver was smoke-tested locally with 2 replicates per cell (all fits converged); no production result has been inspected. Only the existing-rule variant (dropout depends on the previous outcome) is run; the block-dependent variant is not.
+**Superseded by the update of 2026-12-08 below (status as of 2026-12-02): simulation submitted, results pending.** Study `dropout` of `58-run-reviewer-extensions.R` (decision 4) is queued or running as mercury job 58, 500 replicates per cell, A1 to A4 on the same trials. The manuscript has a TBD paragraph at the start of the Limitations section and no results from this study. The driver was smoke-tested locally with 2 replicates per cell (all fits converged); no production result has been inspected. Only the existing-rule variant (dropout depends on the previous outcome) is run; the block-dependent variant is not.
+
+**Update (2026-12-08).** **Change made for the existing rule.** The
+dropout study was refitted with the row (script 79, 12 cells, 500 trials
+each). The hazard at an occasion rises with the worsening observed at
+the previous occasion (`censordata()` in rank form; mechanism `RESP` of
+`apply_dropout()`). Dropout is monotone and patient-level, at 10, 20 and
+30 percent, in the Hybrid design at a half-life of 0.5 week and
+$N = 35$ and 70. The mechanism depends on an observed outcome, so it is
+missing at random given the data. A4 minus A2 ranges from -0.002 to
++0.022, and A3 minus A2 from -0.004 to +0.034, across the six
+alternative cells. The power of A2 at $N = 70$ falls from 0.786 at 10
+percent to 0.747 at 30 percent. The null rejection rates of A2 to A4
+range from 0.042 to 0.070. **Update (2026-12-08, later).** **Change made for the block-dependent
+cases.** Two variants were run in gxn1 (script 08 of that repository,
+presets `responders_off` and `nonresponders_on`) with the same 12 cells,
+500 trials each and the analyses with the baseline row: responders leave
+in placebo blocks, and non-responders leave in drug blocks. The hazard
+depends on the previous outcome in one kind of block and is flat in the
+other, at one logit unit per standard deviation. Both are missing at
+random. With responders leaving in placebo blocks, A4 minus A2 ranges
+from -0.006 to +0.018 and A3 minus A2 from +0.016 to +0.022, with null
+rejection rates of 0.028 to 0.058 for A1 to A4. With non-responders
+leaving in drug blocks, A4 minus A2 ranges from -0.010 to +0.036 and
+A3 minus A2 from +0.004 to +0.050, with null rates of 0.034 to 0.066. A0
+rejects up to 0.088 under the null. These are differences of rates from
+the same trials without paired standard errors, and one rate has a
+standard error of up to 0.022. The manuscript reports both variants in
+its dropout subsection, with a table. **Not done.** Dropout that depends
+on the current, unobserved outcome was not simulated. Only one strength
+and the Hybrid design were run. The gxn1 cells are not paired with the
+stored paper 02 cells. The `censordata()` patterns of the original
+publication were not run with the baseline row for this item.
 
 ## Decisions for the authors
 
@@ -853,6 +964,13 @@ later ones depend on the earlier.
 5. **Natural-history component (item 21).** Add a two-level factor
    to the design comparison. *Recommendation:* optional; adopt if
    decision 1 is adopted, since the cost is then small.
+
+**Update (2026-12-08).** Decisions 1, 3, 4 and 5 were carried out as
+follows. Decision 1 added the multiple crossover to the base-grid cells
+only (item 24). Decision 3 ran the graded grid on Hybrid and OL+BDC
+(item 20). Decision 4 ran the existing mechanism and two block-dependent variants
+(item 25). Decision
+5 ran a three-level amplitude in all four designs (item 21).
 
 The remaining items (1 to 8, 10 to 12, 15 to 19, 22, 23) are text,
 figure and caption changes that do not depend on new simulation,
@@ -923,7 +1041,9 @@ against the reviewers' intent.
 - The derived summaries (`two-page-summary.md`, `summary.Rmd`,
   `summary-template.Rmd`) still describe the five-rung ladder.
 
-**Not addressed** (open decisions in the section above; no work done):
+**Not addressed** (as of 2026-12-02; items 20, 21, 24 and 25 and the
+extension of item 9 were addressed on 2026-12-08, see the updates under
+those items):
 
 - Item 24 and the extension of item 9: a fourth design and the
   scenario families on all designs (decision 1).
@@ -948,3 +1068,9 @@ against the reviewers' intent.
 - Status lines describe the working tree at the time stamped on each
   line. Edits made later are not reflected until the line is updated.
 - No simulation was rerun for any item.
+- The updates of 2026-12-08 use the stored summaries of the fits with the
+  baseline row (`published/extensions-baseline/summary-cells.csv` and
+  `summary-paired.csv`, script 81). The numbers were checked against the
+  manuscript text by knitting `report.Rmd` to Markdown. The PDF of the
+  manuscript was not rendered, and the PDF of this document was not
+  regenerated.

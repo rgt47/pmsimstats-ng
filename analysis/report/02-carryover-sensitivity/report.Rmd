@@ -2104,6 +2104,309 @@ The Type I error in the same cell is below nominal. A robust
 ratio (median standard error to a MAD-based scale) is much closer to
 one. Table S11 gives the figures.
 
+## Extension studies {#sec-extensions}
+
+Four studies extend the scenario families. Each answers a request from a
+reviewer of an earlier draft. They add a fourth design, a graded set of
+mismatches, dropout that depends on the previous outcome and on the
+treatment block, and a change in the natural-history component. In every study, A1 to A4 are fitted with
+the baseline row to the same trials in each cell. Each cell has 500
+trials and its own seed. The parameters are those of Hendrickson et al.
+[@hendrickson2020], and the biomarker is predictive only. The baseline is
+noise-free, so the power values are upper bounds (Section
+\@ref(sec-baseline-row)). Script 81 summarizes the stored results.
+
+```{r ext-data, echo = FALSE}
+ext_dir <- here::here(
+  'analysis/data/carryover-sensitivity/published/extensions-baseline')
+ext_c <- read.csv(file.path(ext_dir, 'summary-cells.csv'))
+ext_p <- read.csv(file.path(ext_dir, 'summary-paired.csv'))
+ext_pair <- function(study, contrast, keep = function(d) rep(TRUE, nrow(d))) {
+  d <- ext_p[ext_p$study == study & ext_p$contrast == contrast &
+               ext_p$c_bm > 0, ]
+  d[keep(d), ]
+}
+ext_null <- function(study, analyses = paste0('A', 1:4)) {
+  ext_c$rejection[ext_c$study == study & ext_c$c_bm == 0 &
+                    ext_c$analysis %in% analyses]
+}
+ext_ps <- function(d) sprintf('%+.3f (%.3f)', d$difference, d$se)
+ext_rng <- function(x) sprintf('%.3f to %.3f', min(x), max(x))
+ext_drng <- function(x) sprintf('%+.3f to %+.3f', min(x), max(x))
+ext_size_all <- ext_c$rejection[ext_c$c_bm == 0 &
+                                  ext_c$analysis %in% paste0('A', 2:4)]
+
+mco_a4 <- ext_pair('mco', 'A4 - A2')
+mco_a3 <- ext_pair('mco', 'A3 - A2')
+mco_pick <- function(d, n) d[d$t1half == 1 & d$c_bm == 0.45 & d$N == n, ]
+mco_short <- mco_a4[mco_a4$t1half < 1, ]
+nh_a4 <- ext_pair('nathist', 'A4 - A2')
+nh_pick <- function(dsg, mult) {
+  nh_a4[nh_a4$design == dsg & nh_a4$tv_mult == mult, ]
+}
+nh_a2 <- ext_c[ext_c$study == 'nathist' & ext_c$c_bm > 0 &
+                 ext_c$analysis == 'A2', ]
+nh_a2_span <- tapply(nh_a2$rejection, nh_a2$design, function(x) diff(range(x)))
+nh_a2_at <- function(dsg, mult) {
+  nh_a2$rejection[nh_a2$design == dsg & nh_a2$tv_mult == mult]
+}
+gr <- function(contrast, dsg, ax, keep = function(d) rep(TRUE, nrow(d))) {
+  d <- ext_pair('graded', contrast, function(x) x$design == dsg &
+                  x$axis == ax)
+  d[keep(d), ]
+}
+gr_olbdc_null_a2 <- ext_c[ext_c$study == 'graded' & ext_c$design == 'OLBDC' &
+                            ext_c$c_bm == 0 & ext_c$analysis == 'A2' &
+                            ext_c$axis == 'halflife', ]
+gr_hi <- gr_olbdc_null_a2[which.max(gr_olbdc_null_a2$rejection), ]
+gr_rest <- gr_olbdc_null_a2[-which.max(gr_olbdc_null_a2$rejection), ]
+ord_at <- function(m) {
+  d <- nh_a2[nh_a2$tv_mult == m, ]
+  names(sort(setNames(d$rejection, d$design), decreasing = TRUE))
+}
+stopifnot(
+  all(ext_pair('graded', 'A3 - A2')$difference >= 0),
+  all(ext_pair('graded', 'A4 - A2')$difference > 0),
+  all(nh_a4$difference[nh_a4$design %in% c('Hybrid', 'OLBDC')] > 0),
+  identical(ord_at(0.5), c('MCO', 'CO', 'Hybrid', 'OLBDC')),
+  identical(ord_at(1), c('MCO', 'CO', 'Hybrid', 'OLBDC')),
+  identical(ord_at(2), c('MCO', 'Hybrid', 'CO', 'OLBDC')))
+dr_a4 <- ext_pair('dropout', 'A4 - A2')
+dr_a3 <- ext_pair('dropout', 'A3 - A2')
+dr_a2 <- ext_c[ext_c$study == 'dropout' & ext_c$c_bm > 0 &
+                 ext_c$N == 70 & ext_c$analysis == 'A2', ]
+```
+
+### Multiple crossover {#sec-mco}
+
+The multiple crossover has eight occasions spaced 2.5 weeks apart, as in
+the crossover design. Blinding holds throughout. One path takes drug on
+occasions 1, 2, 5 and 6. The other path takes drug on occasions 3, 4, 7
+and 8. The two paths are fixed, so the order of drug and placebo is not
+randomized separately within each cycle. The cells are those of the base
+grid.
+
+Every analysis keeps its size. The null rejection rates range from
+`r ext_rng(ext_null('mco'))`. At a half-life of 1 week and
+$c_{bm} = 0.45$, A4 exceeds A2 by
+`r ext_ps(mco_pick(mco_a4, 70))` at $N = 70$ and by
+`r ext_ps(mco_pick(mco_a4, 35))` at $N = 35$. The values for A3 are
+`r ext_ps(mco_pick(mco_a3, 70))` and `r ext_ps(mco_pick(mco_a3, 35))`.
+At half-lives of 0 and 0.5 week the difference of A4 from A2 ranges from
+`r ext_drng(mco_short$difference)`. The gain is smaller than in the
+Hybrid design, where A4 exceeds A2 by
+`r ext_ps(nh_pick('Hybrid', 1))` at $N = 70$ and the same half-life
+(Table \@ref(tab:tab-extensions)).
+
+### Graded misspecification {#sec-graded}
+
+The graded study varies one mismatch at a time in the Hybrid and OL+BDC
+designs, at $N = 70$ and $c_{bm} = 0.45$ (Figure \@ref(fig:fig-graded)).
+The true half-life is 1 week. A3 is fitted at half-lives from 0.1 to 8
+weeks. The second axis changes the true decay to a Weibull form with a
+shape from 0.25 to 4. Every analysis assumes an exponential decay. A1, A2
+and A4 do not use the half-life that A3 uses. The scatter of their curves
+across the left panels therefore shows Monte Carlo error.
+
+```{r fig-graded, echo = FALSE, fig.cap = 'Power of A1 to A4 against the degree of mismatch, Hybrid and OL+BDC designs, $N = 70$, $c_{bm} = 0.45$, with the baseline row (500 trials per cell). Left: the half-life used by A3; the true half-life is 1 week (dotted line). Right: the Weibull shape of the true decay; every analysis assumes an exponential decay. A1, A2 and A4 do not use the A3 half-life, so their variation across the left panels is Monte Carlo error. Bars are 2 $\\times$ the Monte Carlo standard error.', out.width = '100%'}
+knitr::include_graphics('../../figures/02-graded-misspecification.png')
+```
+
+At a half-life of 0.1 week A3 matches A2, with a paired difference of
+`r ext_ps(gr('A3 - A2', 'Hybrid', 'halflife', function(d) d$analysis_t1half == 0.1))`
+in Hybrid and
+`r ext_ps(gr('A3 - A2', 'OLBDC', 'halflife', function(d) d$analysis_t1half == 0.1))`
+in OL+BDC. The power of A3 then rises with the half-life it uses. At the
+true half-life it exceeds A2 by
+`r ext_ps(gr('A3 - A2', 'Hybrid', 'halflife', function(d) d$analysis_t1half == 1))`
+in Hybrid and
+`r ext_ps(gr('A3 - A2', 'OLBDC', 'halflife', function(d) d$analysis_t1half == 1))`
+in OL+BDC. At half-lives above the true value it exceeds A2 by more, up to
+`r sprintf('%+.3f', max(gr('A3 - A2', 'Hybrid', 'halflife')$difference))`
+in Hybrid and
+`r sprintf('%+.3f', max(gr('A3 - A2', 'OLBDC', 'halflife')$difference))`
+in OL+BDC. We did not examine the cause. A3 is never below A2. A4 exceeds
+A2 at every half-life, by `r ext_drng(gr('A4 - A2', 'Hybrid', 'halflife')$difference)`
+in Hybrid and `r ext_drng(gr('A4 - A2', 'OLBDC', 'halflife')$difference)`
+in OL+BDC. At half-lives above the true value A3 exceeds A4 by up to
+`r sprintf('%.3f', -min(gr('A4 - A3', 'OLBDC', 'halflife')$difference))`
+in OL+BDC. A4 does not use that half-life.
+
+On the shape axis the gains of A3 and A4 over A2 grow with the shape. The
+gain of A4 is `r ext_drng(gr('A4 - A2', 'Hybrid', 'shape')$difference)`
+in Hybrid and `r ext_drng(gr('A4 - A2', 'OLBDC', 'shape')$difference)`
+in OL+BDC. It is present at every shape tested, including 0.25. A3 lies
+within `r sprintf('%.3f', max(abs(c(gr('A4 - A3', 'Hybrid', 'shape')$difference, gr('A4 - A3', 'OLBDC', 'shape')$difference))))`
+of A4 in both designs.
+
+Size holds in the graded cells, with one exception. A2 in OL+BDC rejects
+at `r sprintf('%.3f', gr_hi$rejection)` at an A3 half-life of
+`r gr_hi$analysis_t1half` weeks. This is about
+`r sprintf('%.1f', (gr_hi$rejection - 0.05) / sqrt(0.05 * 0.95 / gr_hi$n))` Monte Carlo
+standard errors above 0.05. A2 does not use that half-life, and its other
+six null cells in this design range from
+`r ext_rng(gr_rest$rejection)`.
+
+### Dropout that depends on the previous outcome {#sec-resp-dropout}
+
+In this study the hazard of dropout at an occasion rises with the
+worsening observed at the previous occasion. Patients who are not
+improving leave. This is the rule of `censordata()` in rank form. Dropout
+is monotone, and the rates of 10, 20 and 30 percent are patient-level. The
+design is Hybrid, with a half-life of 0.5 week. The mechanism depends on
+an observed outcome, so it is missing at random given the data. Two
+variants that depend on the treatment block follow at the end of this
+subsection.
+
+Power falls as dropout rises. For A2 at $N = 70$ it is
+`r sprintf('%.3f', dr_a2$rejection[dr_a2$dropout_rate == 0.1])` at 10
+percent and
+`r sprintf('%.3f', dr_a2$rejection[dr_a2$dropout_rate == 0.3])` at 30
+percent. The difference of A4 from A2 ranges from
+`r ext_drng(dr_a4$difference)` across the six alternative cells. The
+difference of A3 from A2 ranges from `r ext_drng(dr_a3$difference)`.
+The null rejection rates of A2 to A4 range from
+`r ext_rng(ext_null('dropout', paste0('A', 2:4)))`.
+
+```{r ext-block, echo = FALSE}
+blk <- read.csv(file.path(ext_dir, 'gxn1-block-dropout.csv'))
+stopifnot(nrow(blk) == 120L, all(blk$conv >= 0.99),
+          all(abs(blk$miss_series - blk$rate) < 0.01))
+blk$analysis <- sub('b$', '', blk$analysis)
+blk_w <- blk |>
+  select(mechanism, rate, c_bm, N, analysis, rejection) |>
+  pivot_wider(names_from = analysis, values_from = rejection)
+blk_alt <- blk_w |> filter(c_bm > 0)
+blk_null <- blk_w |> filter(c_bm == 0)
+blk_m <- c('responders_off', 'nonresponders_on')
+blk_d <- function(m, a) {
+  x <- blk_alt[blk_alt$mechanism == m, ]
+  ext_drng(x[[a]] - x$A2)
+}
+blk_n <- function(m, a) {
+  ext_rng(unlist(blk_null[blk_null$mechanism == m, a]))
+}
+blk_p <- function(m, r) {
+  sprintf('%.3f', blk_alt$A2[blk_alt$mechanism == m & blk_alt$N == 70 &
+                           blk_alt$rate == r])
+}
+```
+
+Two further variants make the hazard depend on the treatment block. In
+the first, responders leave during placebo blocks. In the second,
+non-responders leave during drug blocks. In each, the hazard depends on
+the previous outcome in one kind of block and is flat in the other. A
+responder is a patient with a low symptom score at the previous
+occasion. The strength is one logit unit per standard deviation of that
+score. Both variants are missing at random given the data. They were run
+in the gxn1 engine, with the same cells, 500 trials per cell and the
+same analyses. The draws differ from those above, so the cells are not
+paired with them. Table \@ref(tab:tab-block-dropout) gives the power at
+$N = 70$.
+
+When responders leave during placebo blocks, the power of A2 at
+$N = 70$ is `r blk_p(blk_m[1], 0.1)` at 10 percent dropout and
+`r blk_p(blk_m[1], 0.3)` at 30 percent. A4 differs from A2 by
+`r blk_d(blk_m[1], 'A4')` across the six alternative cells and A3 by
+`r blk_d(blk_m[1], 'A3')`. The null rejection rates of A1 to A4 range
+from `r ext_rng(unlist(blk_null[blk_null$mechanism == blk_m[1], paste0('A', 1:4)]))`.
+When non-responders leave during drug blocks, the power of A2 is
+`r blk_p(blk_m[2], 0.1)` and `r blk_p(blk_m[2], 0.3)`. A4 differs from A2
+by `r blk_d(blk_m[2], 'A4')` and A3 by `r blk_d(blk_m[2], 'A3')`. The
+null rejection rates of A1 to A4 range from
+`r ext_rng(unlist(blk_null[blk_null$mechanism == blk_m[2], paste0('A', 1:4)]))`.
+A0, the starting analysis, rejects up to
+`r sprintf('%.3f', max(blk_null$A0))` under the null in these cells.
+
+These differences are between rates from the same trials, but we did not
+compute paired standard errors. One rate has a standard error of up to
+0.022. At one strength of each variant, we find no sign that the choice
+among A2, A3 and A4 changes. We did not test stronger dependence.
+
+```{r tab-block-dropout, echo = FALSE}
+tab_blk <- blk_alt |>
+  filter(N == 70) |>
+  mutate(Mechanism = c(responders_off = 'Responders leave in placebo blocks',
+                       nonresponders_on = 'Non-responders leave in drug blocks')[mechanism],
+         Dropout = sprintf('%s percent', 100 * rate),
+         `A4 minus A2` = sprintf('%+.3f', A4 - A2)) |>
+  arrange(desc(mechanism), rate) |>
+  transmute(Mechanism, Dropout, A1 = sprintf('%.3f', A1),
+            A2 = sprintf('%.3f', A2), A3 = sprintf('%.3f', A3),
+            A4 = sprintf('%.3f', A4), `A4 minus A2`)
+kable_r(tab_blk, booktabs = TRUE, linesep = '',
+  caption = 'Power with the baseline row when dropout depends on the
+    treatment block. Hybrid design, half-life 0.5 week, $N = 70$ and
+    $c_{bm} = 0.45$, 500 trials per cell, run in gxn1. The last column is
+    a difference of rates without a standard error.') |>
+  kableExtra::kable_styling(font_size = 9)
+```
+
+### Natural-history amplitude {#sec-nathist}
+
+The study multiplies the amplitude of the natural-history component by
+0.5, 1 and 2. It covers the four designs at $N = 70$, $c_{bm} = 0.45$ and
+a half-life of 1 week. Within a design the power of A2 changes by at most
+`r sprintf('%.3f', max(nh_a2_span))` across the three amplitudes. The
+designs rank as the multiple crossover, the crossover, Hybrid and OL+BDC
+by the power of A2 at amplitudes 0.5 and 1. At amplitude 2 Hybrid
+(`r sprintf('%.3f', nh_a2_at('Hybrid', 2))`) and the crossover
+(`r sprintf('%.3f', nh_a2_at('CO', 2))`) exchange places. The ranking of
+designs therefore depends little on the amplitude over this range.
+
+A4 exceeds A2 in Hybrid by
+`r ext_drng(nh_a4$difference[nh_a4$design == 'Hybrid'])` and in OL+BDC by
+`r ext_drng(nh_a4$difference[nh_a4$design == 'OLBDC'])`. In the crossover
+and multiple crossover designs the differences range from
+`r ext_drng(nh_a4$difference[nh_a4$design %in% c('CO', 'MCO')])`. The
+null rejection rates of all four analyses range from
+`r ext_rng(ext_null('nathist'))`.
+
+```{r tab-extensions, echo = FALSE}
+ext_lab <- c(CO = 'CO', OLBDC = 'OL+BDC', Hybrid = 'Hybrid', MCO = 'MCO')
+ext_w <- ext_c |>
+  filter(c_bm == 0.45, is.na(N) | N == 70) |>
+  filter(study %in% c('mco', 'nathist', 'dropout')) |>
+  select(study, cell_id, design, t1half, dropout_rate, tv_mult, analysis,
+         rejection) |>
+  pivot_wider(names_from = analysis, values_from = rejection)
+ext_d <- ext_p |>
+  filter(contrast == 'A4 - A2', c_bm == 0.45) |>
+  transmute(study, cell_id, diff = sprintf('%+.3f (%.3f)', difference, se))
+tab_ext <- ext_w |>
+  left_join(ext_d, by = c('study', 'cell_id')) |>
+  mutate(Study = c(mco = 'Multiple crossover', nathist = 'Natural history',
+                   dropout = 'Dropout')[study],
+         Cell = case_when(
+           study == 'mco' ~ sprintf('half-life %s week%s', t1half,
+                                  ifelse(t1half == 1, '', 's')),
+           study == 'nathist' ~ sprintf('%s, amplitude %s', ext_lab[design],
+                                        tv_mult),
+           TRUE ~ sprintf('%s percent', 100 * dropout_rate)),
+         ord = case_when(study == 'mco' ~ 1, study == 'nathist' ~ 2,
+                         TRUE ~ 3),
+         dord = match(design, c('CO', 'OLBDC', 'Hybrid', 'MCO'))) |>
+  arrange(ord, dord, t1half, tv_mult, dropout_rate) |>
+  transmute(Study, Cell, A1 = sprintf('%.3f', A1), A2 = sprintf('%.3f', A2),
+            A3 = sprintf('%.3f', A3), A4 = sprintf('%.3f', A4),
+            `A4 minus A2` = diff)
+kable_r(tab_ext, booktabs = TRUE, linesep = '',
+  caption = 'Power with the baseline row in the extension studies, and the
+    paired difference of A4 from A2 with its standard error in
+    parentheses. Alternative cells at $N = 70$ and $c_{bm} = 0.45$, with
+    500 trials per cell. The natural-history study uses a half-life of 1
+    week and the dropout study 0.5 week.') |>
+  kableExtra::kable_styling(font_size = 9)
+```
+
+Table \@ref(tab:tab-extensions) gives the power in the alternative cells.
+The null rejection rates of A2 to A4 over all four studies range from
+`r ext_rng(ext_size_all)`. In the Hybrid and OL+BDC designs, A4 exceeds A2
+in every alternative cell of the natural-history and graded studies. In
+the crossover and the multiple crossover the gain of A4 over A2 is at most
+`r sprintf('%.3f', max(c(nh_a4$difference[nh_a4$design %in% c('CO', 'MCO')], mco_a4$difference)))`,
+and A2 is the simpler choice (Section \@ref(sec-recommend)).
+
 ## The baseline visit as an outcome row {#sec-baseline-row}
 
 In this section we ask what the baseline row assumes and whether the
@@ -2939,7 +3242,10 @@ cells are `r rngf(n6$reject[n6$design == 'CO' & n6$method == 'E1'])`,
 above those of A2 (`r rngf(n6$reject[n6$design == 'CO' & n6$method == 'E1cr2'])`).
 For a crossover trial we therefore recommend A2. It needs no
 half-life selection. It is as powerful as A4. Its standard error is
-calibrated. We state the recommendation for the
+calibrated. The multiple crossover resembles the crossover in this
+respect (Section \@ref(sec-mco)). The gain of A4 over A2 is at most
+`r sprintf('%+.3f', max(mco_a4$difference))` there, and A2 is the simpler
+choice. We state the recommendation for the
 correlation encoding.
 
 ## Limitations
@@ -2951,17 +3257,12 @@ seeds. It was fitted without the baseline row, and only for A3 and A4.
 The recommendation should be read as
 hypothesis generating until it is confirmed on a plan fixed in advance.
 
-**TBD: additional simulations requested by the reviewers.** Four
-extensions are in preparation and are not reported here. (1) A fourth
-design, a multiple crossover, carried through the base grid and the
-scenario families, with the recommendation stated by design. (2) A
-graded misspecification grid for the half-life and the decay shape,
-plotted as power against the degree of mismatch. (3) Dropout that
-depends on the response, through the `censordata()` mechanism. (4) A
-two-level factor for the natural-history component. Results and text
-will be added when the runs finish. Until then the recommendation
-applies to the three designs, the fixed misspecification points and the
-dropout mechanisms studied here.
+**Extension studies.** The four studies of Section
+\@ref(sec-extensions) each use one parameter set and 500 trials per
+cell. The multiple crossover has two fixed paths. Dropout that depends
+on the treatment block was simulated at one strength for each of two
+variants, in the Hybrid design only. Dropout that depends on the
+current, unobserved outcome was not simulated.
 
 The numbers come from the starting values of Hendrickson et al.
 (parameter set 1, Table \@ref(tab:tab-params)). These values are not
@@ -3003,8 +3304,10 @@ cell only, under complete data. Dropout was examined at 10 to 30
 percent of patients, monotone, with the MAR mechanism tied to
 baseline severity. Baseline severity is not among the analysis
 variables. The mechanism is MAR given the analyzed data only to the
-extent that early outcomes proxy for it. Informative dropout related
-to the outcome or to treatment response was not simulated. The
+extent that early outcomes proxy for it. Dropout that depends on the
+current outcome was not simulated. Section \@ref(sec-resp-dropout) adds
+dropout that depends on the previous outcome and on the treatment block,
+in the Hybrid design only. The
 dropout block has no alternative cell without dropout under the same
 code. Under the heavier per-occasion convention power collapsed for
 every specification. The recommendation is therefore for trials that
@@ -3409,6 +3712,20 @@ other through `p02-sources.R`, selected by `PAPER02_PARAMS` (default
   summary. `77-run-baseline-visit.R` generates the baseline as a visit
   (1,000 trials per cell, 2026-12-06, writing `published/baseline-visit/`)
   and `78-baseline-visit-summary.R` summarizes it.
+- The extension studies (Section \@ref(sec-extensions)).
+  `58-run-reviewer-extensions.R` ran the four studies without the row on
+  2026-12-02 (commit `964df26`; zeus 80 and 81, mercury 58 and 59).
+  `79-run-extensions-baseline.R` refits them with the row (2026-12-06,
+  writing `published/extensions-baseline/`), and
+  `80-extensions-baseline-check.R` checks convergence and size.
+  `81-extensions-summary.R` writes the two summary files that the section
+  reads, and `82-extensions-figure.R` draws the graded figure. The graded
+  study was fitted with the row only. The two block-dependent dropout
+  variants were run in the gxn1 package (its script
+  `08-missing-responders-off.R`, 500 trials per cell, 2026-12-08, with
+  the presets `responders_off` and `nonresponders_on`), and
+  `83-import-gxn1-block-dropout.R` copies their tables into
+  `published/extensions-baseline/gxn1-block-dropout.csv`.
 - The derived files and figures (`02-summarise-grid.R`,
   `34-referee-reanalysis.R`, `37-ladder-tables-figures.R`,
   `40-stage-power-figure.R`, `43-g10-coverage.R`,

@@ -1,6 +1,7 @@
 ---
 geometry: margin=1in
 header-includes:
+  - \usepackage{fancyvrb}
   - \AtBeginDocument{\fvset{fontsize=\footnotesize}}
 ---
 
@@ -41,7 +42,8 @@ are updated as work proceeds.
 status line under each item, record what has been done in
 `report.Rmd`, `supplement.Rmd` and script 37. Phase 1 is committed
 (`dbf7a216d`). The restructuring and the items that depend on it are
-made in the working tree and are not committed. The remaining items
+were made in the working tree on 2026-12-02 and committed later (see the
+update of 2026-12-09 below). The remaining items
 are listed under "What was not made or not addressed".
 
 **Status key.** *Addressed*: the current text answers the comment.

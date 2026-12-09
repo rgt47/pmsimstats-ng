@@ -60,9 +60,8 @@ if (pub) {
 ## The objects the backfill supplies under simcore2026 are built from
 ## the runs, over the same cells the backfill covered: job 27, the four
 ## Stage 4 scenario cells, the gap-fill cells (patient-level dropout,
-## size, shape, half-life, rho) and block S. In the cells whose runs
-## fitted G10 every replicate counts, so the guard holds trivially;
-## block S is guarded below.
+## size, shape, half-life, rho). In the cells whose runs fitted G10
+## every replicate counts, so the guard holds trivially.
 bf_meth <- c('E7cr2', 'E7null_cr2')
 bf_cols <- c('source', 'cell_id', 'rep', 'method', 'h', 'estimate',
              'std_error', 'p_value', 'converged', 't', 'family', 'sub',
@@ -74,21 +73,6 @@ gf_keep <- sgf |>
                     'B4-rho'),
          sub != 'A1-dropout' | dropout_per == 'patient') |>
   select(-dropout_per)
-## Block S was run without G10. 36-run-referee-variants.R --add-g10
-## refitted it on the same trials (block-S-g10); its G9 must reproduce
-## the stored block-S G9, the same guard the simcore2026 backfill uses.
-rvS_dir <- p02_rv('S')
-rvS_guard <- readRDS(file.path(rvS_dir, 'all.rds')) |>
-  filter(method == 'E7cr2') |>
-  select(cell_id, rep, est_new = estimate) |>
-  inner_join(readRDS(file.path(p02_run('referee-variants/block-S'),
-                               'all.rds')) |>
-               filter(method == 'E7cr2') |>
-               select(cell_id, rep, est_stored = estimate),
-             by = c('cell_id', 'rep')) |>
-  mutate(source = 'rvS', abs_diff = abs(est_new - est_stored),
-         match = (is.na(est_new) & is.na(est_stored)) |
-           (!is.na(abs_diff) & abs_diff < 1e-6))
 bf_all <- bind_rows(
   readRDS(file.path(p02_run('tier1-g-vs-f-e0'), 'all.rds')) |>
     filter(method %in% bf_meth) |>
@@ -102,20 +86,10 @@ bf_all <- bind_rows(
     filter(method %in% bf_meth) |>
     select(-any_of(c('sub', 'N', 'c_bm', 'design'))) |>
     inner_join(gf_keep, by = 'cell_id') |>
-    mutate(source = 'gf', design = 'Hybrid'),
-  readRDS(file.path(rvS_dir, 'all.rds')) |>
-    filter(method %in% bf_meth) |>
-    mutate(source = 'rvS', sub = NA_character_, design = 'Hybrid',
-           N = as.numeric(sub('.*-N(\\d+).*', '\\1', cell_id)),
-           c_bm = as.numeric(sub('.*-cbm([0-9.]+).*', '\\1', cell_id)))) |>
+    mutate(source = 'gf', design = 'Hybrid')) |>
   mutate(family = as.character(family)) |>
   select(any_of(bf_cols))
 stopifnot(!anyNA(bf_all$c_bm), !anyNA(bf_all$N))
-## As in the simcore2026 backfill, a block-S replicate whose refitted G9
-## does not reproduce the stored G9 is dropped.
-bf_all <- bf_all |>
-  anti_join(rvS_guard |> filter(!match) |> select(source, cell_id, rep),
-            by = c('source', 'cell_id', 'rep'))
 bf_sum <- bf_all |>
   group_by(source, family, sub, cell_id, N, c_bm, design, method) |>
   summarise(reject = mean(p_value[converged & !is.na(p_value)] < 0.05),
@@ -125,10 +99,8 @@ bf_sum <- bf_all |>
             mean_se = mean(std_error, na.rm = TRUE),
             emp_se = sd(estimate, na.rm = TRUE),
             kappa = mean_se / emp_se, .groups = 'drop')
-bf_guard <- bf_all |> filter(method == 'E7cr2', source != 'rvS') |>
-  distinct(source, cell_id, rep) |> mutate(match = TRUE) |>
-  bind_rows(rvS_guard |> select(source, cell_id, rep, match))
-stopifnot(nrow(rvS_guard) == 2000, mean(rvS_guard$match) > 0.99)
+bf_guard <- bf_all |> filter(method == 'E7cr2') |>
+  distinct(source, cell_id, rep) |> mutate(match = TRUE)
 bf_rej <- function(src, m, ...) {
   d <- bf_sum |> filter(source == src, method == m, ...)
   stopifnot(nrow(d) == 1)
@@ -155,13 +127,13 @@ a27_g10 <- bf_all |> filter(source == 't1', method == 'E7null_cr2') |>
 stopifnot(sum(s27$method == 'E7null_cr2') == 30,
           any(sgf$method == 'E7null_cr2'))
 } else {
-## G10 fitted afterward to the stored trials of families 1 to 5
+## G10 fitted afterward to the stored trials of families 1 to 4
 ## (41-run-g10-backfill.R). The backfill refit of G9 reproduces the
 ## stored G9 summaries, so its G10 rows sit beside the stored rows.
 bf_dir <- here::here('analysis/data/carryover-sensitivity/g10-backfill')
-bf_sum <- readRDS(file.path(bf_dir, 'summary.rds'))
-bf_all <- readRDS(file.path(bf_dir, 'all.rds'))
-bf_guard <- readRDS(file.path(bf_dir, 'guard.rds'))
+bf_sum <- readRDS(file.path(bf_dir, 'summary.rds')) |> filter(source != 'rvS')
+bf_all <- readRDS(file.path(bf_dir, 'all.rds')) |> filter(source != 'rvS')
+bf_guard <- readRDS(file.path(bf_dir, 'guard.rds')) |> filter(source != 'rvS')
 bf_rej <- function(src, m, ...) {
   d <- bf_sum |> filter(source == src, method == m, ...)
   stopifnot(nrow(d) == 1)
@@ -273,7 +245,7 @@ rv_tab_m <- c('E2cr2', 'E7null_cr2')
 ## (c_pb = 0.3), which belong to the companion paper.
 rvN <- rv_read('N', 'summary')
 if (!is.null(rvN)) rvN <- rvN |> filter(c_pb == 0)
-rvA <- rv_read('A', 'summary'); rvS <- rv_read('S', 'summary')
+rvA <- rv_read('A', 'summary')
 
 ## With-row fits (scripts 59 and 75). Every analysis of this paper
 ## includes the baseline row. The per-cell summaries of the runs hold the
@@ -289,7 +261,7 @@ row_all <- bind_rows(
   readRDS(file.path(row_dir, 'ladder-baseline/all.rds')),
   readRDS(file.path(row_dir, 'ladder-baseline-a1/all.rds')),
   readRDS(file.path(row_dir, 'a5-baseline/all.rds'))) |>
-  filter(method %in% names(row_code)) |>
+  filter(method %in% names(row_code), source != 'rvS') |>
   mutate(method = unname(row_code[method]),
          valid = converged & !is.na(p_value))
 row_sum <- row_all |>
@@ -314,7 +286,6 @@ overlay_row <- function(d, src, key) {
 s27 <- overlay_row(s27, 't1', 'cell_id')
 s21 <- overlay_row(s21, 'gvf', 'cell')
 sgf <- overlay_row(sgf, 'gf', 'cell_id')
-if (!is.null(rvS)) rvS <- overlay_row(rvS, 'rvS', 'cell_id')
 rvNp <- rv_read('N', 'paired')
 if (!is.null(rvNp)) rvNp <- rvNp |> filter(cell_id %in% rvN$cell_id)
 rvAp <- rv_read('A', 'paired')
@@ -392,7 +363,7 @@ cell_pw <- function(d, a) {
   stopifnot(nrow(x) > 0)
   weighted.mean(x$value, x$n)
 }
-fam_ids <- c('1', '2', '3', '4', '5')
+fam_ids <- c('1', '2', '3', '4')
 stopifnot(setequal(setdiff(unique(lad_fam$family), '1iso'), fam_ids))
 fam_size <- function(a) {
   x <- lad_fam |> filter(analysis == a, quantity == 'size')
@@ -412,8 +383,8 @@ lag_mean_g2 <- grid |>
   summarise(m = mean(E3 - E1)) |> pull(m)
 ## Hybrid-only headline (referee report 2026-11-08, M7): G10 against
 ## G6, the simplest correctly sized analysis that needs no half-life,
-## over the Hybrid alternative cells of families 1 to 4 (families 5
-## and S have no G6). Same trials, so the cell differences are paired.
+## over the Hybrid alternative cells of families 1 to 4 (family
+## S has no G6). Same trials, so the cell differences are paired.
 hy_cells <- lad_long |>
   filter(level == 'cell', quantity == 'power', family %in% c('1', '2', '3', '4'),
          analysis %in% c('G6', 'G10'),

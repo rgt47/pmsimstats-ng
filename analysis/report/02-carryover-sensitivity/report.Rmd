@@ -57,7 +57,7 @@ knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path
       -> published/ladder-baseline/ladder-baseline-family.csv
   The runs cover the 30-cell grid (job 27), four cells of the scenario
   job (job 21), the supplementary study (dropout, half-life, shape and
-  rho cells) and block S: 47,000 trials. They do not cover the
+  rho cells): 45,000 trials. They do not cover the
   2,000-replicate size cells, family S, the factorial grid, the
   sample-size study, the isolation and chain analyses, coverage or the
   bootstrap interval. Those parts are fitted without the row, and the
@@ -99,7 +99,7 @@ knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path
   2026-10-29.md); the last version of this Rmd that used it is at
   commit c866404be.
 
-  G10 on the stored trials of families 1 to 5 (2026-10-31; parameter
+  G10 on the stored trials of families 1 to 4 (2026-10-31; parameter
   set 2 only, because under set 1 A4 was fitted in the runs):
     Rscript analysis/scripts/carryover-sensitivity/41-run-g10-backfill.R
       -> analysis/data/carryover-sensitivity/g10-backfill/{all,summary,guard}.rds
@@ -171,69 +171,73 @@ if (has_blv) {
 
 # Abstract {-}
 
-**Background.** Aggregated N-of-1 trials pool repeated within-patient
-on/off contrasts, chiefly to estimate treatment effects. They may also
-be used to test whether a baseline biomarker modifies the effect.
-Unfortunately, drug carryover attenuates that biomarker-by-treatment
-interaction. The analyst must therefore decide how to represent
-residual exposure, how to size the test, and whether the half-life has
-to be known.
+**Background.** Aggregated N-of-1 trials can test whether a baseline
+biomarker modifies the treatment effect. The target is the
+biomarker-by-treatment interaction. Drug carryover attenuates this
+interaction and lowers the power of the test. The test must still keep
+its nominal size. The half-life of carryover is unknown when the
+analysis is planned. We ask which analysis gives a correctly sized
+test with the most power under these conditions.
 
-**Methods.** We ran an exploratory simulation under the structure of a
-companion paper's data-generating process, with a predictive-only
-biomarker. We compared four analyses in two parts, across six scenario
-families. Part 1 asks for a correctly sized test that ignores carryover.
-It uses a binary drug indicator with `corCAR1` residual correlation
-(A1) and then adds CR2 cluster-robust inference (A2). Part 2 puts
-carryover in the model. It uses an exposure-weighted predictor at the
-true half-life (A3) and then at the half-life chosen by AIC
-on the model without the interaction (A4). The analysis used with the
-starting process (A0) is described in the supplement. Every analysis
-includes the baseline visit as one outcome row per patient.
+**Methods.** We ran an exploratory simulation under the structure of
+a companion paper's data-generating process. The biomarker was
+predictive only. We compared four analyses in two parts across five
+scenario families. Part 1 seeks a correctly sized test that ignores
+carryover. Analysis A1 uses a binary drug indicator with `corCAR1`
+residual correlation. Analysis A2 adds CR2 cluster-robust inference.
+Part 2 puts carryover in the model. Analysis A3 uses an
+exposure-weighted predictor at the true half-life. Analysis A4 uses
+the half-life chosen by AIC on the model without the interaction.
+The supplement describes the analysis of the starting process (A0).
+Every analysis includes the baseline visit as one outcome row per
+patient.
 
 **Results.** Pooled over three designs in the base grid, the starting
-analysis (A0) rejected the null at `r f3(lv('E0', 'size'))` and A1 at
-`r f3(lv('G1', 'size'))`. CR2 moved size to `r f3(lv('G6', 'size'))`.
-In the Hybrid design A4 exceeded A2, the CR2 binary indicator, by
-`r sprintf('%.1f', 100 * hy_d_mean)` points on average over
-`r nrow(hy_cells)` alternative cells. The margin reached
-`r sprintf('%.1f', 100 * hy_max)` points at long half-lives. A4 was
-below A2 in `r hy_below` cells, by at most
-`r sprintf('%.1f', -100 * hy_min)` point. The size of A4 minus that of
-the true-half-life analysis A3 was within $\pm 0.01$ (90 percent interval, a margin
-chosen after the results were seen) in `r sum(eq_fam_in$ok)` of
-`r nrow(eq_fam_in)` scenario families. To illustrate the sample size,
-consider 80 percent power at a 1-week half-life. In a separate study
-fitted without the baseline row, a Hybrid trial analyzed with A4
-needs roughly `r round(ssN('published', 'Hybrid', 1, 0.4), -1)` patients
-at $c_{bm} = 0.4$ and `r round(ssN('published', 'Hybrid', 1, 0.2), -1)`
-at 0.2, to within about 6 percent under the fitted curve model. These
-values of $c_{bm}$ correspond to interactions of `r 0.4 * 8` and
-`r 0.2 * 8` outcome points per biomarker SD.
+analysis (A0) rejected the null at `r f3(lv('E0', 'size'))`. Analysis
+A1 rejected at `r f3(lv('G1', 'size'))`. CR2 moved size to
+`r f3(lv('G6', 'size'))`. In the Hybrid design, A4 exceeded A2 (the
+CR2 binary indicator) by `r sprintf('%.1f', 100 * hy_d_mean)` points
+on average over `r nrow(hy_cells)` alternative cells. The margin
+reached `r sprintf('%.1f', 100 * hy_max)` points at long half-lives.
+A4 was below A2 in `r hy_below` cells, by at most
+`r sprintf('%.1f', -100 * hy_min)` point. We compared the size of A4
+with that of the true-half-life analysis A3. The 90 percent interval
+for the difference lay within $\pm 0.01$ in `r sum(eq_fam_in$ok)` of
+`r nrow(eq_fam_in)` scenario families. We chose this margin after
+seeing the results. To illustrate the sample size, consider 80
+percent power at a 1-week half-life. A separate study was fitted
+without the baseline row. In it, a Hybrid trial analyzed with A4
+needs roughly `r round(ssN('published', 'Hybrid', 1, 0.4), -1)`
+patients at $c_{bm} = 0.4$. It needs roughly
+`r round(ssN('published', 'Hybrid', 1, 0.2), -1)` patients at 0.2.
+These values hold to within about 6 percent under the fitted curve
+model. The two values of $c_{bm}$ correspond to interactions of
+`r 0.4 * 8` and `r 0.2 * 8` outcome points per biomarker SD.
 
 **Conclusions.** For a Hybrid trial with a biomarker known to be
-predictive only, under this process, A4 appears to be a correctly sized
-test. In a separate study fitted without the baseline row, this held at
-every sample size checked, from $N = 35$ to
+predictive only, A4 appears to be a correctly sized test under this
+process. The separate study, fitted without the baseline row, found
+the same at every sample size checked, from $N = 35$ to
 `r format(max(ssnull$N[ssnull$params == 'published']), big.mark = ',')`.
-A4 needs no half-life, and its $p$-value holds its size under the null.
-Unfortunately, its standard error is too small when an interaction
-exists. An interval built from it is therefore too narrow, and A4
-should be used for the test and not for an interval. Its gain over the
-binary indicator with CR2 (A2) is within Monte Carlo error in most
-cells. The gain appears mainly at half-lives of about one week or
-longer, and A2 is the simpler choice when the half-life is short or
-unknown. Power at the reference alternatives ranged from
+A4 needs no half-life. Its $p$-value holds its size under the null.
+Its standard error is too small when an interaction exists, so an
+interval built from it is too narrow. A4 should therefore be used for
+the test and not for an interval. Its gain over the binary indicator
+with CR2 (A2) is within Monte Carlo error in most cells. The gain
+appears mainly at half-lives of about one week or longer. A2 is the
+simpler choice when the half-life is short or unknown. Power at the
+reference alternatives ranged from
 `r sprintf('%.2f', min(lad_fam$value[lad_fam$quantity == 'power']))` to
-`r sprintf('%.2f', max(lad_fam$value[lad_fam$quantity == 'power']))` across
-the families. These values assume a noise-free baseline and a shared
-biomarker effect at baseline, so they are upper bounds. Even the analysis at the true half-life
-recovers only part of the power that carryover removes, and the rest
-has to be met by the design. Whether a biomarker is also prognostic is
-rarely known before a trial. In that case the analysis of the companion
-paper applies. Our results bear on its choice of half-life and its CR2
-test. They are conditional on the correlation encoding, although a
-second parameter set gave the same ranking of the analyses.
+`r sprintf('%.2f', max(lad_fam$value[lad_fam$quantity == 'power']))`
+across the families. These values assume a noise-free baseline and a
+shared biomarker effect at baseline. They are upper bounds. Even the
+analysis at the true half-life recovers only part of the power that
+carryover removes. The design has to supply the rest. Whether a
+biomarker is also prognostic is rarely known before a trial. In that
+case the analysis of the companion paper applies. Our results bear on
+its choice of half-life and on its CR2 test. They are conditional on
+the correlation encoding. A second parameter set gave the same ranking
+of the analyses.
 
 **Keywords:** N-of-1 trials; carryover; predictive biomarker;
 cluster-robust inference; post-selection inference; simulation
@@ -247,57 +251,57 @@ between on-drug and off-drug periods estimates that patient's
 individual treatment effect. An aggregated N-of-1 trial pools many
 such series. Pooling allows population-level inference at sample
 sizes smaller than a parallel-group trial would require
-[@hendrickson2020].
+[@hendrickson2020]. The question here is a test of whether a baseline
+biomarker modifies the treatment effect.
 
 The main inferential complication in these designs is carryover. A
 drug's pharmacological effect does not stop at discontinuation. It
-decays as a function of the drug's half-life. However, pharmacology is
-only one source among several. An outcome measured with a recall window
-or a lagged assessment reflects earlier days. A benefit that
-accumulates, such as better sleep, can persist and feed further
-improvement after the drug is stopped. We describe all of these by one
-decay in the exposure a patient still carries, and we read half-lives
-above the pharmacological range as behavioral scenarios. Observations
-taken after discontinuation therefore still carry part of the treatment
-effect. In other words, an exposure regressor that ignores this decay
-is a mismeasured version of what the patient received. The
-consequences are twofold. First, the interaction contrast is
-attenuated. Occasions that still carry a large fraction of the drug
-effect are coded the same as occasions that carry none. This biases the
-biomarker-by-exposure coefficient toward zero, as any covariate
-measured with error would. Second, those occasions vary in a way the
-model does not represent. The unexplained variation inflates the
-standard error of the same coefficient. Power falls for both
-reasons.
+decays with the drug's half-life. Pharmacology is only one source of
+carryover. An outcome measured with a recall window or a lagged
+assessment reflects earlier days. A benefit that accumulates, such as
+better sleep, can persist after the drug is stopped. It can also feed
+further improvement. We describe all of these by one decay in the
+exposure a patient still carries. We read half-lives above the
+pharmacological range as behavioral scenarios. Observations taken
+after discontinuation still carry part of the treatment effect. An
+exposure regressor that ignores this decay is a mismeasured version of
+what the patient received. The consequences are twofold. First, the
+interaction contrast is attenuated. Occasions that still carry a large
+fraction of the drug effect are coded the same as occasions that carry
+none. This biases the biomarker-by-exposure coefficient toward zero,
+as it does for any covariate measured with error. Second, those
+occasions vary in a way the model does not represent. This unexplained
+variation inflates the standard error of the same coefficient. Power
+falls for both reasons.
 
 This is a loss of power, not of validity. Under the null,
 $c_{bm} = 0$, there is no biomarker-response association at any
 level of residual exposure. A miscoded regressor then has no
-interaction to distort, and test size does not depend on the
+interaction to distort. Test size does not depend on the
 exposure coding. The conservatism reported in Section
 \@ref(sec-part1-cr2) has a separate origin in the working covariance.
 It affects both exposure codings, the exposure-weighted predictor
 slightly more. Carryover misspecification is thus a question of
-efficiency, and A3 is framed in terms of recovered
+efficiency. A3 is framed in terms of recovered
 power.
 
 Trials of the average treatment effect address carryover in three
-ways. They separate treatments by a washout period, they balance the
-order of treatments, and they add a term for residual exposure to the
+ways. They separate treatments by a washout period. They balance the
+order of treatments. They add a term for residual exposure to the
 model. Simulation studies of aggregated N-of-1 analyses under
 carryover exist [@chen2014; @blackston2019; @gartner2023]. Percha et
 al. [-@percha2019] simulate single-patient series with carryover.
 Gärtner et al. [-@gartner2023] include an exponentially decaying
-wash-in and wash-out term, and their simulated treatment effects also
+wash-in and wash-out term. Their simulated treatment effects also
 depend on patient covariates. Their test, however, is of the
 treatment effect averaged over patients. Liao et al. [-@liao2023]
 estimate carryover from the data with a distributed-lag model, again
 for the treatment effect.
 
 None of these studies tests a biomarker-by-treatment interaction.
-That is the estimand here: whether a baseline covariate $B_i$
+That is the estimand here. It asks whether a baseline covariate $B_i$
 modifies the treatment effect. We compare analysis approaches for it
-in three designs and make the recommendation for the Hybrid design
+in three designs. We make the recommendation for the Hybrid design
 (Section \@ref(sec-designs)). A companion study
 [@pmsimstats_dgp_architectures2026] builds on the data-generating
 process of Hendrickson et al. [-@hendrickson2020]. In that process
@@ -305,18 +309,19 @@ the interaction is encoded as a correlation between the biomarker and
 the drug response. The correlation is present on drug and decays off
 drug: $\text{Cor}(B_i, BR_{it}) = c_{bm} \cdot \phi(t_{sd})$. We call
 this the correlation encoding of the interaction. The companion study
-shows that carryover reduces power under this encoding, and that the
-reduction depends on the design. The loss under a given analysis is
-governed by the on/off correlation difference. That is the on-drug
-correlation minus the mean off-drug correlation, which the
-analysis's exposure coding determines. At a half-life of one week in
+shows that carryover reduces power under this encoding. It also shows
+that the reduction depends on the design. The loss under a given
+analysis is governed by the on/off correlation difference. That
+difference is the on-drug correlation minus the mean off-drug
+correlation. The exposure coding of the analysis determines the mean
+off-drug correlation. At a half-life of one week in
 this study's factorial grid, the binary indicator loses
 `r rl_pct(c('Hybrid', 'OLBDC'))` of its power under the Hybrid and
 OL+BDC designs. Under the crossover design the relative loss is
-`r rl_pct('CO')`, where a negative loss is a gain (Section
+`r rl_pct('CO')`. A negative loss is a gain (Section
 \@ref(sec-part2-a3)). We restrict attention to the correlation
-encoding, because the carryover problem is largest there and the
-starting DGP uses it. Earlier work under this encoding fixed the decay
+encoding. The carryover problem is largest there. The
+starting DGP also uses it. Earlier work under this encoding fixed the decay
 shape at exponential and evaluated only one analysis specification
 [@hendrickson2020]. For a binary subgroup of equal size, an
 interaction as large as the main effect needs about four times the
@@ -328,9 +333,9 @@ it.
 
 This manuscript compares four analyses of the biomarker-by-treatment
 interaction, in two parts. We use two error rates throughout. Size is
-the rate at which a test rejects when there is no interaction. It
-should be near the nominal 5 percent. Power is the rate at which it
-rejects when there is one. Each analysis changes one thing from the one
+the rejection rate when no interaction exists. It should be near the
+nominal 5 percent. Power is the rejection rate when an interaction
+exists. Each analysis changes one thing from the one
 before. Every analysis includes the baseline visit as one outcome row
 per patient (Section \@ref(sec-baseline-row)). Section
 \@ref(sec-parts-def) defines the analyses, and Table
@@ -340,20 +345,21 @@ Part 1 asks for a correctly sized test that does not model carryover.
 The starting point is the analysis used with the starting DGP
 [@hendrickson2020], which we call A0 and describe in the supplement.
 It fits a random intercept, uses a binary on-drug indicator, and has no
-residual correlation structure. Unfortunately, its test rejects too
+residual correlation structure. Its test rejects too
 often under the null. Isolation analyses in the supplement attribute
 that to the missing residual correlation. A1 keeps the binary indicator
 and uses an AR(1) residual correlation through `corCAR1` with the
-working-covariance standard error. That test rejects too rarely on average, though not in every cell. The
-working covariance of the mixed model is a random intercept with an
-AR(1) residual correlation, and it does not match the covariance that
-the data-generating process induces. A2 therefore replaces the
-working-covariance standard error by a CR2 bias-reduced cluster-robust
-standard error with Satterthwaite degrees of freedom
+working-covariance standard error. That test rejects too rarely on
+average. This does not hold in every cell. The working covariance of
+the mixed model is a random intercept with an AR(1) residual
+correlation. It does not match the covariance induced by the
+data-generating process. A2
+replaces the working-covariance standard error by a CR2 bias-reduced
+cluster-robust standard error with Satterthwaite degrees of freedom
 [@bell2002bias; @pustejovsky2018]. It changes only the standard error,
 the reference distribution and the $p$-value. In sum, these size
-problems belong to the working covariance and not to carryover, which
-costs only power.
+problems belong to the working covariance and not to carryover.
+Carryover costs only power.
 
 Part 2 asks what putting carryover into the analysis buys. The first
 question is how residual exposure should enter the linear predictor.
@@ -364,36 +370,37 @@ predictor. The predictor changes the regressor that carries the
 interaction. A3 is the exposure-weighted predictor at the true
 half-life with CR2 inference. We compare the two positions against
 exponential and Weibull decay forms in a full factorial. The second
-question follows. A3 uses the true half-life, which no real analyst
-knows, so it is a true-half-life benchmark rather than a candidate analysis.
-A4 lets the data choose the half-life by AIC over a candidate grid. The
-selection uses fits of the model without the interaction. A4 then tests
-the interaction at the chosen value. The selection step adds a
-post-selection inference risk [@berk2013valid; @leeb2005;
+question follows. A3 uses the true half-life. No real analyst
+knows it. It is a true-half-life benchmark rather than a candidate
+analysis. A4 lets the data choose the half-life by AIC over a candidate
+grid. The selection uses fits of the model without the interaction. A4
+then tests the interaction at the chosen value. The selection step adds
+a post-selection inference risk [@berk2013valid; @leeb2005;
 @kuchibhotla2022]. Leaving the tested term out of the selection limits
-that risk. We measure what the selection costs against the true-half-life analysis in
-size, power and standard-error calibration.
+that risk. We measure the cost of the selection against the
+true-half-life analysis. The measures are size, power and
+standard-error calibration.
 
-We then stress the analyses in scenario families that a real trial may
-present. These are a misspecified half-life and decay shape, serial
-correlation, patient dropout and a patient-specific slope variance.
+We then stress the analyses in scenario families. A real trial may
+present each of them. The families are a misspecified half-life and
+decay shape, serial correlation and patient dropout.
 
 The biomarker in this study is predictive only. It changes the drug
 response and nothing else. A biomarker that is also prognostic raises
 a different question. The interaction test may then confuse an
 association with the natural history or the placebo response with
-moderation of the drug effect. A prognostic shift that is constant
-over visits is absorbed exactly by the biomarker main effect of every
-analysis here. It cannot move the interaction estimate, so it needs no
+moderation of the drug effect. The biomarker main effect of every
+analysis here absorbs a constant prognostic shift exactly. It cannot
+move the interaction estimate. It needs no
 simulation. Prognostic associations that vary over time are the
 subject of a companion paper [@pmsimstats_prognostic2026]. There the
-design-expectancy terms remove the bias from a biomarker that predicts
-the placebo response. A biomarker that predicts the natural-history
-trend biases every analysis of this paper. The companion paper treats that
-case, and we did not examine it with the baseline row.
+design-expectancy terms remove the bias from a biomarker predictive of
+the placebo response. A biomarker predictive of the natural-history
+trend biases every analysis of this paper. The companion paper treats
+that case. We did not examine it with the baseline row.
 
-Two defects in the simulation code were found during the study and
-corrected. The first was a pre-exposure coding error in the
+We found two defects in the simulation code during the study and
+corrected them. The first was a pre-exposure coding error in the
 exposure-weighted predictor that affected the crossover design. The
 second was a cross-factor correlation constant that departed from the
 documented data-generating process. Every result in this manuscript
@@ -402,7 +409,7 @@ framework of Morris, White, and Crowther
 [-@morris2019simulation] throughout. We also follow later reporting
 guidance on common random numbers and on comparative simulation
 studies [@siepe2024; @pawel2024]. Every table is computed from stored
-simulation output, so that a reader can check each comparison
+simulation output. A reader can check each comparison from that output
 (Reproducibility section). The study is exploratory. Its analyses and
 scenarios were not fixed in advance. The recommendation is the end of a
 documented sequence of choices rather than a pre-specified comparison.
@@ -436,23 +443,23 @@ correlations, and the biomarker-response correlation. That last
 correlation encodes the interaction and depends on treatment state
 (Section \@ref(sec-dgm)). The observed symptom score at each occasion
 is the patient's baseline severity minus the sum of the three
-components, so a beneficial effect lowers the score. Carryover enters
-through a decay function of time since discontinuation. The decay
-keeps part of the drug-response component present at nominally
+components. A beneficial effect therefore lowers the score. Carryover
+enters through a decay function of time since discontinuation. The
+decay keeps part of the drug-response component present at nominally
 off-drug occasions. Every analysis specification in a given cell is
-then fitted to the same simulated dataset, and from each fit we record
+then fitted to the same simulated dataset. From each fit we record
 the interaction coefficient, its standard error, and its $p$-value.
 We repeat this 500 times for every parameter combination in the grid
 of Section \@ref(sec-grid). The Hybrid run uses 1,000 to 5,000
-repetitions with independent seeds, and the supplementary size
+repetitions with independent seeds. The supplementary size
 diagnostic uses 2,000.
 
-Fitting all specifications to a common dataset is deliberate, because
-it makes every contrast among them paired. Paired differences have
+We fit all specifications to a common dataset on purpose. This makes
+every contrast among them paired. Paired differences have
 substantially less Monte Carlo variance than differences between
 independent draws. Throughout, $N$ denotes the total number of
 patients in a trial. Patients are allocated as evenly as possible
-across the design's randomization paths, so a design with $P$ paths
+across the design's randomization paths. A design with $P$ paths
 assigns about $N/P$ patients to each. At $N = 70$ this gives 35 per
 path under the two-path designs and 17 or 18 per path under the
 four-path Hybrid design.
@@ -467,9 +474,9 @@ made for the Hybrid design. Part 1 asks for a correctly sized test
 with a residual AR(1) correlation. A2 adds CR2 cluster-robust inference
 to fix size. Part 2 asks what carryover in the model buys. A3 replaces
 the binary indicator by an exposure-weighted predictor at the true
-half-life, in order to recover part of the power that carryover
+half-life. The aim is to recover part of the power that carryover
 removes. A4 chooses the half-life by AIC, on the model without the
-interaction, so that the half-life need not be known. Each analysis is
+interaction. The half-life then need not be known. Each analysis is
 judged against the one before it by a paired contrast on the same
 simulated trials. A side analysis measures what it costs to choose the
 half-life with the interaction in the model instead.
@@ -477,45 +484,45 @@ half-life with the interaction in the model instead.
 The second aim is to find where an analysis does not help. The scenario
 families (Section \@ref(sec-grid), Table \@ref(tab:tab-families)) stress
 the analyses with a misspecified half-life and decay shape, serial
-correlation, dropout and a patient-specific slope variance. The third
+correlation and dropout. The third
 aim is to arrive at a recommended analysis for the Hybrid design. We
 also state its conditions and limits.
 
 ## Trial designs {#sec-designs}
 
 The three designs differ in how on-drug and off-drug occasions are
-arranged. They therefore differ in how much post-discontinuation
+arranged. As a result, they differ in how much post-discontinuation
 information each generates. Each has a role in the study. The crossover
 design is the conventional reference, and it has the least
 post-discontinuation information. Open-label followed by blinded
 discontinuation (OL+BDC) has a single late discontinuation. The Hybrid
-design has the most on/off transitions and so the most exposure to
-carryover. All three schedule eight measurement occasions per patient.
-Each randomization path is a fixed on-drug/off-drug schedule. Each
-design also carries an expectancy weight, defined as the participant's
-probability of being on drug by design. The weight is one during
-open-label periods and one half during blinded periods, and it scales
-the placebo-response component.
+design has the most on/off transitions. It has the most exposure to
+carryover as a result. All three schedule eight measurement occasions
+per patient. Each randomization path is a fixed on-drug/off-drug
+schedule. Each design also carries an expectancy weight, defined as the
+participant's probability of being on drug by design. The weight is one
+during open-label periods and one half during blinded periods. It
+scales the placebo-response component.
 
 The first post-discontinuation occasion falls one week after
 switching under OL+BDC and Hybrid, but 2.5 weeks after switching
 under CO. At the half-lives examined here, roughly half the drug
 effect persists into the first off-drug occasion under the two
-non-crossover designs. Under CO, less than a fifth persists. The
-designs therefore differ substantially in how much carryover they can
+non-crossover designs. Under CO, less than a fifth persists. As a
+result, the designs differ substantially in how much carryover they can
 accumulate.
 
 **Crossover (CO).** A traditional two-period within-patient
 crossover, blinded throughout. Occasions are spaced 2.5 weeks apart
 from 2.5 to 20 weeks. One path is active for the first four
 occasions and then on comparator. The other path reverses that
-order, so it never discontinues and contributes no
+order. It never discontinues and contributes no
 post-discontinuation observations.
 
 **Open-label followed by blinded discontinuation (OL+BDC).**
 Open-label titration at 4, 8, 12, and 16 weeks is followed by weekly
 follow-up to week 20. A blinded late switch to placebo occurs during
-the follow-up. The two paths discontinue after week 17 or 18, so only
+the follow-up. The two paths discontinue after week 17 or 18. Only
 two or three occasions follow.
 
 **Hybrid.** The reference design of this program, taken from the
@@ -523,11 +530,11 @@ starting DGP. It begins with open-label titration at weeks 4 and 8.
 Blinded discontinuation follows weekly from week 9 to 12. A brief
 two-occasion crossover at weeks 16 and 20 completes it. The four
 paths vary discontinuation timing and crossover-arm order. Of the
-three designs, it has the most on/off transitions, and it is the only
+three designs, it has the most on/off transitions. It is the only
 one that allows more than one discontinuation per patient. The
 recommendation of this manuscript is made for this design. CO and
-OL+BDC are carried through the factorial grid and the corrected grid,
-where they show where the recommendation does and does not transfer.
+OL+BDC are carried through the factorial grid and the corrected grid.
+There they show where the recommendation does and does not transfer.
 
 ## Data-generating mechanism {#sec-dgm}
 
@@ -540,20 +547,21 @@ data-generating process has the structure of the recommended DGP of
 the companion study. However, its parameter values are not those of
 the companion study (Table \@ref(tab:tab-params)). Two parameter sets
 were run. Parameter set 1, used throughout this paper, is the
-starting values of Hendrickson et al. at commit 58b32a9, which the
-companion paper also uses. Parameter set 2 is the simulation core's
-own set (`simcore2026`). Its response SDs and its biomarker and
-baseline scales are not Hendrickson's values. The placebo-response
+starting values of Hendrickson et al. at commit 58b32a9. The
+companion paper also uses these values. Parameter set 2 is the
+simulation core's own set (`simcore2026`). Its response SDs and its
+biomarker and baseline scales are not Hendrickson's values.
+The placebo-response
 SD in particular is $2\eta_t$ in set 2 against $10\eta_t$ in set 1,
-where $\eta_t$ is the design expectancy. This makes the placebo
+with $\eta_t$ the design expectancy. This makes the placebo
 pathway much weaker in set 2. Parameter set 2 is a sensitivity
-analysis (Section \@ref(sec-sens-params)). The structure differs from the
-starting DGP in four respects. First, the biomarker-response
+analysis (Section \@ref(sec-sens-params)). The structure differs from
+the starting DGP in four respects. First, the biomarker-response
 correlation is zero before first exposure and decays after
 discontinuation at the carryover half-life. Second, the
 within-component correlation is a separable AR(1) structure at
 $\rho = 0.7$. That is, every component has the same first-order
-autoregressive correlation, and a single cross-component constant
+autoregressive correlation. A single cross-component constant
 $c_1 = 0.2$ is scaled by $\rho^{|w_t - w_s|}$ at every lag. Third,
 carryover on the drug-response mean decays from the last on-drug
 mean. Fourth, a covariance matrix that is not positive definite stops
@@ -616,21 +624,20 @@ $$
 $$
 
 has a shape parameter $k$. The elimination tail is heavier than
-exponential when $k < 1$ and lighter when $k > 1$, and the form reduces
+exponential when $k < 1$ and lighter when $k > 1$. The form reduces
 to exponential at $k = 1$. The factorial grid uses $k \in \{0.7,
 1.5\}$ alongside exponential. The decay-shape misspecification cells
 (family 2) use $k \in \{0.5, 2\}$. All forms pass through the same
 half-life-defining point, $\phi = 0.5$ at $t_{sd} = t_{1/2}$. They are
-therefore comparable at a fixed nominal half-life, even though their
-shapes differ on either side of it. The decay form that the analysis
-assumes differs by scenario. In the factorial grid the
-exposure-weighted predictor is built with the data-generating form,
-shape and half-life, which is the driver's default when no analysis
-form is given. The Weibull cells of the factorial grid therefore test
-the representation under a correctly specified decay. They do not
-test its robustness to the shape. Every other analysis assumes
-exponential decay, and the Weibull cells of family 2 are the
-shape-misspecification check.
+comparable at a fixed nominal half-life. Their shapes differ on either
+side of it. The decay form that the analysis assumes differs by
+scenario. In the factorial grid the exposure-weighted predictor is
+built with the data-generating form, shape and half-life. This is the
+driver's default when no analysis form is given. The Weibull cells of
+the factorial grid test the representation under a correctly specified
+decay. They do not test its robustness to the shape. Every other
+analysis assumes exponential decay, and the Weibull cells of family 2
+are the shape-misspecification check.
 
 ## Estimand and analysis specifications {#sec-spec}
 
@@ -641,41 +648,49 @@ scale its target is $\theta = -c_{bm}\sigma_{BR}$, with
 $\sigma_{BR} = 8$ in this parameter set (Table \@ref(tab:tab-params)).
 That is, the target is the expected difference in on-drug response per
 SD of the biomarker. Bias, empirical SE and coverage are reported on
-this scale. Type I error is the rejection rate at $c_{bm} = 0$, and
-power is the rejection rate at $c_{bm} > 0$. What the coefficient
-estimates depends on $X$. Under A3, $X$ is exposure-weighted at the
-true half-life, and the coefficient targets $\theta$. Under A1 and A2,
-$X$ is the binary indicator. It codes residual exposure off drug as
-none, so under carryover the coefficient differs from $\theta$. Under
-A4 the half-life is selected, and the coefficient targets $\theta$ only
-when the selected value is the true one. Under the null, all
-four analyses test the same hypothesis, namely no
+this scale. Type I error is the rejection rate at $c_{bm} = 0$. Power is
+the rejection rate at $c_{bm} > 0$.
+
+What the coefficient estimates depends on $X$. Under A3, $X$ is
+exposure-weighted at the true half-life, and the coefficient targets
+$\theta$. Under A1 and A2, $X$ is the binary indicator. It codes
+residual exposure off drug as none. Under carryover the coefficient
+therefore differs from $\theta$. Under A4 the half-life is selected. The
+coefficient targets $\theta$ only when the selected value is the true
+one.
+
+Under the null, all four analyses test the same hypothesis, namely no
 biomarker-by-treatment interaction. Under the alternative, each tests
-whether its own coefficient is zero. Power is therefore the ability of
-each analysis to reject that null under its own model. We note that
+whether its own coefficient is zero. Power is the ability of each
+analysis to reject that null under its own model. We note that
 differences in power between analyses are differences between tests,
-not between estimators of one quantity. The base analysis model is
+not between estimators of one quantity.
+
+The base analysis model is
 `nlme::lme(Sx ~ bm * X + t, random = ~1 | ptID, correlation = corCAR1(form = ~ t | ptID))`.
 In it `bm` is the biomarker standardized by the mean and SD of the
-data-generating process (Table \@ref(tab:tab-params)), so that
-$\theta$ is per biomarker SD in both parameter sets. In parameter set
-1 the coefficient per unit of the raw biomarker is $\theta / 15.4$,
-which is the scale used in the companion paper on the data-generating
-process [@pmsimstats_dgp_architectures2026]. Standardizing changes the
-units of the coefficient but not any test, because each model contains
-`bm`, $X$ and their product.
+data-generating process (Table \@ref(tab:tab-params)). Hence $\theta$ is
+per biomarker SD in both parameter sets. In parameter set 1 the
+coefficient per unit of the raw biomarker is $\theta / 15.4$. This is
+the scale used in the companion paper on the data-generating process
+[@pmsimstats_dgp_architectures2026]. Standardizing changes the units of
+the coefficient. It does not change any test, because each model
+contains `bm`, $X$ and their product.
+
 Every analysis is fitted to the post-baseline visits plus one baseline
 row per patient. The row holds the baseline score as the outcome, with
-$t = 0$ and every drug term and the expectancy set to zero. It is the
-form used by Hendrickson et al. [@hendrickson2020]. The row enters the
-half-life selection of A4 and the final fit of every analysis, and
-Section \@ref(sec-baseline-row) examines what it assumes. Some parts of
-the study were run before the row was added and were fitted without it.
-These are the factorial grid (simrun job 26), the sample-size study,
-the coverage and bootstrap results, the size-adjusted comparison, the
-diagnostic tables of the supplement, the Hybrid run with independent
-seeds (family S) and parameter set 2. The text says so where it uses
-them.
+$t = 0$ and every drug term and the expectancy set to zero. Hendrickson
+et al. [@hendrickson2020] use the same form. The row enters the
+half-life selection of A4 and the final fit of every analysis. Section
+\@ref(sec-baseline-row) examines what it assumes.
+
+Some parts of the study were run before the row was added and were
+fitted without it. These are the factorial grid (simrun job 26), the
+sample-size study, the coverage and bootstrap results, the size-adjusted
+comparison, the diagnostic tables of the supplement, the Hybrid run with
+independent seeds (family S) and parameter set 2. The text says so where
+it uses them.
+
 The analyses differ in how $X$ is constructed and how the standard
 error is obtained. We label them A1 to A4 in this manuscript (Table
 \@ref(tab:tab-spec-summary)). The table also gives the code that each
@@ -683,8 +698,8 @@ analysis carries in the companion papers and earlier drafts, where A4
 is G10. In addition, it gives the `E`-prefixed code under which each
 analysis is stored in the code and data files (Reproducibility
 section). A fifth analysis, A0, is the one used with the starting
-data-generating process. It is defined in the supplement, and Part 1 of
-the Results states what it showed.
+data-generating process. It is defined in the supplement. Part 1 of the
+Results states what it showed.
 
 ```{r tab-spec-summary, echo = FALSE}
 tex_fix <- function(x) {
@@ -740,34 +755,34 @@ kable_r(tab_spec, booktabs = TRUE, escape = FALSE, linesep = '',
 ```
 ### The four analyses and the two parts {#sec-parts-def}
 
-The analyses fall into two parts, and Table
-\@ref(tab:tab-spec-summary) gives the formula, the inference and the
-assumptions of each. Part 1 asks for a correctly sized test that does
-not model carryover. A1 is the binary-indicator analysis with `corCAR1`
-residual correlation and the working-covariance standard error. A2 is
-A1 with CR2 cluster-robust inference. Part 2 asks what is gained by
-putting carryover into the analysis. A3 replaces the binary indicator
-with the exposure-weighted predictor at the true half-life, again with
-CR2. A4 chooses the half-life by AIC on the model without the
-interaction, with CR2. Each analysis changes one thing from the one
-before. A2 changes the standard error, A3 changes the predictor, and A4
-changes how the half-life is obtained. We note that A3 uses the true
-half-life, which no analyst has. A3 is therefore a true-half-life benchmark,
-not a candidate analysis, and it shows what the selection step of A4
-costs. A0, the analysis used with the starting data-generating process,
-belongs to neither part. Its test is liberal, and the supplement traces
-this to the missing residual correlation.
+The analyses fall into two parts. Table \@ref(tab:tab-spec-summary)
+gives the formula, the inference and the assumptions of each. Part 1
+asks for a correctly sized test that does not model carryover. A1 is the
+binary-indicator analysis with `corCAR1` residual correlation and the
+working-covariance standard error. A2 is A1 with CR2 cluster-robust
+inference. Part 2 asks what is gained by putting carryover into the
+analysis. A3 replaces the binary indicator with the exposure-weighted
+predictor at the true half-life, again with CR2. A4 chooses the
+half-life by AIC on the model without the interaction, with CR2.
+
+Each analysis changes one thing from the one before. A2 changes the
+standard error. A3 changes the predictor. A4 changes how the half-life
+is obtained. We note that A3 uses the true half-life, which no analyst
+has. A3 is a true-half-life benchmark, not a candidate analysis. It
+shows what the selection step of A4 costs. A0, the analysis used with
+the starting data-generating process, belongs to neither part. Its test
+is liberal. The supplement traces this to the missing residual
+correlation.
 
 ### Part 1: A1, the binary indicator with residual correlation {#sec-g1}
 
 Here $X = D_{it}$, the binary on-drug indicator (one on drug, zero
 off). Carryover is not represented. An off-drug occasion that still
 carries most of the drug effect is coded the same as one that carries
-none. This is the default that an analyst obtains without considering
-carryover. We treat it as the benchmark against which the other
-specifications must justify their additional structure. It uses no
-half-life, so it does not depend on the analyst's pharmacokinetic
-assumptions.
+none. An analyst obtains this default without considering carryover. We
+treat it as the benchmark against which the other specifications must
+justify their additional structure. It uses no half-life. It does not
+depend on the analyst's pharmacokinetic assumptions.
 
 ### Part 1: A2, CR2 cluster-robust inference {#sec-cr2-method}
 
@@ -785,39 +800,46 @@ $$
 
 that is, the mean model-reported standard error across replicates
 divided by the empirical standard deviation of the replicate point
-estimates. A value of $\kappa = 1$ is correctly calibrated, and
-$\kappa > 1$ is a conservative test. The mean of the standard errors is
-below their root mean square. Hence $\kappa$ as defined is biased
-downward when the standard errors vary across replicates. We keep the
-mean because every stored driver output uses it. With the root mean
-square instead, the family-level $\kappa$ of the CR2 analyses rises by
+estimates. A value of $\kappa = 1$ is correctly calibrated. A value of
+$\kappa > 1$ is a conservative test.
+
+The mean of the standard errors is below their root mean square. Hence
+$\kappa$ as defined is biased downward when the standard errors vary
+across replicates. We keep the mean because every stored driver output
+uses it. With the root mean square instead, the family-level $\kappa$ of
+the CR2 analyses rises by
 `r sprintf('%.2f to %.2f', min(krms_d), max(krms_d))`. The rise is
 slightly larger for A4, whose standard errors vary more with the
 selected half-life. A2, A3 and A4 are close enough that their order can
 change. The alternative $\kappa$ of A4 then reaches
 `r sprintf('%.2f', min(krms_g10_alt_rms))` to
-`r sprintf('%.2f', max(krms_g10_alt_rms))` by family. The empirical SD
-in the denominator is also sensitive to a heavy-tailed distribution of
-the estimates. Section \@ref(sec-dropout) reports such a case under
-heavy missingness, with a robust ratio beside it. Coverage of the
-nominal 95% interval is the complementary measure, and it is reported
-where the stored per-replicate output allows it. The remedy for the
-mismatch is a cluster-robust sandwich variance. It derives the variance
-of $\hat\beta_{bm:X}$ from observed between-patient variation rather
-than from the assumed covariance. With only $N = 35$ or $70$ clusters,
-however, the naive Liang-Zeger form is itself biased downward. We
-therefore use the CR2 bias-reduced estimator of Bell and McCaffrey
+`r sprintf('%.2f', max(krms_g10_alt_rms))` by family.
+
+The empirical SD in the denominator is also sensitive to a heavy-tailed
+distribution of the estimates. Section \@ref(sec-dropout) reports such a
+case under heavy missingness, with a robust ratio beside it. Coverage of
+the nominal 95% interval is the complementary measure. It is reported
+where the stored per-replicate output allows it.
+
+The remedy for the mismatch is a cluster-robust sandwich variance. It
+derives the variance of $\hat\beta_{bm:X}$ from observed between-patient
+variation, not from the assumed covariance. With only $N = 35$ or $70$
+clusters, however, the naive Liang-Zeger form is itself biased downward.
+We use the CR2 bias-reduced estimator of Bell and McCaffrey
 [-@bell2002bias] with Satterthwaite degrees of freedom, as implemented
 in `clubSandwich` [@pustejovsky2018]. It replaces only the standard
-error, the reference distribution and the $p$-value, and the point
-estimates are unchanged. The Kenward-Roger correction [@kenward1997] is
-the standard small-sample correction within the working covariance. It
-corrects the degrees of freedom and the variance under the working
-covariance, so it does not address a misspecified one. We do not
-evaluate it here. A2 is A1 with CR2 inference. A3 and A4 also use CR2,
-so A2 and A3 are the like-for-like comparators for the power of A4. A1
-is conservative, so part of any power difference against it is the
-increase in power from correcting a conservative test.
+error, the reference distribution and the $p$-value. The point
+estimates are unchanged.
+
+The Kenward-Roger correction [@kenward1997] is the standard small-sample
+correction within the working covariance. It corrects the degrees of
+freedom and the variance under the working covariance. It does not
+address a misspecified one. We do not evaluate it here.
+
+A2 is A1 with CR2 inference. A3 and A4 also use CR2. A2 and A3 are
+therefore the like-for-like comparators for the power of A4. A1 is
+conservative. Part of any power difference against it is the increase in
+power from correcting a conservative test.
 
 ### Part 2: A3, the exposure-weighted predictor {#sec-g3}
 
@@ -828,22 +850,24 @@ first exposure it decays as $D_{bc,it} =
 (1/2)^{t_{sd,it}/t^{a}_{1/2}}$. In other words, it loses half its value
 every $t^{a}_{1/2}$ weeks after discontinuation. Before any exposure
 $D_{bc,it} = 0$. This pre-exposure rule was absent in earlier drafts
-(Section \@ref(sec-corrections)). The half-life assumption enters only
-through the predictor values passed to `lme`, so the exposure-weighted
-analysis is a different model for each assumed half-life. As
-$t^{a}_{1/2} \rightarrow 0$, $D_{bc,it} \rightarrow D_{it}$. The binary
-indicator of A1 and A2 is therefore the limit of the exposure-weighted
-predictor at zero assumed half-life. For A3 the assumed half-life is
-set equal to the data-generating one. This is the true half-life, which
-no real analyst knows, and A4 removes that assumption. Under the
-correlation encoding, the regression of the response on the biomarker
-at an occasion is linear in $c_{bm}\,\phi(t_{sd})$. $D_{bc,it}$ at the
-true $\phi$ is therefore the correctly specified regressor. In the
-Weibull cells the predictor is built with the Weibull form,
-$\phi_{\text{weib}}$, in place of the exponential one. The factorial
-grid compares this correct regressor with the binary indicator, which
-is incorrect under carryover. The comparison measures how much the
-binary indicator loses.
+(Section \@ref(sec-corrections)).
+
+The half-life assumption enters only through the predictor values passed
+to `lme`. The exposure-weighted analysis is thus a different model for
+each assumed half-life. As $t^{a}_{1/2} \rightarrow 0$,
+$D_{bc,it} \rightarrow D_{it}$. The binary indicator of A1 and A2 is the
+limit of the exposure-weighted predictor at zero assumed half-life.
+
+For A3 the assumed half-life is set equal to the data-generating one.
+This is the true half-life, which no real analyst knows. A4 removes that
+assumption. Under the correlation encoding, the regression of the
+response on the biomarker at an occasion is linear in
+$c_{bm}\,\phi(t_{sd})$. $D_{bc,it}$ at the true $\phi$ is the correctly
+specified regressor. In the Weibull cells the predictor is built with the
+Weibull form, $\phi_{\text{weib}}$, in place of the exponential one. The
+factorial grid compares this correct regressor with the binary
+indicator, which is incorrect under carryover. The comparison measures
+how much the binary indicator loses.
 
 ### Part 2: A4, the AIC-selected half-life {#sec-g4}
 
@@ -860,44 +884,48 @@ $$
 $$
 
 with $\text{AIC}(M) = -2\log L(M) + 2p$ [@akaike1974new]. The grid
-$\mathcal{T}$ is the default of the simulation driver, and it was not
-tuned to these results. Its range follows from the visit spacing. The
-first off-drug visit comes at least one week after the drug stops. At
-$h = 0.25$ week the predictor there is $2^{-4} = 0.06$, so the smallest
-candidate is already close to the binary indicator. Zero is therefore
-not a candidate. A4 cannot return the binary indicator exactly, but it
-can come within 0.06 of it at every off-drug visit. At $h = 2$ weeks
-the predictor is 0.71 one week after the drug stops. Longer half-lives
-are approximated by 2. To test this choice, the cells of family 2 place
-the true half-life at 0.2 and at 4 weeks, outside the grid. The
-candidate fits are compared by maximum likelihood. The candidates
+$\mathcal{T}$ is the default of the simulation driver. It was not tuned
+to these results.
+
+The range of the grid follows from the visit spacing. The first off-drug
+visit comes at least one week after the drug stops. At $h = 0.25$ week
+the predictor there is $2^{-4} = 0.06$, so the smallest candidate is
+already close to the binary indicator. Zero is not a candidate. A4
+cannot return the binary indicator exactly, but it can come within 0.06
+of it at every off-drug visit. At $h = 2$ weeks the predictor is 0.71
+one week after the drug stops. Longer half-lives are approximated by 2.
+To test this choice, the cells of family 2 place the true half-life at
+0.2 and at 4 weeks, outside the grid.
+
+The candidate fits are compared by maximum likelihood. The candidates
 differ in a fixed-effects column, and REML likelihoods are not
 comparable across fixed-effects designs. The model with the interaction
 is then fitted by REML at $\hat{t}^{a}_{1/2}$. The interaction
-coefficient, its CR2 standard error and its $p$-value are read from
-that single fit, and they are not pooled across $\mathcal{T}$. The
-selection model leaves out the interaction, so the selection does not
-use the coefficient under test. However, it does use the same data, so
-the two are not independent. The test treats $\hat t^{a}_{1/2}$ as
+coefficient, its CR2 standard error and its $p$-value are read from that
+single fit. They are not pooled across $\mathcal{T}$.
+
+The selection model leaves out the interaction, so the selection does
+not use the coefficient under test. However, it does use the same data,
+and the two are not independent. The test treats $\hat t^{a}_{1/2}$ as
 fixed in advance, and a post-selection risk remains
 [@berk2013valid; @leeb2005; @kuchibhotla2022]. Section
 \@ref(sec-part2-a4) measures that risk against the same predictor at the
 true half-life (A3). It also reports the distribution of the selected
-half-life. The selection does not recover the half-life, so the A4
-coefficient does not in general target $\theta$. We therefore evaluate
-A4 as a test of $c_{bm} = 0$, not as an estimator of $\theta$.
+half-life. The selection does not recover the half-life. The A4
+coefficient therefore does not in general target $\theta$. We evaluate A4
+as a test of $c_{bm} = 0$, not as an estimator of $\theta$.
 
 ### Part 2: side analysis, selecting on the interaction model {#sec-comparators}
 
 A4 chooses the half-life by how well the model fits, and the model used
-for that choice matters. If it contains the interaction under test, the
-choice can favor a half-life that makes the interaction look larger,
-and the test then rejects too often. The package's own real-data
-routine, `characterize_carryover()` (`R/carryover_analysis.R`), selects
-in this way. We fitted that variant with CR2 to the same simulated
-trials as A4. It rejected the null more often than A4 in every scenario
-family (supplement). A4 therefore chooses the half-life on the model
-without the interaction.
+for that choice matters. Suppose the model contains the interaction
+under test. The choice can then favor a half-life that makes the
+interaction look larger, and the test rejects too often. The package's
+own real-data routine, `characterize_carryover()`
+(`R/carryover_analysis.R`), selects in this way. We fitted that variant
+with CR2 to the same simulated trials as A4. It rejected the null more
+often than A4 in every scenario family (supplement). A4 therefore
+chooses the half-life on the model without the interaction.
 
 ## Choice of analysis specifications {#sec-choice}
 
@@ -910,20 +938,20 @@ crossover literature. These are Bayesian hierarchical models, GEE as a
 primary model, randomization tests, flexible spline decay curves,
 state-space treatments of drug concentration and two-stage
 meta-analytic combination. None is evaluated here. Section
-\@ref(sec-related) returns to three of them. An earlier draft also
-tested carryover terms interacted with the biomarker (`bm:L` and
-`bm:t_{sd}`). Both had lower power than A1 at every cell. Our
-interpretation, which the simulation did not test directly, is as
-follows. In the simulated data the off-drug effect decays at one rate
-that all patients share. A second coefficient for the biomarker
-interacted with carryover then has nothing left to explain, and
-estimating it adds only noise. We dropped the terms in favor of
-choosing the decay half-life from the data (A4). That choice addresses
-the same unknown.
+\@ref(sec-related) returns to three of them.
+
+An earlier draft also tested carryover terms interacted with the
+biomarker (`bm:L` and `bm:t_{sd}`). Both had lower power than A1 at
+every cell. Our interpretation is as follows. The simulation did not
+test it directly. In the simulated data the off-drug effect decays at
+one rate that all patients share. A second coefficient for the biomarker
+interacted with carryover then has nothing left to explain. Estimating
+it adds only noise. We dropped the terms in favor of choosing the decay
+half-life from the data (A4). That choice addresses the same unknown.
 
 ## Factorial grid and parameter settings {#sec-grid}
 
-We begin with the factorial grid, which crosses biomarker moderation,
+We begin with the factorial grid. It crosses biomarker moderation,
 carryover half-life, trial design, sample size and decay form. In each
 cell we fit the binary indicator and the exposure-weighted predictor at
 the true half-life, both with the working-covariance standard error:
@@ -943,16 +971,18 @@ correlation-encoding slice reported here. The production grid holds
 540 cells, 270 per encoding. Each encoding contains the 162
 configurations, a Weibull $k = 1$ condition (54 cells) and a linear
 decay form (54 cells). The grid also stores a fourth specification
-(`E4`) from an earlier draft. The Weibull $k = 1$ condition is the
-exponential form drawn with its own random numbers. That is, it is a
-replicate-level duplicate rather than a numerical one. The linear
-decay form is not pharmacokinetically motivated, and we do not report
-it. The `E4` specification is not part of
-this study. Counts in the text refer to the 162 distinct
-configurations unless the 216 exponential-plus-Weibull cells are
-named. The $c_{bm} = 0$ row serves as the Type I error check against
-nominal 5%. The $t_{1/2} = 0$ row gives a best-case power reference
-at each combination of $N$, design and $c_{bm}$.
+(`E4`) from an earlier draft.
+
+The Weibull $k = 1$ condition is the exponential form drawn with its own
+random numbers. That is, it is a replicate-level duplicate, not a
+numerical one. The linear decay form is not pharmacokinetically
+motivated, and we do not report it. The `E4` specification is not part
+of this study. Counts in the text refer to the 162 distinct
+configurations unless the 216 exponential-plus-Weibull cells are named.
+
+The $c_{bm} = 0$ row serves as the Type I error check against nominal
+5%. The $t_{1/2} = 0$ row gives a best-case power reference at each
+combination of $N$, design and $c_{bm}$.
 
 The corrected 30-cell grid (family 1) fits every specification
 to the same trial in each replicate. The grid uses exponential decay,
@@ -972,57 +1002,58 @@ d) A decay-shape misspecification (Weibull $k = 2$ data, exponential
 The other cells of the job, with a prognostic biomarker or mean
 moderation, are not reported here.
 
-A supplementary study, specified in a working protocol after those
-jobs (`32-gap-fill-protocol.md`), then closed the items they left
-open. All of its cells are on Hybrid with every specification fit to
-the same trial, at 500 replicates unless stated. First, it replaces the
-size diagnostic with four corrected-code null cells at 2,000
-replicates ($t_{1/2} \in \{0.5, 1\}$ weeks, $N \in \{35, 70\}$). Second, it
-extends two scenario cells from one cell to a grid crossing $N
-\in \{35, 70\}$ with the null and an alternative. The first of these
+A supplementary study was specified in a working protocol after those
+jobs (`32-gap-fill-protocol.md`). It closed the items they left open.
+All of its cells are on Hybrid with every specification fit to the same
+trial, at 500 replicates unless stated. The study has five parts.
+
+First, it replaces the size diagnostic with four corrected-code null
+cells at 2,000 replicates ($t_{1/2} \in \{0.5, 1\}$ weeks,
+$N \in \{35, 70\}$).
+
+Second, it extends two scenario cells from one cell to a grid crossing
+$N \in \{35, 70\}$ with the null and an alternative. The first of these
 scenarios is Weibull $k \in \{0.5, 2\}$ data analyzed as exponential
 ($c_{bm} \in
 \{0, 0.25, 0.45\}$). The second is a true half-life of 0.2, 2 or 4
 weeks ($c_{bm} \in \{0, 0.25\}$). The value 0.2 lies below the
 candidate grid of A4, 4 lies above it, and 2 sits at its boundary.
+
 Third, the study adds the within-component autocorrelation
 $\rho \in \{0.5, 0.9\}$, at $c_{bm} \in \{0, 0.30\}$. The largest
 feasible $c_{bm}$ falls with $\rho$. At $\rho = 0.9$ the value 0.45
-is infeasible, and the largest value for which the correlation
-matrix is positive definite is 0.391. Finally, the study imposes
-monotone dropout at rates of 0.1, 0.2 and 0.3, with $c_{bm} \in \{0,
-0.45\}$ and $N \in \{35, 70\}$. Dropout is either completely at
-random (MCAR) or has a hazard that rises with the baseline severity
-rank (MAR). The MAR hazard is scaled by twice the rank so that the
-average hazard is unchanged. The rate is the fraction of patients
-whose series is incomplete, and the first occasion is always observed.
-The per-occasion hazard over the remaining seven is $1 - (1 -
-\text{rate})^{1/7}$ (0.015, 0.031 and 0.050). This keeps about 95,
-90 and 84 percent of the observations. A first run used the earlier
-convention of the driver, in which the rate is the hazard at each of the
-eight occasions, including the first. That convention keeps 64, 42
-and 27 percent of the observations and leaves 10, 20 and 30 percent
-of patients with none.
-It is therefore not a 10 to 30 percent dropout scenario, and we
-report it separately as a heavy-missingness stress case. The study
-also ran prognostic cells, which belong to the companion paper
+is infeasible. The largest value for which the correlation matrix is
+positive definite is 0.391.
+
+Finally, the study imposes monotone dropout at rates of 0.1, 0.2 and
+0.3, with $c_{bm} \in \{0, 0.45\}$ and $N \in \{35, 70\}$. Dropout is
+either completely at random (MCAR) or has a hazard that rises with the
+baseline severity rank (MAR). The MAR hazard is scaled by twice the rank
+so that the average hazard is unchanged. The rate is the fraction of
+patients whose series is incomplete. The first occasion is always
+observed. The per-occasion hazard over the remaining seven is $1 - (1 -
+\text{rate})^{1/7}$ (0.015, 0.031 and 0.050). This keeps about 95, 90
+and 84 percent of the observations.
+
+A first run used the earlier convention of the driver. In it the rate is
+the hazard at each of the eight occasions, including the first. That
+convention keeps 64, 42 and 27 percent of the observations. It leaves
+10, 20 and 30 percent of patients with none. It is not a 10 to 30
+percent dropout scenario. We report it separately as a
+heavy-missingness stress case.
+
+The study also ran prognostic cells, which belong to the companion paper
 [@pmsimstats_prognostic2026]. Every cell passed a pre-flight check
 before any simulation ran. The check confirms that the smallest
 eigenvalue of the cell's covariance matrix is positive.
 
 The Hybrid run with independent seeds (family S) fits A3 and A4 at
-$N \in \{35, 70\}$, without the baseline row. Its null cells use $t_{1/2} \in \{0.5, 1\}$ week
-with 5,000 replicates each. Its alternatives use $\{0.5, 2\}$ weeks
-with 1,000 replicates each. The run also adds the patient-slope cell of
-family 5. A4 was fitted in the same runs as the other analyses,
-except in that cell. For that cell we repeated the run with A4 added, on
-trials regenerated from the stored seeds, and we used a trial only if the
-repeat reproduced the stored estimate of the side analysis of Section
-\@ref(sec-comparators) (`r sum(rvS_guard$match)` of
-`r nrow(rvS_guard)` trials;
-Reproducibility section).
+$N \in \{35, 70\}$, without the baseline row. Its null cells use
+$t_{1/2} \in \{0.5, 1\}$ week with 5,000 replicates each. Its
+alternatives use $\{0.5, 2\}$ weeks with 1,000 replicates each. A4 was
+fitted in the same runs as the other analyses.
 
-Table \@ref(tab:tab-families) lists the six scenario families, with the
+Table \@ref(tab:tab-families) lists the five scenario families, with the
 number of replicates in each.
 
 ```{r tab-families, echo = FALSE}
@@ -1032,16 +1063,14 @@ tab_fam <- tibble::tribble(
   '2', 'Misspecified half-life ($0.2$, $2$ or $4$ weeks) and decay shape (Weibull $k \\in \\{0.5, 2\\}$), analyzed as exponential', '500',
   '3', 'Serial correlation $\\rho \\in \\{0.5, 0.9\\}$', '500',
   '4', 'Patient-level dropout, completely at random or by baseline severity', '500',
-  '5', 'Patient slope variance (SD 0.3 per week), Hybrid, $N = 70$', '1,000',
   'S', 'Hybrid run with independent seeds: A3 and A4, $N \\in \\{35, 70\\}$; fitted without the baseline row', '1,000 to 5,000'
 )
 kable_r(tab_fam, booktabs = TRUE, escape = FALSE, linesep = '',
-  caption = 'The six scenario families of the comparisons.
+  caption = 'The five scenario families of the comparisons.
     Every biomarker is predictive only. Within a cell every analysis
     is fitted to the same simulated trials. Every analysis of families
-    1 to 5 includes the baseline row. Family S was fitted without it
-    and has independent seeds for every cell. In family 5, A4 was added
-    to the stored trials in a repeat run. Section \\ref{sec-grid}
+    1 to 4 includes the baseline row. Family S was fitted without it
+    and has independent seeds for every cell. Section \\ref{sec-grid}
     describes the cells.') |>
   kableExtra::column_spec(2, width = '9.5cm') |>
   kableExtra::kable_styling(font_size = 9)
@@ -1053,19 +1082,20 @@ trials over a grid of $N$. The grid covers the three designs,
 $t_{1/2} \in \{0, 0.5, 1\}$ week and $c_{bm} \in \{0.2, 0.3, 0.4\}$.
 It has five values of $N$ per $c_{bm}$, chosen to bracket 80 percent
 power, and 500 replicates per cell. Every cell has its own seed. We made
-the run under both parameter sets, because the required $N$
-depends strongly on the variances (Table \@ref(tab:tab-params)).
+the run under both parameter sets. The required $N$ depends strongly on
+the variances (Table \@ref(tab:tab-params)).
+
 Within a design, half-life and analysis, we model power as a probit
 curve in $c_{bm}\sqrt{N}$. The curve is fitted by binomial maximum
-likelihood over the 15 cells and inverted at 0.8. The
-noncentrality of the interaction test is close to proportional to
-$c_{bm}\sqrt{N}$, so one curve serves all three values of $c_{bm}$.
-This follows because the target coefficient is proportional to
-$c_{bm}$, and for a fixed design its standard error falls as
-$1/\sqrt{N}$. However, the proportionality is not exact, because the
-residual variance of the drug response given the biomarker also depends
-on $c_{bm}$.
-The interval for $N$ reflects Monte Carlo error under that model only.
+likelihood over the 15 cells and inverted at 0.8. The noncentrality of
+the interaction test is close to proportional to $c_{bm}\sqrt{N}$, so
+one curve serves all three values of $c_{bm}$. The target coefficient is
+proportional to $c_{bm}$. For a fixed design its standard error falls as
+$1/\sqrt{N}$. However, the proportionality is not exact. The residual
+variance of the drug response given the biomarker also depends on
+$c_{bm}$. The interval for $N$ reflects Monte Carlo error under that
+model only.
+
 A second run checks size at the larger samples of this study. It
 fits A4 and A2 at $c_{bm} = 0$, for the three designs and
 $t_{1/2} \in \{0, 1\}$ week, with 1,000 replicates per cell. The
@@ -1081,54 +1111,57 @@ run checks the Hybrid design at $N = 600$ under parameter set 2.
 We follow Morris et al. [-@morris2019simulation, Tables 5-6] in choosing
 the performance measures. For each cell we report Power, Type I
 error, Bias, Empirical SE (calibrated scale), Coverage of the nominal
-95% Wald CI, MSE, non-convergence rate, and the MCSE of each. For the
-analyses that select the half-life (A4), a fit can fail in the ML
-selection or in the REML refit at the selected value. The stored
+95% Wald CI, MSE, non-convergence rate, and the MCSE of each.
+
+For the analyses that select the half-life (A4), a fit can fail in the
+ML selection or in the REML refit at the selected value. The stored
 output records only whether the final fit succeeded. The
-non-convergence rate therefore bounds the refit failure rate from above. Over the
+non-convergence rate thus bounds the refit failure rate from above. Over the
 `r format(sum(bf_all$method == 'E7null_cr2'), big.mark = ',')` A4
 fits in the cells that use it, `r sum(!bf_all$converged[bf_all$method == 'E7null_cr2'])`
 failed
 (`r sprintf('%.2f', 100 * mean(!bf_all$converged[bf_all$method == 'E7null_cr2']))`
-percent). We chose $n_{sim} = 500$ so
-that the MCSE on power at $p = 0.5$ would not exceed 0.022. At
-$n_{sim} = 500$ the two-MCSE band around a nominal 0.05 rejection
-rate is approximately $[0.031, 0.069]$. We note that this band checks
-for gross inflation and does not demonstrate nominal size. A single
-500-replicate cell whose true size is 0.065 falls inside the band
-with probability about 0.64. One whose true size is 0.075 falls
-inside it with probability about 0.31 (normal approximation). Claims
-about size therefore rest on the pooled 2,000-replicate cells of
-Section \@ref(sec-part2-a4) and on paired contrasts between
-specifications. Single-cell band membership is reported as such. No
-simulation runs while this manuscript renders. Within each cell, all
+percent).
+
+We chose $n_{sim} = 500$ so that the MCSE on power at $p = 0.5$ would not
+exceed 0.022. At $n_{sim} = 500$ the two-MCSE band around a nominal 0.05
+rejection rate is approximately $[0.031, 0.069]$. We note that this band
+checks for gross inflation. It does not demonstrate nominal size. A
+single 500-replicate cell whose true size is 0.065 falls inside the band
+with probability about 0.64. One whose true size is 0.075 falls inside
+it with probability about 0.31 (normal approximation). Claims about size
+rest on the pooled 2,000-replicate cells of Section \@ref(sec-part2-a4)
+and on paired contrasts between specifications. Single-cell band
+membership is reported as such.
+
+No simulation runs while this manuscript renders. Within each cell, all
 specifications are fit to the same simulated dataset (common random
-numbers). Every pairwise
-contrast between specifications therefore has reduced Monte Carlo
-variance relative to independent draws. Where we quote a paired standard
-error, it is computed from the per-replicate rejection
-indicators. The drivers also seed replicate $r$ of every cell from a
-job-level base plus $r$. Cells at the same design and $N$ within a
-job therefore share a random-number stream, and contrasts between such
-cells are paired too. Counts of cells inside a band are not
-independent confirmations, and we do not present them as such.
-In contrast, comparisons across jobs, and across simulation hosts, are
-unpaired and carry the full Monte Carlo error of both cells. Different
-hosts do not produce identical draws. Exact file paths and versions are
-given in the Reproducibility section.
+numbers). Every pairwise contrast between specifications thus has
+reduced Monte Carlo variance relative to independent draws. Where we
+quote a paired standard error, it is computed from the per-replicate
+rejection indicators.
+
+The drivers also seed replicate $r$ of every cell from a job-level base
+plus $r$. Cells at the same design and $N$ within a job thus share a
+random-number stream, and contrasts between such cells are paired too.
+Counts of cells inside a band are not independent confirmations, and we
+do not present them as such. In contrast, comparisons across jobs, and
+across simulation hosts, are unpaired and carry the full Monte Carlo
+error of both cells. Different hosts do not produce identical draws.
+Exact file paths and versions are given in the Reproducibility section.
 
 ## Corrections to the simulation code during the study {#sec-corrections}
 
 We found and corrected two defects in the simulation driver while
-this study was in progress, and we also changed one policy. We state
-each here so that the reader can tell which results it affects.
+this study was in progress. We also changed one policy. We state each
+here to show which results it affects.
 
 1. **Pre-exposure coding of the exposure-weighted predictor
    (corrected 2026-10-06).** Before any exposure, $D_{bc,it}$ was
    coded as $\phi(0) = 1$ rather than 0. A patient on the
-   placebo-first path of the crossover design was therefore treated
+   placebo-first path of the crossover design was thus treated
    as fully exposed at every visit. The same correction changed the
-   half-life selection, in that the REML AIC comparison was replaced
+   half-life selection. The REML AIC comparison was replaced
    with the ML comparison and REML refit of Section \@ref(sec-g4). A
    paired check fitted each simulated trial under the old and new coding
    (`26-co-dbc-fix-paired.R`). Earlier drafts reported a collapse of
@@ -1145,7 +1178,7 @@ each here so that the reader can tell which results it affects.
    other comparison after it. No result from before
    this correction is reported. The 3,000-replicate size diagnostic
    of earlier drafts was replaced by the 2,000-replicate
-   corrected-code diagnostic of Section \@ref(sec-part1-cr2), and the
+   corrected-code diagnostic of Section \@ref(sec-part1-cr2). The
    new diagnostic reproduces its conclusion.
 3. **Non-positive-definite covariance matrices are refused
    (2026-10-26).** As in the recommended DGP, the driver stops on such
@@ -1160,40 +1193,40 @@ mismatch, dropout, the effect-size curve, and single-cell
 comparisons of further specifications and of the CR2 variants. Their
 material remains in the archived drafts. We reran the autocorrelation,
 half-life and dropout scenarios under the corrected code
-in the supplementary grids of Section \@ref(sec-scen-grids). The
-dropout block of those drafts used the per-occasion convention
+in the supplementary grids of Section \@ref(sec-scen-grids).
+
+The dropout block of those drafts used the per-occasion convention
 described in Section \@ref(sec-grid). Under that convention a stated
-rate of 0.1 to 0.3 removed 36 to 73 percent of the observations, and
-its rates are therefore not comparable
-with the patient-level rates reported here.
+rate of 0.1 to 0.3 removed 36 to 73 percent of the observations. Its
+rates are not comparable with the patient-level rates reported here.
 
 # Results {#sec-results}
 
 The Results come in two parts. We begin with the four analyses at a
-glance (Section \@ref(sec-glance)). Section \@ref(sec-part1) then gives
-the evidence for a correctly sized test (A1 and A2), and Section
+glance (Section \@ref(sec-glance)). Section \@ref(sec-part1) gives
+the evidence for a correctly sized test (A1 and A2). Section
 \@ref(sec-part2) gives the evidence for carryover in the analysis (A3
 and A4). Section \@ref(sec-stress) stresses the analyses in scenario
 families. Section \@ref(sec-baseline-row) adds the baseline visit as an
-outcome row, and Section \@ref(sec-calibration) reports calibration and
+outcome row. Section \@ref(sec-calibration) reports calibration and
 coverage. Section \@ref(sec-which) states which analysis to use.
 
 We note that the Monte Carlo standard error on power does not exceed
 0.022 at $p = 0.5$ in a 500-replicate cell. Differences smaller than
 this should not be over-interpreted. Pooled estimates and paired
-differences have smaller standard errors, and we quote them with those
+differences have smaller standard errors. We quote them with those
 errors.
 
 ## The four analyses at a glance {#sec-glance}
 
 In this section we ask how the four analyses compare on size and power
 in the base grid. Table \@ref(tab:tab-spec-summary) defines the
-analyses. A1 and A2 form Part 1, and A3 and A4 form Part 2. Each
+analyses. A1 and A2 form Part 1. A3 and A4 form Part 2. Each
 analysis changes one thing from the one before. A3 uses the true
-half-life. It is a true-half-life benchmark, not a candidate analysis, and it
-shows what the selection step of A4 costs. A0, the starting analysis,
-is not part of either part. Section \@ref(sec-part1) states what it
-showed, and the supplement gives the evidence.
+half-life. It is a true-half-life benchmark, not a candidate analysis.
+It shows what the selection step of A4 costs. A0, the starting
+analysis, is not part of either part. Section \@ref(sec-part1) states
+what it showed, and the supplement gives the evidence.
 
 ```{r ladder-captions, echo = FALSE}
 cap_fig1 <- paste0(
@@ -1253,14 +1286,15 @@ g8_in <- sum(g8_sz >= 0.04 & g8_sz <= 0.06)
 ```
 
 In the base grid A1 rejects the null at
-`r f3(lv('G1', 'size'))` (MCSE `r f3(lv('G1', 'size', w = 'mcse'))`),
-which is conservative. CR2 (A2) gives `r f3(lv('G6', 'size'))`, and
+`r f3(lv('G1', 'size'))` (MCSE `r f3(lv('G1', 'size', w = 'mcse'))`).
+This is conservative. CR2 (A2) gives `r f3(lv('G6', 'size'))`, and
 exposure weighting at the true half-life (A3) gives
 `r f3(lv('G8', 'size'))`.
 A4 gives `r f3(lv('G10', 'size'))` (`r f3(lv('G10', 'size', w = 'mcse'))`).
 A4 lies inside the 0.04 to 0.06 band in `r g10_in` of
 `r length(g10_sz)` families, with rates from `r f3(min(g10_sz))` to
-`r f3(max(g10_sz))`. The true-half-life analysis A3 lies inside the band in `r g8_in` of
+`r f3(max(g10_sz))`. The true-half-life analysis A3 lies inside the
+band in `r g8_in` of
 `r length(g8_sz)`.
 
 Figure \@ref(fig:fig-ladder-power) shows power at the reference
@@ -1270,7 +1304,7 @@ alternative and the paired change at each step.
 knitr::include_graphics(paste0('../../figures/', p02_fig('02-ladder-fig2-power-predictive'), '-row.png'))
 ```
 
-We leave A0 out of the power comparisons. Its test is liberal, so its
+We leave A0 out of the power comparisons. Its test is liberal, and its
 rejection rate under the alternative is not comparable with that of a
 correctly sized test. In the base grid, power is
 `r f3(lv('G1', 'power'))` for A1. It rises to `r f3(lv('G6', 'power'))`
@@ -1327,9 +1361,8 @@ the half-life by AIC on the model without the interaction changes size
 by `r fs3(inc('G8>G10', w = 'size_diff'))`
 (`r f3(inc('G8>G10', w = 'size_se'))`) and power by
 `r fs3(inc('G8>G10'))` (`r f3(inc('G8>G10', w = 'power_se'))`). In
-sum, A2 fixes size, A3 recovers power, and A4 removes the need for
-the true half-life. We show the patient slope variance in Section
-\@ref(sec-trend).
+sum, A2 fixes size. A3 recovers power. A4 removes the need for
+the true half-life.
 
 ## Part 1: a correctly sized test {#sec-part1}
 
@@ -1356,8 +1389,8 @@ band in `r g1_below`. Hence A1 is conservative on average but not
 uniformly. The next step is to make the size dependable.
 
 A1 also has less raw power than A0, `r f3(lv('G1', 'power'))` against
-`r f3(lv('E0', 'power'))`. However, the comparison is not like for like,
-because A0 rejects too often under the null. After adjustment to the
+`r f3(lv('E0', 'power'))`. However, the comparison is not like for like.
+A0 rejects too often under the null. After adjustment to the
 same size, in fits without the baseline row, the two are within 0.06 of
 each other in all 12 cells (Section \@ref(sec-which)).
 
@@ -1394,14 +1427,14 @@ at `r rngf(st3n(c('E1cr2', 'E2cr2', 'E7null_cr2')), 2)`, inside the
 two-MCSE band at every cell.
 
 Under parameter set 2, A2 lay above the band under OL+BDC at $N = 35$
-(0.074). We therefore checked that design with 5,000 independent null
+(0.074). We then checked that design with 5,000 independent null
 datasets per cell. Under parameter set 1 that check gave A2
 `r f3(olb$rej_cr2[olb$N == 35])` (MCSE
 `r f3(olb$mcse_cr2[olb$N == 35])`) at $N = 35$ and
 `r f3(olb$rej_cr2[olb$N == 70])` (MCSE
 `r f3(olb$mcse_cr2[olb$N == 70])`) at $N = 70$ in OL+BDC
 (`analysis/scripts/cr2-olbdc-check/`, output in
-`analysis/data/cr2-olbdc-check-published/`). CR2 therefore keeps its
+`analysis/data/cr2-olbdc-check-published/`). CR2 keeps its
 size under OL+BDC at these sample sizes. The rate at $N = 70$ is
 `r sprintf('%.1f', (olb$rej_cr2[olb$N == 70] - 0.05) / olb$mcse_cr2[olb$N == 70])`
 MCSE from 0.05.
@@ -1414,7 +1447,7 @@ power cost of CR2 at small $N$.
 Figures \@ref(fig:fig-hendrickson-a) and \@ref(fig:fig-hendrickson-b)
 show power for A1 to A4 on the corrected 30-cell grid. The
 layout follows Figure 4 of Hendrickson et al. Panel A varies the
-biomarker effect, and Panel B varies the carryover half-life.
+biomarker effect. Panel B varies the carryover half-life.
 
 ```{r fig-hendrickson-a, echo = FALSE, fig.cap = "Power by trial design (columns), $N$ (row blocks) and analysis (rows within block) across $c_{bm} \\in \\{0, 0.30, 0.45\\}$ at $t_{1/2} = 1.0$ weeks, exponential DGP, corrected simulation code ($n_{sim} = 500$). The $c_{bm} = 0$ column is Type I error. A0 is omitted because its test is liberal; its size is in Table S1. Each value is a rejection rate from 500 replicates. Its Monte Carlo standard error is $\\sqrt{p(1 - p)/500}$, at most 0.022. Table \\ref{tab:tab-ref-cell} gives the standard errors for the reference cell.", out.width = "95%"}
 knitr::include_graphics(paste0('../../figures/', p02_fig('02-heatmap-ladder-a'), '-row.pdf'))
@@ -1442,9 +1475,10 @@ cr2_gain <- s27 |> filter(c_bm > 0, method %in% c(names(cr2_pair), cr2_pair)) |>
 cg <- function(d, w) cr2_gain[[w]][cr2_gain$design == d]
 ```
 
-CR2 changes power as well as size, and not in the same direction
-everywhere. To see this, we added CR2 to the binary indicator (A1 to
-A2) over the alternative cells of the grid. Power changed by a mean of
+CR2 changes power as well as size. The direction of the change is not
+the same everywhere. To see this, we added CR2 to the binary indicator
+(A1 to A2) over the alternative cells of the grid. Power changed by a
+mean of
 `r sprintf('%+.1f', 100 * cg('Hybrid', 'mean_gain'))` points under
 Hybrid and `r sprintf('%+.1f', 100 * cg('OLBDC', 'mean_gain'))` under
 OL+BDC. Under CO, CR2 changes power by a mean of
@@ -1452,22 +1486,22 @@ OL+BDC. Under CO, CR2 changes power by a mean of
 `r sprintf('%.1f', 100 * cg('CO', 'min_gain'))`). Where A1 is
 conservative, CR2 raises power by correcting the test. Where A1 is
 already near nominal, as in most cells under CO, CR2 can lower power.
-CR2 therefore fixes size more than it changes the ranking of the
+Overall, CR2 fixes size more than it changes the ranking of the
 analyses. In what follows, A2 and A3 are the like-for-like power
-comparators for A4. We retain A1 because it is what an analyst who does
-not use CR2 would run.
+comparators for A4. We retain A1 as the analysis that an analyst who
+does not use CR2 would run.
 
-A2 therefore fixes size. In the base grid CR2 moves the null
+A2 fixes size. In the base grid CR2 moves the null
 rejection rate from `r f3(lv('G1', 'size'))` to
 `r f3(lv('G6', 'size'))`, a paired change of
 `r fs3(inc('G1>G6', w = 'size_diff'))` (SE
 `r f3(inc('G1>G6', w = 'size_se'))`). Power changes by
 `r fs3(inc('G1>G6'))` (SE `r f3(inc('G1>G6', w = 'power_se'))`). The
-regressor is unchanged, so the gain comes only from correcting a
+regressor is unchanged. The gain comes only from correcting a
 conservative test. Figure \@ref(fig:fig-ladder-size) and
 Table \@ref(tab:tab-ladder-inc) show the same step in the other
 scenario families. However, the step does not help power under the
-crossover design, where CR2 changes power by a mean of
+crossover design. There CR2 changes power by a mean of
 `r sprintf('%.1f', 100 * cg('CO', 'mean_gain'))` points.
 
 ## Part 2: carryover in the analysis {#sec-part2}
@@ -1662,33 +1696,34 @@ to `r sprintf('%.3f', c27('Hybrid', 'E2cr2', 0.5)$reject)` at
 $t_{1/2} = 0.5$ and
 `r sprintf('%.3f', c27('Hybrid', 'E2cr2', 1)$reject)` at $t_{1/2} = 1$
 week. A2 gives `r sprintf('%.3f', c27('Hybrid', 'E1cr2', 1)$reject)`
-at $t_{1/2} = 1$. Thus A3 holds an advantage of
+at $t_{1/2} = 1$. A3 holds an advantage of
 `r sprintf('%.1f', 100 * pr_hy_g8_g6$diff)` points, with a paired
 standard error of `r sprintf('%.3f', pr_hy_g8_g6$se)`
 (`r pr_hy_g8_g6$only_a` replicates rejected by A3 only against
 `r pr_hy_g8_g6$only_b` by A2 only). The advantage is zero at
-$t_{1/2} = 0$, where there is no carryover to model, and it grows with
+$t_{1/2} = 0$, where there is no carryover to model. It grows with
 the half-life (Figure \@ref(fig:fig-power-by-half-life)).
 
-The factorial grid gives the relative loss of A1 from $t_{1/2} = 0$ to 1 week
-across $N$ and $c_{bm}$, which the factorial grid supplies. That grid
-(job 26) was fitted without the baseline row, so this paragraph and the
+The factorial grid gives the relative loss of A1 from $t_{1/2} = 0$ to
+1 week across $N$ and $c_{bm}$. That grid
+(job 26) was fitted without the baseline row. This paragraph and the
 next two describe plain fits. The loss is
 `r rl_txt('OLBDC', 1)` under OL+BDC, `r rl_txt('Hybrid', 1)` under
 Hybrid and `r rl_txt('CO', 1)` under CO. At 0.5 week the losses are
 `r rl_txt('OLBDC', 0.5)`, `r rl_txt('Hybrid', 0.5)` and
-`r rl_txt('CO', 0.5)`. Carryover therefore removes up to half or more of
-the power under the two designs with a blinded-discontinuation phase.
-Exposure weighting recovers only part of that loss. We take the 30-cell grid at $c_{bm} = 0.45$ and $N = 35$ and
+`r rl_txt('CO', 0.5)`. Under the two designs with a
+blinded-discontinuation phase, carryover removes up to half or more of
+the power. Exposure weighting recovers only part of that loss. We take
+the 30-cell grid at $c_{bm} = 0.45$ and $N = 35$ and
 70. There A3 recovers
 `r rec_txt('Hybrid')` of A2's loss from $t_{1/2} = 0$ to 1 week under
 Hybrid and `r rec_txt('OLBDC')` under OL+BDC. Recall that A3 is the
-best case, since it uses the true half-life and the true decay form. Most
-of the loss is therefore information that the off-drug visits no longer
-carry. A better analysis cannot recover it. A planner who expects a
-long half-life has to compensate through the design, for example with
-more participants. We did not simulate design changes such as more
-off-drug visits.
+best case. It uses the true half-life and the true decay form.
+Therefore, most of the loss is information that the off-drug visits no
+longer carry. A better analysis cannot recover it. A planner who
+expects a long half-life has to compensate through the design, for
+example with more participants. We did not simulate design changes such
+as more off-drug visits.
 
 **The advantage depends on the design.** At $N = 70$,
 $c_{bm} = 0.45$ and $t_{1/2} = 1$ in the 30-cell grid, A3 leads A2 by
@@ -1702,21 +1737,22 @@ of each other
 (`r sprintf('%.3f', c27('CO', 'E2cr2', 1)$reject)` against
 `r sprintf('%.3f', c27('CO', 'E1cr2', 1)$reject)`). The first
 off-drug occasion under CO falls 2.5 weeks after discontinuation.
-Less than a fifth of the effect persists there, so there is little
+Less than a fifth of the effect persists there. There is little
 residual exposure to represent.
 
 In the factorial grid (plain fits) there are `r sum(w_cmp$c_bm > 0)`
 alternative configurations. The exposure-weighted predictor
-(working-covariance standard error) is below A1 in `r nrow(g3_below)` of them, by at most
+(working-covariance standard error) is below A1 in `r nrow(g3_below)`
+of them, by at most
 `r sprintf('%.3f', -g3_min_diff)`. That difference is within the noise
 of a 500-replicate cell. The Weibull $k = 1$ cells of that grid repeat
 the exponential configurations with fresh draws. They differ from their
 exponential counterparts by up to `r sprintf('%.3f', twin_max)` in
-power, which gives the scale of that noise. Earlier drafts of this
+power. This gives the scale of that noise. Earlier drafts of this
 manuscript reported the exposure-weighted predictor as markedly
 inferior to the binary indicator under CO. That result arose from the
 pre-exposure coding defect of Section
-\@ref(sec-corrections), and it does not survive the correction.
+\@ref(sec-corrections). It does not survive the correction.
 
 **The working-covariance tests are conservative on average.** In the
 null cells of the factorial grid (plain fits), the working-covariance
@@ -1725,33 +1761,35 @@ of `r sprintf('%.3f', null_mean$m)` across the exponential null cells
 (range `r sprintf('%.3f', null_mean$lo)` to
 `r sprintf('%.3f', null_mean$hi)`) against a nominal 0.05. Both
 regressors are conservative, and the exposure-weighted predictor is
-slightly more so (Table S3). The difference is small. Moreover, it works
-against the exposure-weighted predictor, so it cannot explain that
-predictor's power advantage. CR2 addresses both. In the Hybrid
-reference cell, with the baseline row, the calibration ratio of the binary
-indicator is `r sprintf('%.2f', c27('Hybrid', 'E1', 1)$kappa)` with the
-working-covariance standard error (A1) against
-`r sprintf('%.2f', c27('Hybrid', 'E1cr2', 1)$kappa)` with CR2 (A2) at
-$t_{1/2} = 1$ (Table \@ref(tab:tab-ref-cell)).
+slightly more so (Table S3). The difference is small. It works against
+the exposure-weighted predictor. It cannot explain that predictor's
+power advantage. CR2 addresses both. In the Hybrid
+reference cell, with the baseline row, the calibration ratio of the
+binary indicator at $t_{1/2} = 1$ is
+`r sprintf('%.2f', c27('Hybrid', 'E1', 1)$kappa)` with the
+working-covariance standard error (A1). It is
+`r sprintf('%.2f', c27('Hybrid', 'E1cr2', 1)$kappa)` with CR2 (A2)
+(Table \@ref(tab:tab-ref-cell)).
 
-A3 therefore recovers power and leaves size unchanged. In the
+A3 recovers power and leaves size unchanged. In the
 base grid, A3 gains
 `r fs3(inc('G6>G8'))` (paired SE `r f3(inc('G6>G8', w = 'power_se'))`)
 over A2 and changes size by `r fs3(inc('G6>G8', w = 'size_diff'))`
 (`r f3(inc('G6>G8', w = 'size_se'))`; Figure
 \@ref(fig:fig-ladder-power), Table \@ref(tab:tab-ladder-inc)). A3 does
-not help under the crossover design. Unfortunately, it also assumes the
-true half-life, which no real analyst knows. A4 removes that assumption.
+not help under the crossover design. It also assumes the
+true half-life. No real analyst knows this value. A4 removes that
+assumption.
 
 ### Choosing the half-life from the data (A4) {#sec-part2-a4}
 
 A4 replaces the true half-life with the half-life that AIC selects
-from the data, on the model without the interaction (Section
-\@ref(sec-g4)). We asked two questions. The first is whether the selection recovers
-the power that the predictor obtains at the true half-life. The second
-is what the selection step costs in size and in standard-error
-calibration. A3 and A4 were fitted to the same trials
-in every family, so every comparison with A3 below is paired.
+from the data. The selection uses the model without the interaction
+(Section \@ref(sec-g4)). We asked two questions. The first is whether
+the selection recovers the power that the predictor obtains at the true
+half-life. The second is what the selection step costs in size and in
+standard-error calibration. A3 and A4 were fitted to the same trials
+in every family. Every comparison with A3 below is paired.
 
 ```{r stage3-variants-numbers, echo = FALSE}
 if (has_rv) {
@@ -1794,9 +1832,9 @@ smallest candidate is chosen in about
 percent of replicates and the true value in about
 `r sprintf('%.0f to %.0f', 100 * min(m9_05$p_0.5), 100 * max(m9_05$p_0.5))`
 percent. At 1 week the choice is spread over all four candidates. The
-small power cost therefore comes from the insensitivity of the
-exposure weight to the half-life over this range, and not from
-recovery of the half-life.
+small power cost comes from the insensitivity of the exposure weight to
+the half-life over this range. It does not come from recovery of the
+half-life.
 
 **Size.** In the base grid A3 rejects at `r f3(lv('G8', 'size'))` and
 A4 at `r f3(lv('G10', 'size'))`. Pooled by family, the change in size
@@ -1827,44 +1865,45 @@ calibration ratio there is
 `r if (has_rv) sprintf('%.2f', kA('E7null_cr2')[2])`, against
 `r if (has_rv) sprintf('%.2f', kA('E2cr2')[1])` to
 `r if (has_rv) sprintf('%.2f', kA('E2cr2')[2])` for A3. The selection
-step therefore costs no size. However, it does leave the standard error
-of A4 too small under the alternative, by up to
+step costs no size. However, it leaves the standard error of A4 too
+small under the alternative. The shortfall is up to
 `r if (has_rv) sprintf('%.0f', 100 * (1 - kA('E7null_cr2')[1]))`
 percent in this run (Section \@ref(sec-calibration)).
 
-A4 therefore removes the need to know the half-life. It is the leading
+A4 removes the need to know the half-life. It is the leading
 analysis among those that do not need the true half-life. With the
 baseline row, its size is within Monte Carlo error of A3's in
-every family, and its power is within about one point of A3's,
-pooled by family.
+every family. Pooled by family, its power is within about one point of
+A3's.
 
-Against A2, which has the same CR2 inference but a binary indicator, A4
-changes power by `r f3(inc('G6>G10', '1'))` (paired SE
-`r f3(inc('G6>G10', '1', 'power_se'))`) in the base grid, and by
-`r inc_rng('G6>G10')` across families 1 to 4. By design, A4 exceeds A2
+A2 has the same CR2 inference as A4 but a binary indicator. Against A2,
+A4 changes power by `r f3(inc('G6>G10', '1'))` (paired SE
+`r f3(inc('G6>G10', '1', 'power_se'))`) in the base grid. Across
+families 1 to 4 the change is
+`r inc_rng('G6>G10')`. By design, A4 exceeds A2
 by `r sprintf('%.1f', 100 * (cell_pw('Hybrid', 'G10') - cell_pw('Hybrid', 'G6')))`
 points under Hybrid and
 `r sprintf('%.1f', 100 * (cell_pw('OL+BDC', 'G10') - cell_pw('OL+BDC', 'G6')))`
 under OL+BDC. Under CO it differs from A2 by
 `r sprintf('%+.1f', 100 * (cell_pw('CO', 'G10') - cell_pw('CO', 'G6')))`
-points. In sum, Part 2 buys a few points of power over a correctly
-sized binary analysis in the two designs with a discontinuation phase,
-and nothing under CO.
+points. In sum, Part 2 gains a few points of power over a correctly
+sized binary analysis in the two designs with a discontinuation phase.
+It gains nothing under CO.
 
 ## Stress scenarios {#sec-stress}
 
 In this section we ask how the analyses behave when the data depart
-from the base grid. We compared the analyses first on the base grid. A
-real trial, however, departs from that grid in several ways. Families 2 to 5 and S of Table
-\@ref(tab:tab-families) stress the analyses. They cover a misspecified
-half-life and decay shape, serial correlation, dropout and a
-patient-specific slope variance.
+from the base grid. We first compared the analyses on the base grid.
+However, a real trial departs from that grid in several ways. Families
+2 to 4 and S of Table \@ref(tab:tab-families) stress the analyses. They
+cover a misspecified half-life and decay shape, serial correlation and
+dropout.
 
 ### Misspecified half-life, decay shape and serial correlation {#sec-scen-grids}
 
-In this section we ask whether A4 holds up under a wrong half-life, a
-wrong decay shape and strong serial correlation. The scenario run
-placed one cell each at a four-fold half-life
+In this section we ask whether A4 performs well under a wrong
+half-life, a wrong decay shape and strong serial correlation. The
+scenario run placed one cell each at a four-fold half-life
 misspecification and at a Weibull decay analyzed as exponential. Hybrid
 and OL+BDC reference cells sat beside them. Table S7 gives
 Type I error at its null scenarios and Table S8
@@ -1879,8 +1918,8 @@ Weibull $k = 2$ data-generating decay analyzed as exponential, A4
 gives `r f3(g21b('shapemis_alt', 'E7null_cr2'))`, A2
 `r f3(g21('shapemis_alt', 'E1cr2'))` and A3
 `r f3(g21('shapemis_alt', 'E2cr2'))`. At this short half-life the
-three are within Monte Carlo error. The shape error therefore costs
-A4 nothing here. On the other hand, the cell shows no gain from
+three are within Monte Carlo error. The shape error costs
+A4 nothing here. However, the cell shows no gain from
 exposure weighting either.
 
 The supplementary study extended these two scenarios from one cell to
@@ -1893,17 +1932,18 @@ The A4 Type I error lies inside the band at all fourteen null cells,
 from `r fmt3(min(sB$reject[sB$c_bm == 0 & sB$method == 'E7null_cr2']))` to
 `r fmt3(max(sB$reject[sB$c_bm == 0 & sB$method == 'E7null_cr2']))`.
 We note that these cells share random-number streams within a job and
-are 500-replicate cells. The result is therefore consistent with the
-2,000-replicate cells of Table S3, but it is not fourteen independent
-confirmations. The working-covariance test of A1 is conservative at
-the null throughout. It is most conservative at $\rho = 0.9$, where the
-working covariance is furthest from the data. There the Type I error is
+are 500-replicate cells. The result is consistent with the
+2,000-replicate cells of Table S3. However, it is not fourteen
+independent confirmations. The working-covariance test of A1 is
+conservative at the null throughout. It is most conservative at
+$\rho = 0.9$. There the working covariance is furthest from the data.
+The Type I error there is
 `r rngf(rho9('reject', 0))`, and $\kappa$ is
 `r rngf(rho9('kappa', 0), 2)` at the null and up to
 `r sprintf('%.2f', max(rho9('kappa', 0.3)))` at the alternative. CR2
 brings $\kappa$ to
 `r rngf(sgf$kappa[sgf$sub == 'B4-rho' & sgf$rho == 0.9 & sgf$method == 'E1cr2'], 2)`
-there. A0 is not conservative at $\rho = 0.9$: it rejects at
+there. A0 is not conservative at $\rho = 0.9$. It rejects at
 `r rngf(sgf$reject[sgf$sub == 'B4-rho' & sgf$rho == 0.9 & sgf$c_bm == 0 & sgf$method == 'E0'])`
 at the null. At the
 `r nrow(alt_gfB)` alternative cells of the three grids, A4 is at or
@@ -1921,35 +1961,35 @@ for A1 at 2 weeks, $N = 70$). They also occur where the
 autocorrelation is strong
 (`r fmt3(gf('B4-rho', 'E7null_cr2', rho == 0.9, c_bm == 0.3, N == 35))`
 against `r fmt3(gf('B4-rho', 'E1', rho == 0.9, c_bm == 0.3, N == 35))`
-for A1 at $\rho = 0.9$, $N = 35$). The Weibull $k = 2$ alternatives
-at $c_{bm} = 0.25$ are in the summary file but not in the printed
-table, which shows one alternative per scenario.
+for A1 at $\rho = 0.9$, $N = 35$). The printed table shows one
+alternative per scenario. The Weibull $k = 2$ alternatives
+at $c_{bm} = 0.25$ are in the summary file but not in that table.
 
 ### Dropout {#sec-dropout}
 
-In this section we ask whether dropout changes the picture. The
+In this section we ask whether dropout changes these results. The
 scenarios so far use complete data. The last block of the
 supplementary study imposes monotone dropout (Section
 \@ref(sec-grid)) on 10, 20 and 30 percent of patients. Dropout is
 either completely at random or a function of the baseline severity
-rank. The block runs at $N
-\in \{35, 70\}$ and 500 replicates (Table
+rank. The block runs at $N \in \{35, 70\}$ and 500 replicates (Table
 \@ref(tab:stage4-dropout)).
 
 These two mechanisms are a subset of what the `gxn1` package
 implements. The package also generates dropout that depends on the
-previous outcome (MAR), on the current outcome (not at random), on a
-latent patient effect, and in the form of Hendrickson et al. We did not
-run those mechanisms here, and the results below do not extend to them.
+previous outcome (MAR). It generates dropout that depends on the
+current outcome (not at random) and on a latent patient effect. It also
+generates dropout in the form of Hendrickson et al. We did not
+run those mechanisms here. The results below do not extend to them.
 A run of `gxn1` on the 24 cells of this block reproduced the stored
 rejection rates of A4 and A5. Across the 48 comparisons the mean
 difference was $-0.0003$ and the largest $|z|$ was 2.27 (`gxn1` note
 `docs/missingness-validation-2026-12-08.md`). In that run the realized
 fraction of incomplete series under MAR was 0.285 at the nominal 0.3
 and 0.194 at the nominal 0.2. We did not measure the realized fraction
-in the stored cells. The MAR rates above are therefore nominal, and
-they are probably 0.6 to 1.5 percentage points too high as
-patient-level rates (inferred from the `gxn1` run, not measured).
+in the stored cells. The MAR rates above are nominal. They are probably
+0.6 to 1.5 percentage points too high as patient-level rates. This is
+inferred from the `gxn1` run and was not measured.
 
 ```{r stage4-dropout, echo = FALSE}
 sD <- sgf |>
@@ -2014,18 +2054,18 @@ kp <- function(m, n, w = 'k') kap[[w]][kap$method == m & kap$N == n]
 
 The A4 Type I error ranges from `r fmt3(min(g10n$reject))` to
 `r fmt3(max(g10n$reject))`. It is inside the band at
-`r in_band(g10n$reject)` of the 12 null cells, and no cell is above
+`r in_band(g10n$reject)` of the 12 null cells. No cell is above
 the band. The starting analysis A0 ranges from `r fmt3(min(e0n$reject))` to
-`r fmt3(max(e0n$reject))`, and it is above the band at
+`r fmt3(max(e0n$reject))`. It is above the band at
 `r sum(e0n$reject > 0.069)` of the 12 cells. The working-covariance
 A1 is below the band at
 `r sum(g1n$reject < 0.031)` of the 12 cells (`r fmt3(min(g1n$reject))`
 to `r fmt3(max(g1n$reject))`), as it was without dropout. At the
 alternative the power of A4 minus that of A1 ranges from
-`r fmt3(min(gap_g1))` to `r fmt3(max(gap_g1))`, and A4 is the more
-powerful at `r sum(gap_g1 > 0)` of 12 cells. Dropout costs a similar absolute amount of
-power at both sample sizes. It therefore costs a larger share at
-$N = 35$.
+`r fmt3(min(gap_g1))` to `r fmt3(max(gap_g1))`. A4 is the more
+powerful at `r sum(gap_g1 > 0)` of 12 cells. Dropout costs a similar
+absolute amount of power at both sample sizes. In relative terms it
+costs a larger share at $N = 35$.
 Within the dropout block, A4 falls from
 `r fmt3(min(g10a$reject[g10a$N == 35 & g10a$dropout_rate == 0.1]))` to
 `r fmt3(max(g10a$reject[g10a$N == 35 & g10a$dropout_rate == 0.1]))` at
@@ -2037,15 +2077,15 @@ rate 0.3. At $N = 70$ it falls from
 `r fmt3(max(g10a$reject[g10a$N == 70 & g10a$dropout_rate == 0.1]))` to
 `r fmt3(min(g10a$reject[g10a$N == 70 & g10a$dropout_rate == 0.3]))` to
 `r fmt3(max(g10a$reject[g10a$N == 70 & g10a$dropout_rate == 0.3]))`.
-Unfortunately, the block has no cell without dropout, so the loss from
+The block has no cell without dropout. As a result, the loss from
 no dropout to rate 0.1 is not measured on the same trials.
 
-The earlier convention of the driver, in which the rate is the
-per-occasion hazard, removes far more data (Section \@ref(sec-grid)).
-It gives the heavy-missingness stress case. Its cells are not
-tabulated here. They are in the stored output (Reproducibility
-section). A3 is reported for comparison with parameter set 2, under
-which A4 was not fitted to them. These cells were fitted without the
+The earlier convention of the driver sets the rate as the
+per-occasion hazard. It removes far more data (Section
+\@ref(sec-grid)). It gives the heavy-missingness stress case. Its cells
+are not tabulated here. They are in the stored output (Reproducibility
+section). A4 was not fitted to them, so A3 is reported for comparison
+with parameter set 2. These cells were fitted without the
 baseline row. The A3 Type I error ranges from
 `r fmt3(min(o3n$reject))` to `r fmt3(max(o3n$reject))`. It is above
 the band at `r sum(o3n$reject > 0.069)` of 12 cells. Its $\kappa$
@@ -2058,99 +2098,11 @@ at $N = 70$. A3 exceeds A1 at `r sum(vs(o3a, o1a) > 0)` of 12 cells.
 At that level of missingness the retention of patients matters more
 than the choice of specification. The low $\kappa$ at $N = 35$ is
 not a calibration failure of the kind seen under the alternative
-above. The estimate distribution in that cell is heavy-tailed, so
-the empirical SD in the denominator is dominated by a few extreme
-fits. The Type I error in the same cell is below nominal. A robust
+above. The estimate distribution in that cell is heavy-tailed. A few
+extreme fits therefore dominate the empirical SD in the denominator.
+The Type I error in the same cell is below nominal. A robust
 ratio (median standard error to a MAD-based scale) is much closer to
 one. Table S11 gives the figures.
-
-### Patient slope variance {#sec-trend}
-
-In this section we ask whether patient-specific slopes disturb size or
-power. The independent-seed runs added a patient-specific linear slope to the
-natural-history component, with standard deviation 0.3 outcome units
-per week and unrelated to the biomarker. It is a heterogeneity stress,
-not a prognostic one. We fitted A3 in the run, and we fitted A4 to the
-same trials afterward, at $N = 70$ and 1,000 replicates
-(Table S12).
-
-```{r stage5-slope-rs, include = FALSE}
-## G10 and G9 with and without a random slope on time, refitted to the
-## block-S trials in container runs (44-g10-random-slope.R, with --g9
-## for G9; referee report 2026-11-08, m17).
-rs_load <- function(spec, ref) {
-  ## Under the published set this looks for a -published folder, which
-  ## exists only once 44-g10-random-slope.R has been run for that set.
-  d <- p02_derived(sprintf('%s-random-slope', tolower(spec)))
-  if (!file.exists(file.path(d, 'all.rds'))) return(NULL)
-  all <- readRDS(file.path(d, 'all.rds'))
-  guard <- readRDS(file.path(d, 'guard.rds'))
-  rs <- paste0(spec, 'rs')
-  w <- all |>
-    filter(converged) |>
-    select(cell_id, rep, c_bm, method, p_value) |>
-    tidyr::pivot_wider(names_from = method, values_from = p_value) |>
-    filter(!is.na(.data[[spec]]), !is.na(.data[[rs]]))
-  rej <- function(m, cb) {
-    x <- all |> filter(method == m, c_bm == cb, converged)
-    mean(x$p_value < 0.05)
-  }
-  ## Each pairing miss is a different half-life choice (Reproducibility).
-  miss_h <- guard |>
-    filter(!(gap < 1e-6)) |>
-    left_join(all |> filter(method == spec) |> select(cell_id, rep, h),
-              by = c('cell_id', 'rep')) |>
-    left_join(bf_all |> filter(source == 'rvS', method == ref) |>
-                select(cell_id, rep, h_ref = h), by = c('cell_id', 'rep'))
-  ## The random-intercept refit reproduces the stored block-S rates.
-  stopifnot(all(miss_h$h != miss_h$h_ref),
-            abs(rej(spec, 0) - bf_rej('rvS', ref, c_bm == 0)) < 0.002,
-            abs(rej(spec, 0.45) - bf_rej('rvS', ref, c_bm == 0.45)) < 0.002,
-            nrow(miss_h) <= 0.01 * nrow(guard),
-            all(all$stage[!all$converged] == 'refit'))
-  list(all = all, guard = guard, n_pair = nrow(w),
-       disagree = sum((w[[spec]] < 0.05) != (w[[rs]] < 0.05)),
-       rej = rej, n_fit = sum(all$method == rs),
-       fail = function(m) sum(all$method == m & !all$converged))
-}
-rs10 <- rs_load('G10', 'E7null_cr2')
-has_rs <- !is.null(rs10)
-decisions <- function(x) {
-  if (x$disagree == 0) {
-    sprintf('the same decision in all %s',
-            format(x$n_pair, big.mark = ','))
-  } else {
-    sprintf('different decisions in %d of %s', x$disagree,
-            format(x$n_pair, big.mark = ','))
-  }
-}
-```
-
-With the baseline row, A4 rejects at
-`r f3(lv('G10', 'size', '5'))` under the null and
-`r f3(lv('G10', 'power', '5'))` at $c_{bm} = 0.45$ (family 5). The runs
-without the row also fitted the cell without slope variance and a
-random slope refit. Without the row, A4 rejects at
-`r if (has_rv) fmt3(bf_rej('rvS', 'E7null_cr2', c_bm == 0))` under the
-null and `r if (has_rv) fmt3(bf_rej('rvS', 'E7null_cr2', c_bm == 0.45))`
-at $c_{bm} = 0.45$ with the slope variance. The same cell of the
-independent Hybrid run without the slope variance gives
-`r if (has_rv) fmt3(rv_cell(rvN, 'E7null_cr2', t1half == 0.5, N == 70)$reject)`
-and
-`r if (has_rv) fmt3(rv_cell(rvA, 'E7null_cr2', t1half == 0.5, N == 70, c_bm == 0.45)$reject)`.
-The slope variance therefore changed neither size nor power in those
-runs. We have not fitted the cell without slope variance with the row. In
-the runs without the row we also refitted A4 to the same trials with
-a random slope on time, in both the half-life selection and the final
-fit. Size was `r if (has_rs) fmt3(rs10$rej('G10rs', 0))` and power
-`r if (has_rs) fmt3(rs10$rej('G10rs', 0.45))`. The two fits reached
-`r if (has_rs) decisions(rs10)` replicates in which both converged.
-The random slope added failures of the final fit
-(`r if (has_rs) rs10$fail('G10rs')` of
-`r if (has_rs) format(rs10$n_fit, big.mark = ',')` against
-`r if (has_rs) rs10$fail('G10')`). No half-life selection failed. At
-this slope variance, then, a random slope on time neither gains power
-nor changes size.
 
 ## The baseline visit as an outcome row {#sec-baseline-row}
 
@@ -2159,25 +2111,25 @@ results depend on it. Every analysis in this paper includes the
 baseline assessment as one
 extra outcome row per patient, with every drug term and the expectancy
 at zero (Section \@ref(sec-spec)). This is the form used by Hendrickson
-et al. The models A0 to A4 are therefore fitted to the post-baseline
+et al. The models A0 to A4 are fitted to the post-baseline
 visits plus that row. The row enters the half-life selection of A4 and
-the final fit of every analysis. In the trials of families 1 to 5 the
-baseline has no visit-level noise: it equals the patient's latent level.
+the final fit of every analysis. The baseline has no visit-level noise
+in the trials of families 1 to 4. It equals the patient's latent level.
 Two checks examine what the row assumes. The first replaces the
 latent-level row by a baseline generated as a visit. The second states
 the conditions on which the results of this paper depend.
 
 **A baseline generated as a visit.** The row of the other sections is
-the patient's latent level. A real baseline is a visit, with its own variation and a
-correlation with the next visit. To test this, we added a week-0 visit
-to the Hybrid design, off drug, with expectancy zero, whose
-treatment-independent and drug-response nodes join the same correlation
-structure as the other visits. We fitted A4 with the latent-level row,
-with the generated visit, and with the generated visit without the
-drug-response component at baseline, to the same new trials. The run
-covers the Hybrid design, $N = 70$, $t_{1/2} = 0.5$ week, $c_{bm} \in
-\{0, 0.30\}$ and $\rho \in \{0.5, 0.7, 0.9\}$, with 1,000 trials per
-cell.
+the patient's latent level. A real baseline is a visit, with its own
+variation and a correlation with the next visit. To test this, we added
+a week-0 visit to the Hybrid design. The visit is off drug, with
+expectancy zero. Its treatment-independent and drug-response nodes join
+the same correlation structure as the other visits. We fitted A4 to the
+same new trials in three forms. The forms were the latent-level row, the
+generated visit, and the generated visit without the drug-response
+component at baseline. The run covers the Hybrid design, $N = 70$,
+$t_{1/2} = 0.5$ week, $c_{bm} \in \{0, 0.30\}$ and
+$\rho \in \{0.5, 0.7, 0.9\}$, with 1,000 trials per cell.
 
 ```{r tab-baseline-visit, echo = FALSE, eval = has_blv}
 blv_r <- blv_rates[blv_rates$c_bm > 0, ]
@@ -2199,25 +2151,25 @@ latent-level row. At $\rho = 0.5$ and 0.7 it gave somewhat lower power.
 
 **What the row assumes.** The power of every analysis in this paper rests
 on two properties of the simulation. The first is that the biomarker
-has the same main effect at baseline as at later visits, which holds in the simulation by
-construction. When the biomarker coefficient at baseline was freed, or
-the baseline was entered as a covariate, the power benefit of the row was
-absent (companion note `docs/87`, Section 3.9). Those variants are not
-the analyses of this paper. The second is that
-natural-course variation does not persist within a patient. In a
-supportive run with 300 trials per cell, the power of A4 fell by 5 to 10
-points when 80 to 90 percent of that variance was persistent. We
-have not examined a prognostic biomarker with the row. The power
-values of this paper are therefore upper bounds for a trial whose
-baseline is noisier than a visit of the process, and they are
-conditional on the two properties above.
+has the same main effect at baseline as at later visits. This holds in
+the simulation by construction. When the biomarker coefficient at
+baseline was freed, or the baseline was entered as a covariate, the
+power benefit of the row was absent (companion note `docs/87`, Section
+3.9). Those variants are not the analyses of this paper. The second
+property is that natural-course variation does not persist within a
+patient. In a supportive run with 300 trials per cell, the power of A4
+fell by 5 to 10 points when 80 to 90 percent of that variance was
+persistent. We have not examined a prognostic biomarker with the row.
+Consequently, the power values of this paper are upper bounds for a
+trial whose baseline is noisier than a visit of the process. They are
+also conditional on the two properties above.
 
 ## Calibration and coverage {#sec-calibration}
 
 In this section we ask whether the reported standard error describes
-the spread of the estimates. Two measures address this. They are the calibration ratio $\kappa$
-(Section \@ref(sec-cr2-method)) and the coverage of the nominal 95
-percent interval. Figure
+the spread of the estimates. Two measures address this. The first is the
+calibration ratio $\kappa$ (Section \@ref(sec-cr2-method)). The second is
+the coverage of the nominal 95 percent interval. Figure
 \@ref(fig:fig-ladder-calibration) gives $\kappa$ by scenario family and
 analysis. Coverage is reported from the runs without the baseline row
 (Table \@ref(tab:stage3-coverage)).
@@ -2229,6 +2181,12 @@ knitr::include_graphics(paste0('../../figures/', p02_fig('02-ladder-fig3-calibra
 ```{r calib-numbers, echo = FALSE}
 kr <- function(a) lad_fam |> filter(analysis == a, quantity == 'kappa') |>
   pull(value)
+k_alt <- row_sum |>
+  filter(method == 'E7null_cr2') |>
+  inner_join(bf_sum |> filter(method == 'E7null_cr2') |>
+               distinct(source, cell_id, c_bm),
+             by = c('source', 'cell_id')) |>
+  filter(c_bm > 0)
 cvr <- function(a) lad_fam |> filter(analysis == a, quantity == 'coverage',
                                      family %in% c('2', '3', '4')) |>
   pull(value)
@@ -2250,12 +2208,11 @@ calibration ratio of A4 is
 empirical SD of the A4 estimate is
 `r sprintf('%.2f', c27('Hybrid', 'E7null_cr2', 1)$emp_sd)`, against
 `r sprintf('%.2f', c27('Hybrid', 'E2cr2', 1)$emp_sd)` for A3 on the
-same trials. The selection step thus adds about
+same trials. The selection step adds about
 `r sprintf('%.0f', 100 * ((c27('Hybrid', 'E7null_cr2', 1)$emp_sd / c27('Hybrid', 'E2cr2', 1)$emp_sd)^2 - 1))`
-percent to the sampling variance, and the CR2 standard error does not
-fully account for it. Over the 57 alternative cells of families 1 to 5
-the median calibration ratio of A4 is 0.98 and the lowest is 0.90. It is
-at the Hybrid reference cell. Coverage has not been recomputed with the
+percent to the sampling variance. The CR2 standard error does not
+fully account for it. Over the `r nrow(k_alt)` alternative cells of families 1 to 4
+the median calibration ratio of A4 is `r sprintf('%.2f', median(k_alt$kappa_row))`. The lowest is `r sprintf('%.2f', min(k_alt$kappa_row))`, at the Hybrid reference cell. Coverage has not been recomputed with the
 baseline row (see below).
 
 The standard error of A4 is close to calibrated at the null ($\kappa$
@@ -2350,7 +2307,7 @@ m6g <- function(f, w) m6_sum[[w]][m6_sum$family == f & m6_sum$method == 'G10']
 The coverage figures in this section and the bootstrap interval were
 computed from the runs without the baseline row. We have not recomputed
 them with it. The with-row calibration ratios above are closer to one
-than those runs gave, so the amount of undercoverage below may be
+than those runs gave. This suggests that the undercoverage below may be
 smaller with the row. That is an inference and is not verified.
 
 The A3 interval covers at its nominal rate in every family. The A4
@@ -2359,16 +2316,16 @@ interval covers near nominal only in families 2 to 4 at $N = 35$, at
 In the same families it covers at `r f3(m3c_g10$lo[m3c_g10$N == 70])` to
 `r f3(m3c_g10$hi[m3c_g10$N == 70])` at $N = 70$. In the 30-cell grid
 it covers at `r f3(m6g('1', 'mean_cov_lower'))` to
-`r f3(m6g('1', 'mean_cov_upper'))` on average, and in the
-independent-seed run at `r f3(m6g('S', 'mean_cov_lower'))` to
+`r f3(m6g('1', 'mean_cov_upper'))` on average. In the
+independent-seed run it covers at `r f3(m6g('S', 'mean_cov_lower'))` to
 `r f3(m6g('S', 'mean_cov_upper'))`. The worst cells are well below
 nominal. At the reference cell the A4 interval covers at
 `r f3(m6_ref$coverage_lower[m6_ref$method == 'G10'])` to
 `r f3(m6_ref$coverage_upper[m6_ref$method == 'G10'])`, against
 `r f3(m6_ref$coverage_lower[m6_ref$method == 'G8'])` to
 `r f3(m6_ref$coverage_upper[m6_ref$method == 'G8'])` for A3.
-Selecting the half-life without the term under test therefore
-protects the test but not the interval. The A4 interval should not be
+Selecting the half-life without the term under test protects the test
+but not the interval. The A4 interval should not be
 reported as a 95 percent interval.
 
 A selection-aware interval repairs this at the reference cell.
@@ -2387,19 +2344,19 @@ normal quantiles covered at `r f3(a4bc('cr2_normal'))`. The bootstrap
 SD averaged `r sprintf('%.2f', a4b$mean_sd_boot[1])`, against an
 empirical SD of `r sprintf('%.2f', a4b$sd_est[1])` and a mean CR2
 standard error of `r sprintf('%.2f', a4b$mean_se[1])`. The bootstrap
-therefore recovers the variance that the selection adds, and slightly
-overstates it. The bootstrap-t interval keeps the CR2 standard error
-and covered at only `r f3(a4bc('boot_t'))`. The basic interval covered
+recovers the variance that the selection adds. It slightly overstates
+it. The bootstrap-t interval keeps the CR2 standard error
+and covered at `r f3(a4bc('boot_t'))`. The basic interval covered
 at
 `r f3(a4bc('basic'))`. The misses of every interval fall mostly on
-the side nearer zero. We checked this at one cell only, and it costs
-about 200 refits of A4 per trial.
+the side nearer zero. We checked this at one cell only. The bootstrap
+costs about 200 refits of A4 per trial.
 
 ## Sensitivity to the parameter set {#sec-sens-params}
 
 In this section we ask whether the ranking of the analyses depends on
 the parameter set. We repeated every run of the scenario families under
-parameter set 2 (Table \@ref(tab:tab-params)). Table S18 sets the
+parameter set 2 (Table \@ref(tab:tab-params)). Table S17 sets the
 results of the two parameter sets side by side. Power is lower under
 parameter set 1 in every family and analysis, at
 `r sprintf('%.2f to %.2f', sens_pw_ratio[1], sens_pw_ratio[2])` times
@@ -2407,18 +2364,18 @@ its value under set 2. Apart from A0, size differs between the sets by
 at most `r sprintf('%.3f', sens_sz_max)`. A0 is more liberal under set
 1 in families 2 to 4. The order of A1 to A4 by power is the same under
 both sets, with two exceptions. In each, A2 and A4 differ by less
-than their Monte Carlo error. The ranking of the analyses therefore does
+than their Monte Carlo error. The ranking of the analyses does
 not depend on which of the two sets is used.
 
 ## Which analysis to use {#sec-which}
 
 In this section we ask which analysis an investigator should run.
 Table \@ref(tab:tab-ladder-score) is a scoreboard over all scenario
-families. For each analysis it reports the number of families whose
-pooled null rejection rate lies in the 0.04 to 0.06 band, the smallest
-and largest cell-level size, and the power relative to A4. The last
-columns give the worst power loss against A4, by family and by cell,
-and the mean coverage.
+families. For each analysis it reports three things. The first is the
+number of families whose pooled null rejection rate lies in the 0.04 to
+0.06 band. The second is the smallest and largest cell-level size. The
+third is the power relative to A4. The last columns give the worst power
+loss against A4, by family and by cell, and the mean coverage.
 
 ```{r tab-ladder-score, echo = FALSE}
 tex_cell <- function(x) {
@@ -2495,7 +2452,7 @@ eq <- lad_An |>
          hi = size_diff + qnorm(0.95) * size_se,
          equiv = lo > -eq_margin & hi < eq_margin)
 eq10 <- eq |> filter(step_id == 'G8>G10')
-stopifnot(nrow(eq10) == 5)
+stopifnot(nrow(eq10) == 4)
 ## The Discussion says A4 is within two paired SE of A3 in every family.
 stopifnot(all(abs(eq10$size_diff) <= 2 * eq10$size_se))
 ## The families whose interval crosses the margin, and how far it
@@ -2512,10 +2469,10 @@ eq_out_txt <- if (nrow(eq_out) == 0) '' else paste0(
   else sprintf('%.4f to %.4f', min(eq_out$reach), max(eq_out$reach)),
   ' in absolute value, just outside the margin. The paired SE there is ',
   'an upper bound, so these intervals are conservative.')
-fam_ord <- c('1', '2', '3', '4', '5')
+fam_ord <- c('1', '2', '3', '4')
 g8_low <- lad_fam |> filter(analysis == 'G8', quantity == 'size') |>
   slice_min(value, n = 1)
-## The text gives the number of families (of five) in which the pooled
+## The text gives the number of families (of four) in which the pooled
 ## size of A3 and A4 lies in the band.
 g10_inb <- bv('G10', 'families_size_in_band')
 g8_inb <- bv('G8', 'families_size_in_band')
@@ -2526,8 +2483,7 @@ te <- eq10 |>
   arrange(match(family, fam_ord)) |>
   mutate(size_diff = ifelse(abs(size_diff) < 1e-9, 0, size_diff)) |>
   transmute(
-    Family = ifelse(family == '5', '5 (one cell)',
-                    ifelse(family == 'S', 'S (independent seeds)', family)),
+    Family = ifelse(family == 'S', 'S (independent seeds)', family),
     `A4 $-$ A3` = sprintf('%+.4f', size_diff),
     `Paired SE` = sprintf('%.4f', size_se),
     `90\\% interval` = sprintf('%+.4f to %+.4f', lo, hi),
@@ -2545,8 +2501,8 @@ kable_r(te, booktabs = TRUE, escape = FALSE, linesep = '',
 ```
 
 The band counts of Table \@ref(tab:tab-ladder-score) hardly separate
-A4 from A3: A4 lies in the 0.04 to 0.06 band in `r g10_inb` of
-the five families and A3 in `r g8_inb`. The lowest pooled rate of A3 is
+A4 from A3. A4 lies in the 0.04 to 0.06 band in `r g10_inb` of
+the four families and A3 in `r g8_inb`. The lowest pooled rate of A3 is
 `r sprintf('%.4f', g8_low$value)`, in family `r g8_low$family`, where
 A4 has `r sprintf('%.4f', lv('G10', 'size', g8_low$family))`. Under
 parameter set 2, A3 fell just below the band in one family. A count
@@ -2558,41 +2514,41 @@ A4 from A3 lies inside the $\pm 0.01$ margin in `r sum(eq10$equiv)` of the `r nr
 
 The largest cell size of A4 is
 `r sprintf('%.3f', bv('G10', 'max_size'))`. A1 lies in the
-band in `r bv('G1', 'size_in_band')` and loses up to
+band in `r bv('G1', 'size_in_band')`. It loses up to
 `r sprintf('%.1f', bv('G1', 'worst_cell_power_loss_pp'))` points of
 power against A4 in a single cell.
 
-For a Hybrid trial with a predictive-only biomarker, we recommend A4,
-which needs no half-life. Its size is equivalent to A3's
-within $\pm 0.01$ in `r sum(eq10$equiv)` of the five families. On average, A1 to A3 reach
+We recommend A4 for a Hybrid trial with a predictive-only biomarker.
+It needs no half-life. Its size is equivalent to A3's
+within $\pm 0.01$ in `r sum(eq10$equiv)` of the four families. On average, A1 to A3 reach
 `r sprintf('%.1f', min(lad_B$mean_power_pct_of_g10[lad_B$analysis %in% c('G1', 'G6', 'G8')], na.rm = TRUE))`
 to `r sprintf('%.1f', max(lad_B$mean_power_pct_of_g10[lad_B$analysis %in% c('G1', 'G6', 'G8')], na.rm = TRUE))`
 percent of its power. Only the true-half-life analysis A3 is above 100
-percent, and it is unavailable to an analyst.
+percent. It is unavailable to an analyst.
 
 A0 is not part of that comparison, because its test is liberal.
-However, A0 is the least liberal analysis under Hybrid, and Hybrid is
+However, A0 is the least liberal analysis under Hybrid. Hybrid is
 the design for which the recommendation is made. We therefore compared
 all five analyses at the same size. The critical value is set for each
 analysis, design and $N$ as the empirical 5 percent quantile of the
 analysis's $p$-values in the null cell of the 30-cell grid.
 Size-adjusted power is then the share of alternative replicates at or
 below that value. Null cells exist only
-at $t_{1/2} = 1$ week, so the comparison is at that half-life. Table
-S16 gives the results. This comparison comes from the runs without the
-baseline row. A bootstrap over the null and alternative
+at $t_{1/2} = 1$ week. The comparison is therefore at that half-life.
+Table S15 gives the results. This comparison comes from the runs without
+the baseline row. A bootstrap over the null and alternative
 replicates gives the standard errors. They include the error of the
-estimated critical value, which dominates with 500 null replicates.
+estimated critical value. This error dominates with 500 null replicates.
 
 Under Hybrid, A4 leads the size-adjusted A0 in all four alternative
 cells, by `r sprintf('%.1f', 100 * min(sapd('Hybrid', 'A0')))` to
 `r sprintf('%.1f', 100 * max(sapd('Hybrid', 'A0')))` points (bootstrap
 SE `r sprintf('%.3f', min(sapse('Hybrid', 'A0')))` to
 `r sprintf('%.3f', max(sapse('Hybrid', 'A0')))`). No single
-difference exceeds two standard errors, but the four agree in sign.
+difference exceeds two standard errors. However, the four agree in sign.
 Averaged over the four cells, A4 leads A0 by
 `r sprintf('%.1f', 100 * sapp('Hybrid', 'A0'))` points (bootstrap SE
-`r sprintf('%.1f', 100 * sapp('Hybrid', 'A0', 'se'))`) and A2 by
+`r sprintf('%.1f', 100 * sapp('Hybrid', 'A0', 'se'))`). It leads A2 by
 `r sprintf('%.1f', 100 * sapp('Hybrid', 'A2'))` points
 (`r sprintf('%.1f', 100 * sapp('Hybrid', 'A2', 'se'))`). The bootstrap
 resamples the replicates jointly across the cells that share a
@@ -2601,16 +2557,16 @@ random-number stream. Under OL+BDC, A4 leads by
 `r sprintf('%.1f', 100 * max(sapd('OLBDC', 'A0')))` points. Under the
 crossover design, A0 leads A4 by
 `r sprintf('%.1f', -100 * max(sapd('CO', 'A0')))` to
-`r sprintf('%.1f', -100 * min(sapd('CO', 'A0')))` points. Unfortunately,
-size adjustment cannot be done in practice, since the analyst does not
-know the null distribution. It does show, though, that the raw power of
-A0 is not all excess rejection. Under CO, A0 is the stronger test once
-sizes are equal, while A2 and A4 are close. A4 minus A2 ranges from
+`r sprintf('%.1f', -100 * min(sapd('CO', 'A0')))` points. Size
+adjustment cannot be done in practice. The analyst does not
+know the null distribution. The comparison does show that the raw power
+of A0 is not all excess rejection. Under CO, A0 is the stronger test
+once sizes are equal. A2 and A4 are close. A4 minus A2 ranges from
 `r sprintf('%+.1f', 100 * min(sapd('CO', 'A2')))` to
 `r sprintf('%+.1f', 100 * max(sapd('CO', 'A2')))` points over the four
 cells and averages
 `r sprintf('%+.1f', 100 * sapp('CO', 'A2'))` points (bootstrap SE
-`r sprintf('%.1f', 100 * sapp('CO', 'A2', 'se'))`), which is within
+`r sprintf('%.1f', 100 * sapp('CO', 'A2', 'se'))`). This average is within
 Monte Carlo error. Under parameter set 2, A2 led A4 in all four CO
 cells, also within Monte Carlo error.
 
@@ -2618,7 +2574,7 @@ cells, also within Monte Carlo error.
 
 In this section we ask how many patients A4 needs. Table
 \@ref(tab:tab-sample-size) gives the total $N$ at which A4 has 80
-percent power, and Figure \@ref(fig:fig-sample-size) shows the power
+percent power. Figure \@ref(fig:fig-sample-size) shows the power
 curves behind it for parameter set 1. Halving the effect roughly
 quadruples $N$. Under parameter set 1, a Hybrid trial with a 1-week
 half-life needs about
@@ -2629,31 +2585,31 @@ Carryover raises the requirement in the two designs with a
 discontinuation phase. At $c_{bm} = 0.3$ the Hybrid design needs
 `r ceiling(ssN('published', 'Hybrid', 0, 0.3))` patients without
 carryover and `r ceiling(ssN('published', 'Hybrid', 1, 0.3))` at a
-1-week half-life, and OL+BDC needs
+1-week half-life. OL+BDC needs
 `r ceiling(ssN('published', 'OLBDC', 0, 0.3))` and
 `r ceiling(ssN('published', 'OLBDC', 1, 0.3))`. The crossover design
 is almost insensitive to the half-life but needs about twice the
 Hybrid sample without carryover. Under parameter set 2 the required
 $N$ is
 `r sprintf('%.2f to %.2f', min(1 / ss_p_ratio$r), max(1 / ss_p_ratio$r))`
-times its value under parameter set 1, presumably because the response
-components vary less. We did not decompose the difference. The ordering of designs and
-half-lives is the same.
+times its value under parameter set 1. The reason is presumably that
+the response components vary less. We did not decompose the difference.
+The ordering of designs and half-lives is the same.
 
 The binary indicator with CR2 (A2) needs the same $N$ as A4 within a
 few percent. The exception is a 1-week half-life in the two designs
 with a discontinuation phase. There A2 needs `r ssr('Hybrid', 1)`
 percent more patients than A4 in the Hybrid design and
 `r ssr('OLBDC', 1)` percent more in OL+BDC, over both parameter sets.
-In other words, this is the gain from modeling carryover expressed in
+That is the gain from modeling carryover, expressed in
 patients. Table
-S14 gives the $N$ for A2 in
+S13 gives the $N$ for A2 in
 every cell.
 
 We also simulated A4 in the Hybrid design under parameter set 1
 with the simulation code of the companion paper
 [@pmsimstats_dgp_architectures2026]. That run had its own seeds and
-grid, and the companion paper does not report it. We tested for a
+grid. The companion paper does not report it. We tested for a
 difference between the two studies' power curves by likelihood ratio.
 The test gives
 $p = `r sprintf('%.2f', ss_rec$lr_p[ss_rec$t_half == 0][1])`$ without
@@ -2667,12 +2623,12 @@ closed-form paired-difference rule for the sample size. In the runs
 with its code under parameter set 1, A4 had power
 `r sprintf('%.3f to %.3f', e9_g10_p[1], e9_g10_p[2])` at the sample
 size of that rule. This held in every cell where that sample size was
-at most 400 (Table S15). The rule is therefore conservative for A4
+at most 400 (Table S14). Hence, the rule is conservative for A4
 under parameter set 1.
 Serial correlation moves the required $N$ more than the half-life
 does. A 1-week half-life roughly doubles the Hybrid $N$ (Table
 \@ref(tab:tab-sample-size)). The same code's runs cover half-lives of
-0, 0.2 and 1 week (Table S13). In them the Hybrid $N$ at
+0, 0.2 and 1 week (Table S12). In them the Hybrid $N$ at
 $c_{bm} = 0.25$ is
 `r sprintf('%.2f to %.2f', min(rho_r$r09), max(rho_r$r09))` times its
 $\rho = 0.7$ value at $\rho = 0.9$, and
@@ -2681,8 +2637,8 @@ value at $\rho = 0.5$.
 
 A required $N$ is useful only if the test keeps its size at that $N$.
 Every other size check in this paper is at $N = 35$ or 70. We therefore
-turn to the null run of Section \@ref(sec-grid), which checks A4 and A2 at
-the larger samples. Table S17 gives the results. Over the
+turn to the null run of Section \@ref(sec-grid). It checks A4 and A2 at
+the larger samples. Table S16 gives the results. Over the
 `r sum(ssnull$analysis == 'A4')` null cells A4
 rejects at `r f3(ssn_rng('A4')[1])` to `r f3(ssn_rng('A4')[2])`, inside
 the two-MCSE band at 1,000 replicates
@@ -2703,7 +2659,7 @@ parameter set 1, lie just above the largest $N$ checked. They are at
 most
 `r ceiling(ssN('published', 'CO', 1, 0.2))` under parameter set 1 and
 `r ceiling(ssN('simcore2026', 'CO', 1, 0.2))` under parameter set 2.
-Size showed no trend with $N$, so we expect it to hold there as well.
+Size showed no trend with $N$. We expect it to hold there as well.
 
 The standard error of A4 is still too small under the alternative in
 these runs. Its mean calibration ratio over the alternative cells at a
@@ -2711,8 +2667,8 @@ these runs. Its mean calibration ratio over the alternative cells at a
 against `r sprintf('%.2f', ss_k('E1cr2', 1))` for A2. The shortfall
 does not shrink as $N$ grows (correlation with $N$
 `r sprintf('%.2f', ss_k_cor)`). It does not bias Table
-\@ref(tab:tab-sample-size), because the table rests on the rejection
-rate of the A4 test as performed, and that test has the right size.
+\@ref(tab:tab-sample-size). The table rests on the rejection
+rate of the A4 test as performed. That test has the right size.
 The shortfall does matter for the interval, as in Section
 \@ref(sec-calibration).
 
@@ -2723,23 +2679,23 @@ Of the `r nrow(ss_fit)` curves, `r sum(ss_fit$gof_p < 0.05)` fail a
 goodness-of-fit test at the 5 percent level. That is about
 `r sprintf('%.0f', sum(ss_fit$gof_p < 0.05) / (0.05 * nrow(ss_fit)))`
 times the expected rate. The curves are therefore a smooth summary,
-not an exact model. Fits that failed were dropped from the rejection
+not an exact model. We dropped failed fits from the rejection
 rates. In the sample-size runs at most
 `r sprintf('%.1f', 100 * max(ss_alt_k$nonconv[ss_alt_k$method == 'E7null_cr2']))`
 percent of A4 fits in a cell failed. The highest rates were in the
 three OL+BDC cells at $N = 740$ under parameter set 1. The cause
 is the optimizer. Every fit in this study uses the `optim` optimizer
-of `nlme`, and on these trials its REML fit stops with a singular
+of `nlme`. On these trials its REML fit stops with a singular
 matrix. The default `nlminb` optimizer fits the same trials. We
-regenerated every trial with a failed fit from its stored seed and
+regenerated every trial with a failed fit from its stored seed. We
 refitted the failed analysis with `nlminb`. All
 `r ss_refit_n` failed fits succeeded. With the refits included, the
 rejection rate of an affected cell changes by
 `r sprintf('%+.3f', ss_refit_d[1])` to
-`r sprintf('%+.3f', ss_refit_d[2])`, so dropping the failures does
+`r sprintf('%+.3f', ss_refit_d[2])`. Dropping the failures therefore does
 not bias Table \@ref(tab:tab-sample-size). The intervals of Table
 \@ref(tab:tab-sample-size) cover Monte Carlo error under the model
-only, so the values are best read as accurate to about 6 percent.
+only. The values are best read as accurate to about 6 percent.
 They assume complete data, the exponential decay form, $\rho = 0.7$
 and a predictive-only biomarker.
 
@@ -2784,17 +2740,17 @@ knitr::include_graphics(paste0('../../figures/02-sample-size-curves-', if (pub) 
 ## What each part changed {#sec-bought}
 
 The sequence of analyses was not planned in advance. Each step answered
-the question the previous one raised. The recommendation therefore rests
-on the chain of steps and on the stress scenarios, not on any single
+the question the previous one raised. The recommendation rests on the
+chain of steps and on the stress scenarios, not on any single
 comparison. Everything below is conditional on three things. These
 are the correlation encoding of the companion study, the parameter
 values (Table \@ref(tab:tab-params)), and the Hybrid design. A second
 parameter set changed the absolute power but not the ranking (Section
 \@ref(sec-sens-params)). We note that the analysis model is close to the
 conditional mean of that Gaussian DGP. Part of what the comparisons
-show is therefore that a correctly specified regressor outperforms a
-misspecified one. The findings concern which choices cost power or
-size under that DGP, not the DGP itself.
+show is that a correctly specified regressor outperforms a
+misspecified one. The findings concern the cost in power or size of
+each choice under that DGP. They do not concern the DGP itself.
 
 ```{r meanmod-direction, echo = FALSE}
 ## Exposure weighting (G3) against the binary indicator (G1) at a
@@ -2817,22 +2773,22 @@ stopifnot(mmd('mean_moderation', 'Hybrid') < 0, mmd('mvn', 'Hybrid') > 0)
 The direction of the A3 gain depends on the encoding. Under parameter set
 2 the factorial grid also ran the mean-moderation encoding. In that
 encoding the biomarker shifts the drug-response mean at on-drug visits
-only, so no moderation persists after discontinuation. The binary
+only. No moderation persists after discontinuation. The binary
 indicator is then the correctly specified regressor. At a one-week
 half-life exposure weighting changed power by
 `r sprintf('%+.1f', mmd('mean_moderation', 'Hybrid'))`
 points under Hybrid and `r sprintf('%+.1f', mmd('mean_moderation', 'OLBDC'))`
 under OL+BDC, against `r sprintf('%+.1f', mmd('mvn', 'Hybrid'))` and
 `r sprintf('%+.1f', mmd('mvn', 'OLBDC'))` under the correlation
-encoding. A3 therefore gains power only when the moderation fades
+encoding. A3 gains power only when the moderation fades
 with the drug effect. Which encoding holds for a given drug is an
-empirical question, and these trials have not yet answered it.
+empirical question. These trials have not yet answered it.
 
 Recall that Part 1 showed the starting analysis to be liberal and A1 to
 be conservative. A0 is liberal in every design, from
 `r rngf(e0_d('Hybrid'))` under Hybrid to `r rngf(e0_d('CO'))` under
-the crossover design. It differs from A1 in three respects at once, and
-the isolation analyses in the supplement separate them. The
+the crossover design. It differs from A1 in three respects at once. The
+isolation analyses in the supplement separate them. The
 missing residual
 correlation accounts for the whole inflation. The software, the
 degrees-of-freedom method, the expectancy term and the exclusion of
@@ -2842,12 +2798,12 @@ A1 costs power against A0 in the base grid. However, the power of A0 is
 the power of a test that rejects too often. At equal size the two are
 within a few points. In the runs without the baseline
 row, A4 is ahead of A0 under Hybrid and OL+BDC but not under CO (Table
-S16).
+S15).
 
 Part 1 also showed that the working-covariance test is conservative. It
 rejects at about `r sprintf('%.3f', wc_null$m)` on average under the
-null. The conservatism comes from a working covariance that does not
-match the data. A CR2 cluster-robust standard
+null. The cause is a mismatch between the working covariance and
+the data. A CR2 cluster-robust standard
 error with Satterthwaite degrees of freedom brings the pooled size of
 every analysis to within about half a point of nominal. Single
 500-replicate cells range more widely, from
@@ -2864,52 +2820,54 @@ of power, not validity. Only the representation that changes the
 regressor carrying the interaction recovers any power. Even at the
 true half-life, exposure weighting recovered only
 `r rec_txt('Hybrid')` of the loss at a one-week half-life under
-Hybrid and `r rec_txt('OLBDC')` under OL+BDC. Most of the loss cannot
-be recovered by the analysis and has to be offset by the design. The
-exposure-weighted predictor was within Monte Carlo noise of the
-binary indicator where it did not gain. The earlier finding that it
-failed under a crossover design was a coding defect, and we withdraw
+Hybrid and `r rec_txt('OLBDC')` under OL+BDC. The analysis cannot
+recover most of the loss. The design has to offset it. Where it did
+not gain, the exposure-weighted predictor was within Monte Carlo noise
+of the binary indicator. The earlier finding that it
+failed under a crossover design was a coding defect. We withdraw
 it. Under this DGP the exposure-weighted predictor at the true decay is
-the correctly specified regressor. A3 therefore measures the cost
+the correctly specified regressor. A3 measures the cost
 of misspecifying the regressor, not a general superiority.
 
-A4 showed that the true half-life, which A3 was given, is not needed. A4
-chooses it by AIC on the model without the
-interaction. That changes power against the true-half-life analysis A3 by
+A4 showed that the true half-life is not needed. A3 was given it. A4
+chooses the half-life by AIC on the model without the
+interaction. Against the true-half-life analysis A3, this changes power by
 `r inc_rng('G8>G10', 'power_diff')` and size by
-`r inc_rng('G8>G10', 'size_diff')` across the five families. This
-includes the crossover design, once the selection compares ML fits and
-the predictor is coded correctly before first exposure. However, A4 does
-not show that the selection recovers the half-life, because the selected
+`r inc_rng('G8>G10', 'size_diff')` across the four families. The result
+includes the crossover design. This holds once the selection compares
+ML fits and the predictor is coded correctly before first exposure. However, A4 does
+not show that the selection recovers the half-life. The selected
 value falls on several candidates (Table S4). The small power
-cost means that the exposure weight is insensitive to the half-life over
+cost indicates that the exposure weight is insensitive to the half-life over
 this range.
 
 Selecting the half-life with the interaction in the selection model
 instead raised size above A3's in every family of the runs
-without the baseline row (Section \@ref(sec-comparators)). That is why A4 leaves the term under test
+without the baseline row (Section \@ref(sec-comparators)). For this reason
+A4 leaves the term under test
 out of the selection. The scenario grids confirmed the ordering across
 sample size and effect size. We examined dropout of 10 to 30 percent
 of patients, completely at random or dependent on baseline severity.
 It changed neither the size of the CR2 analyses nor their ordering.
-Only the heavier per-occasion convention collapsed power, and that
+Only the heavier per-occasion convention collapsed power. That
 convention removes up to 73 percent of the observations. A
 patient-specific linear trend of 0.3 outcome units per week,
 unrelated to the biomarker, left size and power unchanged.
 
-Size was evaluated at $N = 35$ and $N = 70$ in the main study, and
-for A2 and A4 up to $N = 1{,}012$ in the sample-size study, which was
-fitted without the baseline row. The
+Size was evaluated at $N = 35$ and $N = 70$ in the main study. For A2
+and A4 it was also evaluated up to $N = 1{,}012$ in the sample-size
+study. That study was fitted without the baseline row. The
 working-covariance tests were conservative at both. This points to a
-working covariance that does not fit rather than to a small-sample
+poorly fitting working covariance and not to a small-sample
 effect. The small-sample refinements of CR2 would matter less in
-larger trials, but the need for a robust standard error would not.
+larger trials. The need for a robust standard error would remain.
 
 ## The recommended analysis for a Hybrid trial {#sec-recommend}
 
-For a Hybrid aggregated N-of-1 trial with a biomarker that is
-predictive only, simulated under the correlation encoding, we
-recommend A4 for the test of the interaction. In symbols, the model is
+We recommend A4 for the test of the interaction in a Hybrid
+aggregated N-of-1 trial. The recommendation holds for a biomarker
+that is predictive only, under the correlation encoding. In symbols,
+the model is
 
 $$
 \text{Sx}_{it} \sim bm_i + t + D_{bc,it}(\hat t^{a}_{1/2}) +
@@ -2926,47 +2884,49 @@ interaction is then fitted by REML at that half-life. The interaction
 is tested with a CR2 cluster-robust standard error and Satterthwaite
 degrees of freedom. Two properties recommend it. First, it requires no
 pharmacokinetic input from the analyst. Second, its size is within one
-paired standard error of the A3 at the true half-life in
-`r sum(abs(eq10$size_diff) <= eq10$size_se)` of the five families and
+paired standard error of A3 at the true half-life in
+`r sum(abs(eq10$size_diff) <= eq10$size_se)` of the four families and
 within two in all.
 The selection leaves the term under test out of its model. That is
 the likely reason, but the evidence is the paired comparison itself.
 
 Two qualifications apply. The first concerns estimation. The selected
-half-life is often not the true one (Table S4), so the A4 coefficient
-does not in general estimate $\theta$. Its standard error under the
+half-life is often not the true one (Table S4). The A4 coefficient
+therefore does not in general estimate $\theta$. Its standard error under the
 alternative is too small. The shortfall is a few percent pooled over a
 family and up to `r sprintf('%.0f', 100 * (1 - k_a4_min))` percent in
 a single cell.
-In the runs without the baseline row, averaged over the cells of a
-family, its nominal 95 percent interval covers at
+In the runs without the baseline row, the nominal 95 percent interval
+covers at
 `r f3(min(c(m3c_g10$lo, m6_sum$mean_cov_lower[m6_sum$method == 'G10'])))`
 to
-`r f3(max(c(m3c_g10$hi, m6_sum$mean_cov_upper[m6_sum$method == 'G10'])))`.
+`r f3(max(c(m3c_g10$hi, m6_sum$mean_cov_upper[m6_sum$method == 'G10'])))`,
+averaged over the cells of a family.
 At the reference cell it covers at
 `r f3(m6_ref$coverage_lower[m6_ref$method == 'G10'])` (Section
-\@ref(sec-calibration)). We therefore recommend A4 for
+\@ref(sec-calibration)). We recommend A4 for
 the test only. An estimate and interval for the interaction need
 either the true half-life or a selection-aware method. At the
-reference cell a parametric bootstrap that repeats the selection gave
-a percentile interval that covered at `r f3(a4bc('percentile'))`
+reference cell we ran a parametric bootstrap that repeated the
+selection. Its percentile interval covered at `r f3(a4bc('percentile'))`
 (Section \@ref(sec-calibration)). We have not checked it elsewhere,
 so we do not yet recommend it as routine. The second qualification
 concerns the biomarker. With a predictive-only biomarker, A2 to A4
 hold nominal size without the design-expectancy terms in every family
 examined. The terms matter when the biomarker may also be prognostic.
 The companion paper [@pmsimstats_prognostic2026] examines that case.
-A trial whose biomarker may be prognostic should follow that paper. It
+A trial with a possibly prognostic biomarker should follow that
+paper. It
 pairs the selection rule of A4 with the expectancy terms. Where
 the biomarker may predict the natural-history trend, that paper also
 analyzes the baseline visit. In this paper every analysis includes the
 baseline row (Section \@ref(sec-baseline-row)).
 
-The recommendation of A4 over A2 is a conditional one. Over the
-alternative cells of the Hybrid design A4 exceeds A2 by a mean that is
-within Monte Carlo error, and the benefit appears at half-lives of about
-one week or longer. For a trial that expects a short half-life, or that
-cannot say, A2 is the simpler analysis and loses little. A4 is worth
+The recommendation of A4 over A2 is conditional. Over the
+alternative cells of the Hybrid design, A4 exceeds A2 by a mean within
+Monte Carlo error. The benefit appears at half-lives of about
+one week or longer. A2 is the simpler analysis for a trial that
+expects a short half-life or cannot say. It loses little. A4 is worth
 its selection step mainly when a long half-life is plausible.
 
 The recommendation transfers to OL+BDC. The evidence is A3 and A4
@@ -2974,11 +2934,11 @@ and the scenario cells, where A4 and A3 lead in the same near-tie.
 Under the crossover design A2, A3 and A4 have the same power on the
 base grid (`r f3(cell_pw('CO', 'G6'))`, `r f3(cell_pw('CO', 'G8'))` and
 `r f3(cell_pw('CO', 'G10'))`). A1 has higher raw power there,
-`r f3(cell_pw('CO', 'G1'))`, but its null rejection rates at the two CO
+`r f3(cell_pw('CO', 'G1'))`. Its null rejection rates at the two CO
 cells are `r rngf(n6$reject[n6$design == 'CO' & n6$method == 'E1'])`,
 above those of A2 (`r rngf(n6$reject[n6$design == 'CO' & n6$method == 'E1cr2'])`).
 For a crossover trial we therefore recommend A2. It needs no
-half-life selection, it is as powerful as A4, and its standard error is
+half-life selection. It is as powerful as A4. Its standard error is
 calibrated. We state the recommendation for the
 correlation encoding.
 
@@ -2987,7 +2947,8 @@ correlation encoding.
 **Hypothesis-generating status.** The analyses and scenarios were
 chosen in sequence, and the recommendation is the end of that sequence.
 Only family S, the independent-seed Hybrid run, tests part of it on fresh
-seeds. It was fitted without the baseline row, and only for A3 and A4. The recommendation should be read as
+seeds. It was fitted without the baseline row, and only for A3 and A4.
+The recommendation should be read as
 hypothesis generating until it is confirmed on a plan fixed in advance.
 
 **TBD: additional simulations requested by the reviewers.** Four
@@ -3004,7 +2965,7 @@ dropout mechanisms studied here.
 
 The numbers come from the starting values of Hendrickson et al.
 (parameter set 1, Table \@ref(tab:tab-params)). These values are not
-calibrated to data. The whole study was repeated under a
+calibrated to data. We repeated the whole study under a
 second set with a much weaker placebo pathway (parameter set 2). The
 ranking of the analyses did not change (Section
 \@ref(sec-sens-params)). The mean-moderation comparison of Section
@@ -3012,12 +2973,13 @@ ranking of the analyses did not change (Section
 trajectory shape per component, one response SD vector,
 $\rho = 0.7$ except in the $\rho$ grid, and $c_1 = 0.2$. Every analysis
 includes the baseline visit as an outcome row (Section
-\@ref(sec-baseline-row)), with power of
-`r sprintf('%.2f to %.2f', min(lad_fam$value[lad_fam$quantity == 'power']), max(lad_fam$value[lad_fam$quantity == 'power']))`
-at the reference alternatives and a noise-free baseline. A baseline
-generated as a visit gave similar power in a reduced run. We did not
-examine the row with a prognostic biomarker or with a biomarker effect
-at baseline that differs from that at later visits. The factorial grid,
+\@ref(sec-baseline-row)). Power at the reference alternatives and a
+noise-free baseline was
+`r sprintf('%.2f to %.2f', min(lad_fam$value[lad_fam$quantity == 'power']), max(lad_fam$value[lad_fam$quantity == 'power']))`.
+A baseline generated as a visit gave similar power in a reduced run. We
+did not examine the row with a prognostic biomarker. We also did not
+examine it with a biomarker effect at baseline that differs from that at
+later visits. The factorial grid,
 the sample-size study, the coverage and bootstrap results, family S and
 parameter set 2 were fitted without the row and have not been rerun
 with it. The recommendation comes from one
@@ -3027,29 +2989,27 @@ under complete data. Absolute power values are therefore
 illustrative. The ranking, conditional on design, is the more
 portable result. The correlation encoding is itself an
 unvalidated modeling assumption of this project. The analysis model
-is close to its conditional mean. The study therefore cannot show
+is close to its conditional mean. The study cannot show
 how the ranking would change under a DGP with a different mean
-structure. Every biomarker simulated here is predictive only. A
-biomarker that is also prognostic is examined in the companion paper
-[@pmsimstats_prognostic2026]. Selecting the half-life leaves the A4
+structure. Every biomarker simulated here is predictive only. The
+companion paper [@pmsimstats_prognostic2026] examines a biomarker that is
+also prognostic. Selecting the half-life leaves the A4
 standard error too small under the alternative, by up to
 `r sprintf('%.0f', 100 * (1 - k_a4_min))` percent in a single cell. It
 also leaves its interval below nominal coverage (Section
-\@ref(sec-calibration)). Family 5 has no coverage output. A
+\@ref(sec-calibration)). A
 selection-aware bootstrap interval was evaluated at the reference
 cell only, under complete data. Dropout was examined at 10 to 30
 percent of patients, monotone, with the MAR mechanism tied to
 baseline severity. Baseline severity is not among the analysis
-variables, so the mechanism is MAR given the analyzed data only
-insofar as early outcomes proxy for it. Informative dropout related
+variables. The mechanism is MAR given the analyzed data only to the
+extent that early outcomes proxy for it. Informative dropout related
 to the outcome or to treatment response was not simulated. The
 dropout block has no alternative cell without dropout under the same
 code. Under the heavier per-occasion convention power collapsed for
 every specification. The recommendation is therefore for trials that
 retain most of their observations. The scenario grids use one
-alternative effect size per scenario. The patient-specific slope
-variance was simulated at one value, in one Hybrid cell, and with A3
-and A4 only. A4 was also fitted with a random slope on time. Cells
+alternative effect size per scenario. Cells
 within a job share random-number streams.
 Counts of cells inside a band are therefore not independent, and the
 cross-job comparisons are unpaired. The calibration ratio $\kappa$
@@ -3058,7 +3018,7 @@ errors. This lowers it by
 `r sprintf('%.2f to %.2f', min(krms_d), max(krms_d))` (Section
 \@ref(sec-cr2-method)). The effect-size curve of earlier drafts was
 not rerun under the corrected code. The sensitivity checks vary one
-factor at a time, so they can miss
+factor at a time. They can therefore miss
 interactions between factors.
 
 ## Related approaches not evaluated {#sec-related}
@@ -3066,48 +3026,49 @@ interactions between factors.
 Several N-of-1 analysis approaches sit outside the family examined.
 Each would require substantial independent development to enter the
 comparison. Tang and Landes [-@tang2020ttests] propose formula-based
-$t$-tests that correct a single-subject paired-difference test for
+$t$-tests. These correct a single-subject paired-difference test for
 an estimated serial correlation. They have no biomarker-moderation
 term. Schmid and Yang [-@schmid2022bayesian] describe a Bayesian
 hierarchical alternative with partial pooling of individual-level
-treatment, trend and autocorrelation parameters, and discuss
+treatment, trend and autocorrelation parameters. They also discuss
 extensions for carryover. Daza
 [-@daza2018causal] frames N-of-1 inference as a counterfactual
 time-varying-treatment problem. In that framing carryover is
-confounding to be controlled rather than a predictor to be modeled.
+confounding to be controlled, not a predictor to be modeled.
 Chen and Chen [-@chen2014] found that a paired $t$-test matched or
 exceeded mixed models in simulated N-of-1 series with and without
 carryover. Araujo, Julious and Senn [-@araujo2016] describe the
-variance components that a set of N-of-1 trials identifies. These
+variance components identified by a set of N-of-1 trials. These
 two papers motivated a paired-difference analysis in earlier drafts.
 It is not evaluated here. The closest prior work on an exponentially
 decaying exposure term is that of Gärtner et al. [@gartner2023]. They
 fit a carryover-adjusted parametric model for aggregated N-of-1
 trials, with exponential wash-in and wash-out. Their simulated
-treatment effects depend on patient covariates, but the quantity they
+treatment effects depend on patient covariates. The quantity they
 test is the treatment effect. The contribution of this study is to
 test the biomarker interaction itself. Liao et
 al. [-@liao2023] take a different route to carryover. They estimate
 its time course from the data with a Bayesian distributed-lag model
-with autocorrelated errors, rather than fixing or selecting a
-half-life. That approach is a natural alternative to A3 and A4, and
-it would merit a comparison for the interaction. Wang and Schork
+with autocorrelated errors. They do not fix or select a
+half-life. That approach is a natural alternative to A3 and A4. It
+would merit a comparison for the interaction. Wang and Schork
 [-@wang2019] give analytic power for crossover-based N-of-1 trials
 with serial correlation, washout and carryover. Their results concern
-the treatment effect, but they are the nearest analytic counterpart
+the treatment effect. They are the nearest analytic counterpart
 to the sample-size study of Section \@ref(sec-samplesize). Blackston et
 al. [@blackston2019] show inflated Type I error for aggregated N-of-1
 analyses of the treatment effect that ignore moderate or strong
 carryover. The interaction behaves differently. A1 ignores carryover
-and is conservative, and the inflation of A0 comes from its missing
+and is conservative. The inflation of A0 comes from its missing
 residual correlation (supplement). For the interaction,
-ignoring carryover costs power rather than validity. Percha et al.
+ignoring carryover costs power, not validity. Percha et al.
 [@percha2019] give design recommendations from simulated
 single-series N-of-1 trials with carryover and wash-in. Zucker et
 al. [@zucker2010] set out the methodology for combining N-of-1
 trials into population estimates. The case against a single lagged
 term as a carryover adjustment in crossover trials is classical
 [@senn2002; @freeman1989; @jones2014crossover].
+
 # Conclusions {#sec-conclusions}
 
 1. **Do not use the starting analysis (A0) as is.** It is
@@ -3130,8 +3091,8 @@ term as a carryover adjustment in crossover trials is classical
    exposure-weighted predictor at the true half-life recovers part of
    the power that carryover removes under the Hybrid and OL+BDC
    designs. At a one-week half-life it recovers `r rec_txt('Hybrid')`
-   and `r rec_txt('OLBDC')`, respectively. The rest has to be offset by
-   the design, for example with more participants. Where the predictor
+   and `r rec_txt('OLBDC')`, respectively. The design has to offset the
+   rest, for example with more participants. Where the predictor
    does not gain, it is within Monte Carlo noise of the binary
    indicator.
 4. **A4: let the data choose the half-life, on the model without
@@ -3141,7 +3102,7 @@ term as a carryover adjustment in crossover trials is classical
    the need for the analyst to supply a half-life. Paired against the
    A3 at the true half-life, A4 changes size by
    `r inc_rng('G8>G10', 'size_diff')` and power by
-   `r inc_rng('G8>G10', 'power_diff')` across the five families. The
+   `r inc_rng('G8>G10', 'power_diff')` across the four families. The
    selected value falls on several candidates. That is, the small
    power cost reflects the insensitivity of the predictor to the
    half-life, not recovery of it. Leaving the interaction out of the
@@ -3154,12 +3115,13 @@ term as a carryover adjustment in crossover trials is classical
    is the exposure-weighted predictor at the half-life chosen by AIC on
    the model without the interaction, with CR2 inference. Its size is
    equivalent to A3's within $\pm 0.01$ in
-   `r sum(eq10$equiv)` of the five families. Against A2,
+   `r sum(eq10$equiv)` of the four families. Against A2,
    the binary indicator with CR2, A4 gains
    `r sprintf('%.1f', 100 * hy_d_mean)` points of power on average in
    the Hybrid cells, and up to `r sprintf('%.1f', 100 * hy_max)` at
    long half-lives. In the `r hy_below` cells where it is behind, it
-   loses at most `r sprintf('%.1f', -100 * hy_min)` point. In the runs without the baseline row, at equal size
+   loses at most `r sprintf('%.1f', -100 * hy_min)` point. In the runs
+   without the baseline row, at equal size
    it is ahead of the starting analysis A0 in all four Hybrid cells, by
    `r sprintf('%.1f', 100 * sapp('Hybrid', 'A0'))` points on average
    (SE `r sprintf('%.1f', 100 * sapp('Hybrid', 'A0', 'se'))`). However,
@@ -3167,13 +3129,13 @@ term as a carryover adjustment in crossover trials is classical
    crossover design we recommend A2 instead. The recommendation is for
    the test. The A4 estimate is biased when the selected half-life is
    wrong, and its interval covers below its nominal rate. It should
-   therefore not be reported as an estimate with a 95 percent
+   not be reported as an estimate with a 95 percent
    interval. We examined dropout of 10 to 30 percent of patients,
    completely at random or dependent on baseline severity. Under
    dropout A4 keeps its size and, in all but one cell, its power
-   advantage over the binary indicator. It should be accompanied by an
-   effort to retain patients, because heavier missingness costs every
-   analysis power.
+   advantage over the binary indicator. Heavier missingness costs every
+   analysis power. A4 should therefore be accompanied by an
+   effort to retain patients.
 6. **A biomarker of unknown role.** Whether a candidate biomarker is
    also prognostic is rarely known before a trial and is hard to test
    within it. A4 omits the design-expectancy terms, which protect the
@@ -3209,10 +3171,11 @@ term as a carryover adjustment in crossover trials is classical
    reference alternatives was
    `r sprintf('%.2f to %.2f', min(lad_fam$value[lad_fam$quantity == 'power']), max(lad_fam$value[lad_fam$quantity == 'power']))`
    with a noise-free baseline (Section \@ref(sec-baseline-row)). The
-   result depends on a shared biomarker effect at baseline, so the power
+   result depends on a shared biomarker effect at baseline. The power
    values are conditional on it and are upper bounds. The sample-size
    study, the factorial grid, coverage, family S and parameter set 2
-   were fitted without the row. The analysis model is close to the conditional mean of the
+   were fitted without the row. The analysis model is close to the
+   conditional mean of the
    DGP. Part of what the comparisons show is
    therefore that a correctly specified regressor outperforms a
    misspecified one.
@@ -3226,32 +3189,28 @@ term as a carryover adjustment in crossover trials is classical
   in the stored files and E0 in the companion papers. The files of the
   fits with the baseline row label A0 to A3 as `A0b` to `A3b` and A4 as
   `A5`, the temporary label of `docs/87`.
-- **Baseline row.** One outcome row per patient that holds the baseline
+- **Baseline row.** One outcome row per patient. It holds the baseline
   score as the outcome, with time zero and every drug term and the
   expectancy set to zero. Every analysis of the main text includes it.
   The parts of the study listed in Section \@ref(sec-spec) were fitted
   without it.
-- **Latent-level row.** The baseline row of families 1 to 5. It equals
+- **Latent-level row.** The baseline row of families 1 to 4. It equals
   the patient's latent level, which has no visit-level variation. We
   also call this a noise-free baseline.
-- **Generated visit.** A baseline row simulated as a week-0 visit that
-  has its own variation and a correlation with the first later visit
-  (Section \@ref(sec-baseline-row)).
+- **Generated visit.** A baseline row simulated as a week-0 visit. The
+  visit has its own variation and a correlation with the first later
+  visit (Section \@ref(sec-baseline-row)).
 - **Shared biomarker effect at baseline.** The assumption that the
   biomarker has the same main effect on the baseline row as on later
   visits. Each model has one biomarker main-effect coefficient, so the
   assumption holds by construction in this simulation.
-- **A4.** The recommended analysis: the exposure-weighted predictor at
-  the analysis half-life chosen by AIC on the model without the
-  interaction, refitted by REML with the interaction and tested with
-  CR2 (G10 in the companion papers).
+- **A4.** The recommended analysis. It uses the exposure-weighted
+  predictor at the analysis half-life chosen by AIC on the model without
+  the interaction. The model is refitted by REML with the interaction
+  and tested with CR2 (G10 in the companion papers).
 - **True-half-life benchmark (A3).** An analysis that uses the true
   data-generating half-life. It is not available to an analyst and is
   not a candidate analysis. It shows what the selection step costs.
-- **Slope variance.** A data-generating option added for the
-  independent-seed runs (`sd_slope`). It adds a patient-specific linear
-  trend, unrelated to the biomarker, with the stated standard
-  deviation per week.
 - **Isolation analyses (E0n, E0nc, E1nc).** Three analyses, fitted
   without the baseline row, that change one difference between A0 and A1
   at a time. E0n refits the formula of
@@ -3263,7 +3222,7 @@ term as a carryover adjustment in crossover trials is classical
 - **Part 2.** The analyses that put carryover into the model: A3, with
   the true half-life, and A4, with an AIC-selected half-life.
 - **Scenario family.** A set of simulation cells that share one
-  departure from the base grid. The families are numbered 1 to 5,
+  departure from the base grid. The families are numbered 1 to 4,
   with family S for the Hybrid run with independent seeds (Table
   \@ref(tab:tab-families)).
 - **Biomarker-response correlation ($c_{bm}$).** The on-drug
@@ -3271,17 +3230,18 @@ term as a carryover adjustment in crossover trials is classical
   It is the interaction estimand of this study. Stored data and code
   refer to it as `c_bm` or `coupling`.
 - **Carryover half-life ($t_{1/2}$).** The time after
-  discontinuation at which the residual drug effect, and under the
-  correlation encoding the biomarker-response correlation, has
-  fallen to half its on-drug value. The analysis half-life
-  $t^{a}_{1/2}$ is the value the analyst assumes or selects.
+  discontinuation at which the residual drug effect has fallen to half
+  its on-drug value. Under the correlation encoding, the
+  biomarker-response correlation has also fallen to half its on-drug
+  value at that time. The analysis half-life $t^{a}_{1/2}$ is the value
+  the analyst assumes or selects.
 - **Common random numbers.** Fitting every specification to the same
-  simulated dataset within a cell, so that differences between
-  specifications are paired and have reduced Monte Carlo variance.
+  simulated dataset within a cell. Differences between specifications
+  are then paired and have reduced Monte Carlo variance.
 - **CO (crossover).** The two-period blinded crossover design of
   Section \@ref(sec-designs).
 - **Cluster-robust standard error (CR2).** The bias-reduced
-  cluster-robust sandwich standard error of Bell and McCaffrey, which
+  cluster-robust sandwich standard error of Bell and McCaffrey. It
   estimates the variance of the interaction coefficient from
   between-patient variation. It remains valid when the working
   covariance is misspecified. It is paired with Satterthwaite degrees
@@ -3295,9 +3255,9 @@ term as a carryover adjustment in crossover trials is classical
   reference distribution and the $p$-value.
 - **Correlation encoding of the interaction.** The data-generating
   convention in which the biomarker-treatment interaction is a
-  correlation between the biomarker and the drug response that is
-  present on drug and absent or decayed off drug. Code and data
-  files label it `mvn` or covariance moderation.
+  correlation between the biomarker and the drug response. The
+  correlation is present on drug and absent or decayed off drug. Code
+  and data files label it `mvn` or covariance moderation.
 - **$D_{bc}$.** The exposure-weighted predictor: one on drug,
   $2^{-t_{sd}/t^{a}_{1/2}}$ off drug after first exposure, zero
   before first exposure.
@@ -3308,12 +3268,11 @@ term as a carryover adjustment in crossover trials is classical
 - **Hybrid design.** Open-label titration, blinded discontinuation,
   then a brief crossover (Section \@ref(sec-designs)).
 - **$\kappa$ (calibration ratio).** The mean reported standard error
-  (working-covariance or cluster-robust, whichever the analysis uses)
+  (working-covariance or cluster-robust, as the analysis uses)
   divided by the empirical standard deviation of the estimates across
   replicates. A value of one is correctly calibrated.
-- **MCSE.** Monte Carlo standard error, the standard error of a
-  simulation estimate that arises from the finite number of
-  replicates.
+- **MCSE.** Monte Carlo standard error. It is the standard error of a
+  simulation estimate due to the finite number of replicates.
 - **Natural-history component (TV).** The latent component of the
   outcome that follows the untreated time course.
 - **OL+BDC.** Open-label titration followed by blinded discontinuation
@@ -3321,18 +3280,18 @@ term as a carryover adjustment in crossover trials is classical
 - **Placebo-response component (PB).** The latent component of the
   outcome that responds to expectancy rather than to the drug.
 - **Predictive-only biomarker.** A biomarker that changes the drug
-  response and nothing else: it is uncorrelated with baseline
+  response and nothing else. It is uncorrelated with baseline
   severity, the natural-history component and the placebo-response
   component. Every cell of this study has such a biomarker.
 - **Recommended DGP** (`refined` in code and data labels). The
-  data-generating process of the companion study, in which the
+  data-generating process of the companion study. In it, the
   biomarker-response correlation decays after discontinuation, the
-  within-component correlation is separable AR(1), carryover decays
-  from the last on-drug mean, and a non-positive-definite covariance
+  within-component correlation is separable AR(1), and carryover decays
+  from the last on-drug mean. A non-positive-definite covariance
   matrix stops the simulation.
 - **Satterthwaite degrees of freedom.** An approximate degrees of
   freedom for the $t$ reference distribution of a cluster-robust
-  test, computed from the variance of the variance estimate.
+  test. It is computed from the variance of the variance estimate.
 - **Separable AR(1) structure.** The same first-order autoregressive
   correlation for every component across occasions, with a constant
   between-component correlation at every lag.
@@ -3364,7 +3323,7 @@ is a simulation study with no human participants or patient data.
 the findings of this study are available in the pmsimstats-ng
 project repository (`https://github.com/rgt47/pmsimstats-ng`). A
 tagged release with a persistent identifier will be deposited at
-submission. The commit reported here should be cited until then.
+submission. Until then, the commit reported here should be cited.
 Per-replicate Monte Carlo outputs and ADEMP-compliant cell-level
 summaries are versioned under `analysis/data/`. Simulation drivers
 are at `analysis/scripts/carryover-sensitivity/`. Exact paths are
@@ -3392,25 +3351,25 @@ of any N-of-1 trial that applies the recommended analysis.
 
 # Reproducibility {#sec-repro}
 
-The simulations ran inside the project's zzcollab Docker image, with
-the image definition in `Dockerfile` and the package set in
-`renv.lock`. They ran on several simulation hosts, named for each run
-below; results from different hosts are not draw-for-draw identical.
-The manuscript is rendered from stored summaries with
+The simulations ran inside the project's zzcollab Docker image. The
+image definition is in `Dockerfile` and the package set is in
+`renv.lock`. The simulations ran on several simulation hosts, named for
+each run below. Results from different hosts are not draw-for-draw
+identical. The manuscript is rendered from stored summaries with
 `tools/render.sh`, which stamps each page with the source, time and
 git version. However, the version reported here was rendered with the
 host R installation (R 4.6), not inside the container. The study uses
 `nlme` for the continuous-time linear-mixed analysis, `clubSandwich`
 for CR2 inference, `lme4` and `lmerTest` for A0, and `parallel` for
-the parameter-grid sweep. No simulation code runs during knitting;
-knitting loads pre-computed summaries only.
+the parameter-grid sweep. No simulation code runs during knitting.
+Knitting loads pre-computed summaries only.
 
 **Parameter set 1.** Every run was first made under parameter set 2,
-as listed in the next paragraph. It was then repeated under parameter
-set 1 by the same drivers with `--params published` (the
+as listed in the next paragraph. The same drivers then repeated it
+under parameter set 1 with `--params published` (the
 `PMSIM_PARAMS` variable for the scripts that read it). The repeats
-write under `analysis/data/carryover-sensitivity/published/`, each
-folder marked with a `PARAM_SET` file, and the derived files and
+write under `analysis/data/carryover-sensitivity/published/`, and each
+folder is marked with a `PARAM_SET` file. The derived files and
 figures carry a `-published` suffix. The paper reads one set or the
 other through `p02-sources.R`, selected by `PAPER02_PARAMS` (default
 `published`). The set-1 runs are as follows.
@@ -3427,35 +3386,26 @@ other through `p02-sources.R`, selected by `PAPER02_PARAMS` (default
 - The sample-size runs: athena 21, joe 14 and zeus 66 (2026-11-11),
   and the null runs mercury 55, zeus 68, athena 23 and zeus 70
   (2026-11-14).
-- Local runs: A4 added to the block-S trials by
-  `36-run-referee-variants.R --add-g10` (2026-11-18, writing
-  `referee-variants/block-S-g10/`); the analysis as published and its
+- Local runs: the analysis as published and its
   chain to A1 by `54-run-a0-published.R` (2026-11-19, writing
-  `a0-published/`); the random-slope refit by
-  `44-g10-random-slope.R` (2026-11-19); and the selection-aware
+  `a0-published/`); and the selection-aware
   interval by `52-a4-bootstrap-interval.R` (2026-11-19, writing
   `a4-bootstrap-published/`). Each local run regenerates the stored
-  trials from their seeds and is guarded by refitting a stored
-  analysis. The repeat of block S reproduced
-  `r sum(rvS_guard$match)` of `r nrow(rvS_guard)` stored fits, the
-  random-slope refit reproduced
-  `r if (has_rs) format(sum(rs10$guard$gap < 1e-6), big.mark = ',')` of
-  `r if (has_rs) format(nrow(rs10$guard), big.mark = ',')`, and the
-  bootstrap guard held in every replicate whose stored A4 fit had
-  converged (499 of 500); 148 of its 99,301 resamples failed to fit.
+  trials from their seeds. It is guarded by refitting a stored
+  analysis. The bootstrap guard held in every replicate whose stored A4 fit had
+  converged (499 of 500). Of its 99,301 resamples, 148 failed to fit.
 - The fits with the baseline row (local runs, R 4.6.2). `59-run-a5-baseline.R`
-  fits A4 with the row to 47,000 trials regenerated from the stored
-  seeds of job 27, four cells of job 21, the supplementary study and
-  block S (2026-12-04, commit `0c869d6`, 58 minutes, writing
+  fits A4 with the row to 45,000 trials regenerated from the stored
+  seeds of job 27, four cells of job 21 and the supplementary study
+  (2026-12-04, commit `0c869d6`, 58 minutes, writing
   `published/a5-baseline/`). `75-run-ladder-baseline.R` fits A0, A2 and
   A3 with the row to the same trials (2026-12-05, commit `28aa92d`, 149
   minutes, writing `published/ladder-baseline/`). With `--a1` it fits A1
   (2026-12-06, 21 minutes, writing `published/ladder-baseline-a1/`).
   Each run refits the analysis without the row as a guard against the
-  stored estimate. The guard held in 46,996 of 47,000 trials for A4, in
-  136,999 of 137,000 guarded fits for A0, A2 and A3, and in 44,999 of
-  45,000 for A1 (`guard.rds` of each run). The block-S trials are not
-  guarded for A0 and A2. `76-ladder-baseline-summary.R` writes the family
+  stored estimate. The guard held in 44,996 of 45,000 trials for A4, in
+  134,999 of 135,000 guarded fits for A0, A2 and A3, and in 44,999 of
+  45,000 for A1 (`guard.rds` of each run). `76-ladder-baseline-summary.R` writes the family
   summary. `77-run-baseline-visit.R` generates the baseline as a visit
   (1,000 trials per cell, 2026-12-06, writing `published/baseline-visit/`)
   and `78-baseline-visit-summary.R` summarizes it.
@@ -3528,49 +3478,34 @@ listed above. All paths below are under
   is computed from the per-replicate fits of A4 with the baseline row
   (`published/a5-baseline/all.rds`).
   The A4 rows of Table \@ref(tab:stage3-coverage) come from
-  `43-g10-coverage.R`, which applies the same method to the A4 refits
-  of `41-run-g10-backfill.R`, checks that its bounds for the selection
-  variant of Section \@ref(sec-comparators) reproduce
-  `m3-coverage.csv` exactly, and writes `m5-coverage-g10.csv`.
+  `43-g10-coverage.R`. That script applies the same method to the A4
+  refits of `41-run-g10-backfill.R`. It checks that its bounds for the
+  selection variant of Section \@ref(sec-comparators) reproduce
+  `m3-coverage.csv` exactly, and it writes `m5-coverage-g10.csv`.
 - Referee-variant runs: `36-run-referee-variants.R` (checked by
   `35-check-new-variants.R`) adds, with an independent seed per cell
   derived from the cell label, A4 (stored as `E7null_cr2`) beside A3
   and the selection variant of Section \@ref(sec-comparators) (stored
-  as `E7cr2`) in the Hybrid null and alternative cells (blocks N and A)
-  and a patient-specific slope variance (`sd_slope`, block S). Run as
-  simrun jobs 34, 35 and 37 on the zeus host (8 cores) at commit
-  `086f826` on 2026-10-27 (3.5 hours, 42 minutes and 8 minutes),
-  producing `carryover-sensitivity/referee-variants/block-{N,A,S}/`
+  as `E7cr2`) in the Hybrid null and alternative cells (blocks N and A). Run as
+  simrun jobs 34 and 35 on the zeus host (8 cores) at commit
+  `086f826` on 2026-10-27 (3.5 hours and 42 minutes),
+  producing `carryover-sensitivity/referee-variants/block-{N,A}/`
   with `summary.rds`, `selection.rds`, `paired.rds`, `preflight.rds`,
   `meta.rds` and the job's `provenance.yml`. Tables
-  S5 and S6 are drawn from them. Table S12 is drawn from the with-row fits of block S
-  (`published/a5-baseline/` and `published/ladder-baseline/`). Because these cells
-  have their own seeds, comparisons between them and any other stored
-  cell are unpaired. The runs also fitted the A3 formula at a fixed
+  S5 and S6 are drawn from them. These cells
+  have their own seeds. Comparisons between them and any other stored
+  cell are therefore unpaired. The runs also fitted the A3 formula at a fixed
   analysis half-life (`E3fix_cr2`), which is not reported. The null
   cells
   with a prognostic placebo pathway (block N) belong to the companion
   paper and are not reported here.
 - A4 in the other families, parameter set 2 only: `41-run-g10-backfill.R`
-  regenerates each stored trial of jobs 27, 21, 32, 33 and 37 from its
+  regenerates each stored trial of jobs 27, 21, 32 and 33 from its
   stored seed and refits the stored selection variant (`E7cr2`) and fits
   A4 to it (2026-10-31), writing `carryover-sensitivity/g10-backfill/`. The
-  refit of `E7cr2` is the pairing check: a replicate is used only if
+  refit of `E7cr2` is the pairing check. A replicate is used only if
   it reproduces the stored fit, which held in
-  54,989 of 55,000 replicates (`guard.rds`).
-- A4 with a random slope on time: `44-g10-random-slope.R`
-  regenerates the block-S trials from their seeds and fits A4 with a
-  random intercept and with a random slope, recording whether a
-  failure came at the half-life selection or the final fit. Run as
-  simrun job 5 (commit `2c9dadd`, 37 minutes) on the julia host (6
-  cores) on 2026-11-09, writing `carryover-sensitivity/g10-random-slope/`
-  (`all.rds`, `summary.rds`, `guard.rds`). The random-intercept fit is
-  the pairing check against the stored block-S fit: it reproduced the
-  stored estimate within $10^{-6}$ in
-  1,997 of 1,998 replicates. The exception chose a different
-  half-life. The same script with
-  `--g9` refits the selection variant (job 7, `g9-random-slope/`),
-  which is not reported.
+  52,989 of 53,000 replicates (`guard.rds`).
 - Ladder tables and figures: `37-ladder-tables-figures.R --scope
   predictive` reads only stored data, in a few seconds. With
   `LADDER_ROW=1` it uses the with-row fits, writes the CSV files in
@@ -3582,7 +3517,7 @@ listed above. All paths below are under
   \@ref(fig:fig-ladder-power) and \@ref(fig:fig-ladder-calibration)).
   Without `LADDER_ROW` it writes the ladder without the row
   (`ladder-predictive-published/`). The supplement reads that ladder for
-  the isolation steps, the selection variant and Table S18.
+  the isolation steps, the selection variant and Table S17.
   `37-ladder-README.md` documents its definitions and known limits.
 - Sample size for A4: `46-run-sample-size.R` fits A4 and A2 over a
   grid of five values of $N$ per $c_{bm}$ (listed in the script; for
@@ -3599,10 +3534,10 @@ listed above. All paths below are under
   `48-reconcile-sample-size-paper01.R` compares the Hybrid run under
   parameter set 1 with runs made with the companion paper's
   driver `19-g9-planning-and-fig4b.R` and writes
-  `sample-size-reconcile.csv`. Table S13 reads that driver's
+  `sample-size-reconcile.csv`. Table S12 reads that driver's
   `n80-g10.csv` in `published-planning/block-N/`,
   `published-planning/rho0.5/block-N/` and
-  `published-planning/rho0.9/block-N/`; Table S15 reads its
+  `published-planning/rho0.9/block-N/`; Table S14 reads its
   `published-planning/planning-g10.csv`. These runs are not reported
   in the companion paper. The size check at large $N$ is the same
   driver with `--null` (1,000 replicates per cell), run as six simrun
@@ -3634,13 +3569,13 @@ listed above. All paths below are under
   \@ref(sec-samplesize)).
 - Selection-aware interval for A4: `52-a4-bootstrap-interval.R`
   regenerates the 500 trials of the reference cell (job 27, panel A)
-  from their stored seeds and refits A4, using a replicate only if it
+  from their stored seeds and refits A4. It uses a replicate only if it
   reproduces the stored backfill estimate within $10^{-6}$. It then
   draws 199 parametric resamples per trial, each from its own seed,
   and reruns A4 on each. It ran at commit `b096f48` as simrun jobs
-  zeus 72 (replicates 341 to 500) and joe 19 (171 to 340); replicates
+  zeus 72 (replicates 341 to 500) and joe 19 (171 to 340). Replicates
   1 to 170 ran locally after athena 24 failed to start. The guard held
-  in 497 of 500 replicates, and 781 of 98,903 resamples (0.8 percent)
+  in 497 of 500 replicates. Of the 98,903 resamples, 781 (0.8 percent)
   failed to fit and were dropped. Output is checkpointed per replicate
   under `a4-bootstrap/trials/`.
   `53-a4-bootstrap-summary.R` combines it into `a4-bootstrap/all.rds`
@@ -3649,7 +3584,7 @@ listed above. All paths below are under
 - Size-adjusted power: `50-size-adjusted-power.R` reads the same
   per-replicate output of the 30-cell grid and the backfill, and
   writes `referee-reanalysis/size-adjusted-power-f1.csv` and
-  `size-adjusted-power-f1-paired.csv` (Table S16), and the averages
+  `size-adjusted-power-f1-paired.csv` (Table S15), and the averages
   over the four cells of each design in
   `size-adjusted-power-f1-pooled.csv` (Section \@ref(sec-which)).
 - Isolation of the starting analysis: `38-run-e0-isolation.R` fits the chain
@@ -3658,12 +3593,12 @@ listed above. All paths below are under
   `analysis/data/carryover-sensitivity/e0-isolation/{all,summary}.rds`.
   `39-check-e0-isolation.R` checks the fitted models and reproduces
   A0 and A1 of job 27 on a subset. The supplement reads both
-  files, and `37-ladder-tables-figures.R` reads `all.rds`, so the
-  isolation run must precede the ladder script.
+  files, and `37-ladder-tables-figures.R` reads `all.rds`. The
+  isolation run must therefore precede the ladder script.
 
 Table and figure sources by job are as follows. Job 27 supplies the
 trials behind Table \@ref(tab:tab-ref-cell), Figure
-\@ref(fig:fig-power-by-half-life), Table S1 and the two heatmaps, whose
+\@ref(fig:fig-power-by-half-life), Table S1 and the two heatmaps. Their
 fits include the baseline row. Job 26 supplies the decay-form
 comparison, the relative loss of A1 and the mean null rejection rate
 quoted in Section \@ref(sec-part2-a3), all fitted without the row.
@@ -3674,7 +3609,7 @@ The fitting functions for every specification (`fit_spec_s7`,
 `simulation-core.R`. Specifications are stored under `E`-prefixed
 codes (`E1`, `E2`, `E3`, `E7`, `E9` and their `cr2` variants, and
 `E7null_cr2`) in every data file. This manuscript displays them as
-A0 to A4 at render time through `to_a()` in `spec-labels.R`; the
+A0 to A4 at render time through `to_a()` in `spec-labels.R`. The
 companion papers display them as G codes. Output archived before
 2026-07-31 stores the specifications as `A1`, `A2`, `A3`. Those legacy
 stored codes are unrelated to the A0 to A4 labels of this manuscript.

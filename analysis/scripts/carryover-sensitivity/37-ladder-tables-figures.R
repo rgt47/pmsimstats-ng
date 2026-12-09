@@ -10,12 +10,12 @@
 ##
 ## --scope full (default) reproduces the ladder of the pre-split paper
 ## 02. --scope predictive builds the ladder of paper 02 after the split
-## (split plan 2026-10-29, Section 2.4): families 5 and 6, the trend
-## block and the block N cells with a prognostic pathway are dropped;
+## (split plan 2026-10-29, Section 2.4): families 5 to 7 (prognostic,
+## large N, trend and patient slope) and the block N cells with a prognostic pathway are dropped;
 ## F1, F1A0B and the fixed-half-life G8 variants are dropped; G9-null
 ## is relabeled G10 and becomes rung 4 and the reference, with G9 as a
-## side analysis. G10 replicates in families 1 to 4 and in the slope
-## block come from the backfill (g10-backfill/, script 41); replicates
+## side analysis. G10 replicates in families 1 to 4 come from the
+## backfill (g10-backfill/, script 41); replicates
 ## whose G9 refit failed the pairing guard are excluded. Outputs go to
 ## ladder-predictive/ and to figures with a -predictive suffix.
 ##
@@ -57,7 +57,7 @@ alpha_level <- 0.05
 band <- c(0.04, 0.06)
 ## LADDER_ROW=1 (predictive scope only): rebuild the ladder from the
 ## fits that include the baseline row (A0b to A4b; scripts 59 and 75).
-## They exist for the cells of families 1 to 4 and the slope block S, not
+## They exist for the cells of families 1 to 4, not
 ## for blocks N and A, the isolation run or the coverage files, so those
 ## parts are dropped. Outputs take a -row suffix.
 row_mode <- Sys.getenv('LADDER_ROW', '0') == '1'
@@ -167,14 +167,11 @@ fam_labels <- c(
   '3' = '3 Autocorrelation', '4' = '4 Dropout',
   '5' = '5 Prognostic', '6' = '6 Large N',
   '7' = '7 Trend and slope', 'S' = 'S Referee Hybrid run')
-## The predictive scope renumbers family 7 (patient slope only) as 5
-## (split plan 2.3). The id stays '7' internally, because the gap-fill
-## design file also uses '5' for its prognostic ladder; fam_out()
-## recodes it only in the written outputs.
+## The predictive scope drops families 5, 6 and 7 (2026-12-08: the
+## patient slope family left paper 02, so the families are 1 to 4 and S).
 if (pred) {
-  fam_levels <- setdiff(fam_levels, c('5', '6'))
+  fam_levels <- setdiff(fam_levels, c('5', '6', '7'))
   fam_labels <- fam_labels[fam_levels]
-  fam_labels['7'] <- '5 Patient slope'
   ## Paper 02 wording (2026-11-11): base grid; independent-seed run.
   fam_labels['1'] <- '1 Base grid'
   fam_labels['S'] <- 'S Independent-seed Hybrid'
@@ -357,7 +354,7 @@ rv_load <- function(block) {
        reps = as_reps(a, paste0('rv', block, '|', a$cell_id)) |>
          filter(cell_key %in% cells$cell_key))
 }
-rv <- map(if (pred) c('N', 'A', 'S') else c('N', 'A', 'T', 'S'), rv_load)
+rv <- map(if (pred) c('N', 'A') else c('N', 'A', 'T', 'S'), rv_load)
 rv_cells <- list_rbind(map(rv, 'cells'))
 rv_reps <- list_rbind(map(rv, 'reps'))
 
@@ -1190,9 +1187,14 @@ fig2_block <- function(fams, show_strip_y = TRUE) {
 }
 
 fig2 <- if (pred) {
-  (fig2_block(c('1', '2', '3', '4')) /
-    (fig2_block(c('7', 'S')) + guides(colour = 'none', shape = 'none') +
-       plot_spacer() + plot_layout(widths = c(1, 1)))) +
+  ## The with-row ladder has no family S, so its figure is the top block only.
+  (if (any(cell_stats$family == 'S')) {
+    fig2_block(c('1', '2', '3', '4')) /
+      (fig2_block('S') + guides(colour = 'none', shape = 'none') +
+         plot_spacer() + plot_layout(widths = c(1, 3)))
+  } else {
+    fig2_block(c('1', '2', '3', '4'))
+  }) +
     plot_layout(guides = 'collect') &
     theme(legend.position = 'bottom', legend.key.size = unit(0.7, 'lines'),
           legend.text = element_text(size = 6.5))
@@ -1203,7 +1205,8 @@ fig2 <- if (pred) {
 for (ext in c('pdf', 'png')) {
   ggsave(file.path(out_fig, paste0('02-ladder-fig2-power', fig_suffix, '.',
                                    ext)), fig2,
-         width = 6.5, height = 7.4, dpi = 300)
+         width = 6.5, height = if (pred && !any(cell_stats$family == 'S')) 4.2 else 7.4,
+         dpi = 300)
 }
 
 ## Figure 3: calibration and coverage --------------------------------------
@@ -1213,7 +1216,7 @@ fig3_analyses <- if (pred) {
 } else {
   c('E0', 'G1', 'G6', 'G3', 'G8', 'G4', 'G9', 'F1')
 }
-fam_x <- c(fam_levels)
+fam_x <- intersect(fam_levels, unique(cell_stats$family))
 
 fig3a_data <- kappa_fam |>
   filter(analysis %in% fig3_analyses) |>

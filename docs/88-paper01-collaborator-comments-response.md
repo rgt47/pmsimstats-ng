@@ -4,7 +4,7 @@ fvset: ['-fontsize=\small']
 ---
 
 # Paper 01: collaborator comments on the November 18 draft, with responses {.unlisted .unnumbered}
-*2026-12-06 17:40 PST*
+*2026-12-06 17:40 PST (manuscript status added 2026-12-09 07:45 PST)*
 
 **Author.** pmsimstats team
 
@@ -90,6 +90,72 @@ comments is not named in the file, and they are treated as a collaborator's.
 | 31 | 76, 80 | 49 to 50 | Limitations as paragraphs; what belongs in future directions | Agreed |
 
 Counts of items by status: Agreed 22; Partly addressed 6; Decision needed 3.
+
+## Manuscript status (2026-12-09)
+
+The responses above describe the draft of 2026-12-06. Four later commits
+changed `report.Rmd`: `97caadcd3` and `41db24e22` (2026-12-07), and
+`fae32dac0` and `5a656579f` (2026-12-08). The manuscript now has sections
+1 to 8, with a new section 4, 'Settings used to compare the DGP choices'.
+The section numbers quoted in the responses are therefore stale.
+
+Each item was checked against `report.Rmd` at HEAD. A subagent read the
+whole manuscript and the responses, and returned the status and line
+references below. I checked a few of them by text search and did not
+recheck the rest. Line numbers refer to HEAD. The figure images and
+NOTATION.md were not opened, and the rendered PDF was not read.
+
+| No. | Manuscript status | Evidence or what is missing |
+|---|---|---|
+| 1 | Partly made | Sections open with orienting text. Many paragraphs still end on technical detail; no plain closing sentences. |
+| 2 | Made | Opening states that a predictive biomarker needs a different trial and that the DGP matters (lines 53 to 62). |
+| 3 | Made | Now says the paper builds on the original DGP and is not a critique (lines 101 to 104). |
+| 4 | Partly made | Some plain pairing. Sections 2.3, 2.5 and 3.7 give algebra with no plain sentence. |
+| 5 | Partly made | Scope (drug with placebo or no drug) is stated at lines 61 to 62. Hybrid is named before it is described. |
+| 6 | Made | Premise paragraph on the latent components (lines 165 to 173). NOTATION.md was not checked. |
+| 7 | Partly made | Novelty statement present. No plain statement of the remaining gap. |
+| 8 | Not made | The Introduction does not describe a data-generating model plus a package that implements it. |
+| 9 | Partly made | Uses the terms correlation encoding and mean-shift encoding. The usual mixed-model form is unnamed. |
+| 10 | Partly made | Lists are introduced by sentences. A full search for vague sentences was not done. |
+| 11 | Made | Section 4, settings used to compare the DGP choices. Reasons for some values are thin. |
+| 12 | Partly made | Term defined with the model-versus-reality caveat. Line 249 says the share of the power difference due to the bound was not measured. |
+| 13 | Partly made | Novelty is still conceded up front; prior parts are not each justified where introduced. |
+| 14 | Made | Defines DGP choice and component (lines 74 to 78). |
+| 15 | Made | The roadmap lists sections 2 to 8 (lines 132 to 138). |
+| 16 | Partly made | Section 8.1 frames loss as bias against a fixed target. No explicit accuracy-versus-power statement; recommended analysis is undefined. |
+| 17 | Made | The wording 'must remain one' and 'options' no longer occurs. |
+| 18 | Partly made | Section 4 clarifies the example parameters. No look-back window and no prognostic-biomarker sentence in the methods. |
+| 19 | Partly made | Observed-response correlation computed and reported (line 217: 0.125, 0.104 to 0.125, 0.208 at 0.45). Not beside every cell; no matched-correlation power comparison. |
+| 20 | Partly made | Table 4 gives N for 80 percent power. Whether any cell exceeds 0.9 is unverified. The comparator of comment 49 is unresolved. |
+| 21 | Partly made | Grid is 0, 0.1, 0.2, 0.5, 1 and 2 weeks. The reason and the look-back are not stated. |
+| 22 | Decision open | Rule stated. No defense as a modeling choice, no double-decay explanation, no figure. |
+| 23 | Partly made | The phrase sensitivity model is gone. A reference to the carryover-sensitivity study remains in the results and the limits. |
+| 24 | Decision open | No rescaling check reported. Residual response and onset restart are not separated. The 0.006 claim is gone from the text. |
+| 25 | Not made | The five captions describe contents and settings, not why the figure matters or how to read it. |
+| 26 | Made | No '(Discussion)' cross-references remain. |
+| 27 | Made | CSP 563 is gone. Prazosin appears once, as a worked-example parameter (line 726). |
+| 28 | Partly made | Section 2.8 frames the original DGP as a special case. No opening on how much technical detail matters. |
+| 29 | Made | Section 8 opens with take-home points and defines a repaired matrix. |
+| 30 | Not made | No defined-terms table. A0 to A4 are used by label. |
+| 31 | Not made | Section 8.3 is a numbered list of 10 items; to be rewritten as paragraphs. |
+
+Counts: Made 10 (items 2, 3, 6, 11, 14, 15, 17, 26, 27, 29); Partly made
+15 (1, 4, 5, 7, 9, 10, 12, 13, 16, 18, 19, 20, 21, 23, 28); Not made 4
+(8, 25, 30, 31); Decision open 2 (22, 24).
+
+**Still needing a decision or a computation.**
+
+- Item 22: defend the correlation rule as a modeling choice, and draw the
+  mean and correlation curves together.
+- Item 24: check whether the recursive form is a rescaled anchored form,
+  and separate residual response from onset restart.
+- Item 20: ask which comparator comment 49 means; check whether any power
+  cell exceeds 0.9.
+- Items 12 and 19: the share of the power difference due to the bound, and
+  power at matched observed-response correlation.
+- Items 18 and 21: the look-back window, and whether the grid replaces the
+  range 0.1 to 0.2 (decision 7).
+- Items 8, 25, 30 and 31 need prose work only.
 
 ## Comments and responses
 
@@ -1730,8 +1796,9 @@ implied slope to future directions.
 
 ## What was changed
 
-Nothing in the manuscript, code or data. This document and docs/89 are new
-files. Nothing has been committed.
+When this document was written, nothing in the manuscript, code or data had
+changed. The manuscript has changed since, in the four commits named under
+"Manuscript status (2026-12-09)". The per-item status is in that section.
 
 ## What was not made or not addressed
 

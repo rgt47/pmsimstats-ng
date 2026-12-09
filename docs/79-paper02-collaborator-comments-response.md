@@ -5,7 +5,7 @@ header-includes:
 ---
 
 # Paper 02: Collaborator Comments on the 2026-11-18 Draft and Authors' Responses {.unlisted .unnumbered}
-*2026-12-02 10:05 PST (status of changes last updated 2026-12-08 22:18 PST)*
+*2026-12-02 10:05 PST (status of changes last updated 2026-12-09 07:30 PST)*
 
 **Author.** pmsimstats team
 
@@ -54,21 +54,21 @@ themself, or an endorsement.
 
 | No. | Page | Reviewer | Topic | Response | Manuscript |
 |---|---|---|---|---|---|
-| 1 | 5 | 1 | Abstract needs rewriting | Agreed | Made, not committed |
+| 1 | 5 | 1 | Abstract needs rewriting | Agreed | Made |
 | 2 | 5 | 1 | Biomarker validation is one use of aggregated N-of-1 trials | Agreed | Made |
-| 3 | 5 | 1 | Standard error too small under the alternative | Agreed | Made, not committed |
+| 3 | 5 | 1 | Standard error too small under the alternative | Agreed | Made |
 | 4 | 6 | 1 | Restructure the Introduction | Agreed | Made |
 | 5 | 6 | 1 | Carryover has non-pharmacological components | Agreed | Made |
-| 6 | 7 | 1 | "Both size and power" | Agreed | Made, not committed |
+| 6 | 7 | 1 | "Both size and power" | Agreed | Made |
 | 7 | 8 | 1 | Lead with a schematic of the response components | Agreed | Made |
 | 8 | 9 | 1 | Table does not track the text | Agreed | Made |
-| 9 | 9 | 1 | Hybrid-only setting is narrow | Answered (2026-12-08): A4 for Hybrid and OL+BDC, A2 for CO and the multiple crossover | Partly made; families 2 to 5 and S not run on the other designs |
+| 9 | 9 | 1 | Hybrid-only setting is narrow | Answered (2026-12-08): A4 for Hybrid and OL+BDC, A2 for CO and the multiple crossover | Partly made; families 2 to 4 not run on the crossover designs; family S removed |
 | 10 | 9 | 1 | Second aim | Noted | No change needed |
-| 11 | 9 | 2 | Aims are uneven in size | Agreed | Made, not committed |
+| 11 | 9 | 2 | Aims are uneven in size | Agreed | Made |
 | 12 | 9 | 2 | Introduce the designs by the goals they serve | Agreed | Made |
-| 13 | 13 | 2 | Drop Rung 0 or move it to the supplement | Agreed (2026-12-02) | Made, not committed |
+| 13 | 13 | 2 | Drop Rung 0 or move it to the supplement | Agreed (2026-12-02) | Made |
 | 14 | 13 | 2 | Replace the rungs with two sections | Agreed (2026-12-02); placement of the misspecified-decay results open | Partly made |
-| 15 | 15 | 2 | Side analysis is unclear | Partly addressed | Made, not committed |
+| 15 | 15 | 2 | Side analysis is unclear | Partly addressed | Made |
 | 16 | 16 | 2 | "Single true decay parameter" | Agreed | Made |
 | 17 | 17 | 2 | Sample size for 80 percent power as a metric | Noted | No change needed |
 | 18 | 22 | 2 | Two brown points per panel | Agreed | Partly made |
@@ -87,6 +87,19 @@ decisions are collected in the last section. Decision 2 (items 13 and
 updates under items 9, 14, 19, 20, 21, 24 and 25 give the numbers. They
 come from the fits with the baseline row (script 79), which the paper
 uses.
+
+**Update (2026-12-09).** Paper 02 now uses only the analyses fitted with
+the baseline row (A0b to A4b), in every table, figure and sentence. The
+change is committed (`a9433a254`). The changes made on 2026-12-02 that
+this document lists as 'not committed' were committed in the commits
+from 2026-12-07 to 2026-12-09. That is inferred from the history of
+`report.Rmd`, and each status line below keeps its original date. The
+sample-size study, the coverage and the size-adjusted power were rerun
+with the row. Family S, parameter set 2, the isolation analyses, the
+2,000-replicate size cells, per-occasion dropout and the selection-aware
+bootstrap interval were removed from the paper. The supplement now has
+Tables S1 to S9. The updates dated 2026-12-09 below give the effect on
+each item.
 
 ## Reviewer 1 (`afane`)
 
@@ -172,6 +185,15 @@ $p$-value is reliable. A confidence interval built from its standard
 error is too narrow when an interaction exists, so A4 should be used
 for the test and not for an interval." The Discussion's wording on the
 standard error was not changed.
+
+**Update (2026-12-09).** Coverage was recomputed from the stored
+per-replicate fits with the baseline row (script 85). In the 30-cell
+grid the A4 interval covers at 0.940 to 0.951 on average, and the
+lowest single cell is 0.920. At the reference cell it covers at 0.922
+to 0.928, against 0.938 to 0.944 for A3. The shortfall is small. The
+Abstract says that the interval covered at about 0.940 and still asks
+the reader to keep the shortfall in mind. The selection-aware
+bootstrap interval was not rerun with the row, and the paper says so.
 
 ### 4. Structure of the Introduction (p. 6)
 
@@ -359,6 +381,12 @@ Hybrid and OL+BDC, and A2 for the crossover and the multiple crossover.
 crossover and multiple crossover designs. The graded study covers
 Hybrid and OL+BDC only.
 
+**Update (2026-12-09).** Family S and the parameter-set-2 study were
+removed from the paper, so they no longer belong to this item. Family 5
+(patient slope variance) was removed on 2026-12-08. Families 2 to 4
+remain, and they were not run on the crossover or the multiple
+crossover.
+
 ### 10. Second aim (p. 9)
 
 > **Highlighted:** "second aim"
@@ -487,6 +515,14 @@ scenario families. The two derived summaries
 (`two-page-summary.md`, `summary.Rmd` and its template) still describe
 the five-rung ladder.
 
+**Update (2026-12-09).** The supplement no longer holds the isolation
+analyses, the comparison with the analysis exactly as published, or the
+baseline-row finding for A0. The A0 size evidence is in Table S1. The
+main text says that A0 has no residual correlation and that its test is
+liberal. It no longer has the isolation evidence for the attribution
+of the excess to the missing residual correlation. `summary.Rmd` does
+not knit with the current shared data file and was not converted.
+
 ### 14. Two sections instead of rungs (p. 13, Section 2.4.4)
 
 > **Anchored at:** "2.4.4 Rung 2: CR2 cluster-robust inference (A2
@@ -573,6 +609,10 @@ move the numbers to the supplement.
 **Status (2026-12-02 10:55 PST).**
 **Change made, not committed.** The side analysis in the main text is one short paragraph without numbers. Its size contrast, a range over families, moved to the supplement with the other A4 material. **Not done.** The standard-error calibration remark for the variant was moved with it; its underlying table was not added.
 
+**Update (2026-12-09).** The size of the variant is in Table S2 of the
+supplement (renumbered from S4). The coverage and calibration of the
+variant were not added.
+
 ### 16. "A single true decay parameter" (p. 16, l. 524)
 
 > **Highlighted:** "We attribute this to the data-generating
@@ -614,6 +654,19 @@ the headline summary of each design.
 **Status (2026-12-02 10:42 PST).**
 **No change needed.** The metric stays. Its use as the
 headline summary by design depends on the restructuring (`docs/80`).
+
+**Update (2026-12-09).** The sample-size study was rerun with the
+baseline row (simrun job 82, 135 cells of 500 trials, parameter set 1)
+and is reported for A4 and A2 only. At a half-life of 1 week the total
+$N$ for 80 percent power of A4 is 97, 173 and 388 in Hybrid and 123,
+218 and 490 in OL+BDC at $c_{bm}$ of 0.4, 0.3 and 0.2. A2 needs 22
+percent more in Hybrid and 24 percent more in OL+BDC. In the crossover
+the two are equal (115, 205 and 460). The null size at $N = 300$ and
+600 (500 replicates, 12 cells per analysis) is slightly liberal in the
+two designs with a discontinuation phase. A4 is outside the band of
+0.031 to 0.069 in 2 of 12 cells, with a highest rate of 0.092 (OL+BDC,
+$N = 600$, half-life 1 week). A2 and A3 are outside it in 4 of 12 cells
+each. The crossover stays inside the band.
 
 ### 18. Two brown points per panel (p. 22)
 
@@ -686,6 +739,11 @@ baseline row) the paired SE of A4 minus A2 is 0.014 to 0.018 per cell,
 and A4 exceeds A2 in every cell (+0.054 to +0.142). The Part 2 text on
 the misspecified-decay family has not been rechecked against these
 values.
+
+**Update (2026-12-09).** The figures of families 1 to 4 and the
+paired contrasts come from the fits with the row. The values quoted in
+the status line of 2026-12-02 above (+0.022 and -0.002 to +0.022) were
+not rechecked against them here. The replicates were not increased.
 
 ### 20. Fixed scenarios versus families (p. 22)
 
@@ -1026,6 +1084,22 @@ rendered pages were not read, the figures other than the new schematic
 and the size figure were not inspected, and the prose was not tested
 against the reviewers' intent.
 
+**Paper 02 restricted to the analyses with the baseline row
+(2026-12-09, `a9433a254`).**
+
+- Rerun with the row: the sample-size study (job 82), the coverage
+  (script 85), the size-adjusted power (script 86) and the 30-cell grid.
+  The sample-size curves are script 84.
+- Removed from the paper: family S, parameter set 2, the isolation
+  chain, the 2,000-replicate size cells, per-occasion dropout, the
+  selection-aware bootstrap interval and the paper 01 reconciliation
+  tables.
+- Supplement: Tables S1 to S9. The old S2, S3, S5, S6, S11, S12, S14 and
+  S17 and Figure S1 were removed, and the rest were renumbered.
+- Checks: both documents knit with no error marker, and the new size
+  and coverage numbers were compared with the CSV files. The rendered
+  PDFs were not read page by page.
+
 ## What was not made or not addressed
 
 **Agreed but not yet made** (planned in `docs/80`):
@@ -1073,4 +1147,8 @@ those items):
   `summary-paired.csv`, script 81). The numbers were checked against the
   manuscript text by knitting `report.Rmd` to Markdown. The PDF of the
   manuscript was not rendered, and the PDF of this document was not
+  regenerated.
+- The updates of 2026-12-09 describe the committed manuscript
+  (`a9433a254`). The numbers in them were read from the stored CSV
+  files of the with-row runs. The PDF of this document was not
   regenerated.

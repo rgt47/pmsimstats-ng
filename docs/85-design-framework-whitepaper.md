@@ -3,13 +3,15 @@ geometry: 'left=133pt,right=67pt'
 ---
 
 # A Parameterized Design Framework for Crossover-Type and N-of-1 Simulation Studies
-*2026-12-04 11:14 PST*
+*2026-12-04 11:14 PST; section 11 added 2026-12-09 16:45 PST*
 
 Author: pmsimstats team
 
-Status: proposal. No code is written or changed by this document. It
-extends `docs/84` (design plan for the next generation of the code),
-and supplies the design layer that `docs/84` leaves as `design()`.
+Status: proposal, with version 1 now implemented in gxn1 (section 11,
+updated 2026-12-09). The proposal text of sections 1 to 10 is
+unchanged. It extends `docs/84` (design plan for the next generation of
+the code), and supplies the design layer that `docs/84` leaves as
+`design()`.
 
 ## 1. Summary
 
@@ -434,3 +436,108 @@ mapping.
 - `docs/83-paper01-repo-map-and-dependency-test.md`
 - `docs/81-paper01-refactor-general-crossover-carryover.md`
 - `docs/29-nof1-precision-medicine-lexicon.md` (terminology)
+
+## 11. Implementation status in gxn1 (2026-12-09)
+
+Version 1 of section 6 is built in gxn1 (`R/design.R`, `R/presets.R`,
+tests in `inst/tinytest/test-design.R`). We read the source and the
+tests for this section. We did not rerun the suite for this update; the
+last full run we made, on 2026-12-09, passed (754 checks). Each item
+below says whether it was inspected in the source or exercised by a
+test.
+
+### 11.1 What is built
+
+| Proposal | In gxn1 | Evidence |
+|---|---|---|
+| Low-level specification (4.2) | `design()`: spacing, expectancy, paths, weights, phase, analyzed; class `gxn1_design` with a print method | inspected |
+| Constructor (4.4) | `design_trial()`: `open_label`, `bdc_visits`, `discontinue_after`, `washout`, `cycles`, `period_visits`, `orders`, `reorder_each_cycle`, `spacing`, `expectancy`, `analyze_washout`, `allocation` | inspected; tested |
+| Spacing by phase (4.4, `spacing`) | `spacing_by`: weeks before a visit of each type (open label, blinded, period, washout) | tested |
+| Segment order | `segment_order` puts the open-label, blinded and crossover segments in any order. This goes beyond the proposal. | tested |
+| Randomization points (4.3) | Not an object. The paths are the product of the discontinuation options and the crossover options; `reorder_each_cycle` gives 2^k sequences | inspected |
+| Allocation weights | `weights` in `design()`, `allocation` in `design_trial()`, normalized to sum to 1 | inspected |
+| Presets (4.5) | `design_paper01()`: CO, 2-cycle, Hybrid, OL+BDC, OL. `design_parallel()` and `design_alternating()` add two more | tested |
+| Validity notes (4.7) | `design_notes()`, informational only (see 11.2) | inspected |
+
+The internal acceptance tests of section 7 pass. The constructors
+reproduce the stored CO, 2-cycle, Hybrid, OL+BDC and OL designs, and
+the comparators alternating, parallel, `RCT-OL`, Compact2 and the
+two-visit crossover, in schedule, expectancy and every path (tested).
+The Hybrid also gets equal allocation weights, the phase labels, no
+`analyzed` exclusions and no notes.
+
+### 11.2 What is built only in part
+
+1. **Validity checks.** Four of the five checks in 4.7 are present. A
+   mismatch in path length is an error. Constant expectancy, no
+   on-drug or off-drug visit, and no off-drug visit after an exposure
+   are notes. The transition check (the Cruz counterexample) and the
+   report of the carryover model beside the design are not built,
+   because they need E2.
+2. **The `analyzed` flag is stored but not used.** `design_trial()`
+   sets it (washout visits are false unless `analyze_washout` is
+   true), but no function in `R/analysis.R`, `R/simulate.R` or
+   `R/estimand.R` reads it (grep of the package, inspected). A washout
+   visit therefore still enters the fit. Section 9.3 decided that
+   `analyzed` is a design field. The decision is not yet carried
+   through to the analysis. This needs a fix, or a statement that the
+   flag is metadata for now.
+3. **Baseline.** The baseline row is not a visit of the design.
+   `analysis_model()` lists `'add_baseline'` as a row option that is
+   refused. The row rules `as_given`, `post`, `covariate` and `free_bm`
+   work on a baseline row that the data generator supplies.
+
+### 11.3 What is not built
+
+- E1 (treatment identity), E2 (sequence-specific carryover), E3 (told
+  versus given), E6 (staggered starts), and the runner-level E4, E5
+  and E7. Designs with more than two treatments stay outside the
+  package, as section 6 expected for version 1.
+- The external targets of section 7 (Grenet 2020, Hedges 2023, and the
+  stored Hendrickson runs). A search of gxn1 for the source names found
+  no check against them. The between-arm closed forms that Grenet's
+  comparison needs now exist (`estimand_between()`,
+  `between_weights()`, `between_moments()`, with Monte Carlo checks),
+  so that target can be attempted.
+
+### 11.4 Features added to gxn1 since the proposal
+
+These sit beside the design layer. They were not in this document, and
+three of them bear on design choices.
+
+- **Analysis as parameters.** `analysis_model()` has axes for engine
+  (`nlme`, `glmmTMB`, `mmrm`), random effects, residual structure,
+  inference (model-based or CR2), half-life choice (binary, fixed,
+  AIC without or with the interaction) and rows. The paper 02 ladder
+  A0 to A4b and the variants A4c and A5s are presets. `simulate_multi()`
+  fits several analyses to the same trials, for paired comparisons.
+- **Missing data.** `missing_spec()` defines a hazard, with the
+  Hendrickson form, response-dependent terms and block-dependent terms
+  (`prev_off`, `prev_on`). Calibration, inverse-probability weights
+  (oracle and estimated), analyses on incomplete data and a study
+  layer are included. Design choice matters here because the hazard
+  depends on the visit schedule.
+- **Progression.** `progression()` adds Emax, Weibull, dose-ramp and
+  dose-ramp-lag shapes and a persistent per-patient deviation.
+- **Gradual onset of the interaction.** `mean_rule = 'carryover'` for
+  the mean-shift form, and a trajectory link for the covariance form
+  (`'cov_gradual'`), whose correlation follows the mean divided by its
+  design-wide maximum. The second is uncommitted and, as of this date,
+  its closed forms are checked only against the covariance structure,
+  not against a simulation of the package generator.
+- **Observed-response correlation.** `observed_correlation()` returns
+  the correlation of the biomarker with the observed response by visit,
+  and `coupling_ceiling()` returns the largest feasible `c_bm` for a
+  design.
+- **Parallel-group closed forms** for the between-arm estimand.
+- **Prognostic components removed** from the DGP (2026-12-06).
+- **The app moved** to a separate package, `gxn1shiny`.
+
+### 11.5 Open items for the design layer
+
+1. Make the analysis read `analyzed`, or document it as metadata.
+2. Add a test that a design with a washout flagged `analyzed = FALSE`
+   differs in fit from one with it true.
+3. Run the Grenet 2020 target, then the Hedges 2023 target, as
+   section 7 decided.
+4. Decide whether the baseline visit should become a design field.

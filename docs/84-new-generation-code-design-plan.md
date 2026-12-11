@@ -3,12 +3,15 @@ geometry: 'left=133pt,right=67pt'
 ---
 
 # Design Plan for the Next Generation of the pmsimstats-ng Code
-*2026-12-04 10:58 PST*
+*2026-12-04 10:58 PST; section 7.9 added 2026-12-09 17:05 PST*
 
 Author: pmsimstats team
 
-Status: plan only. No code is written or changed by this document. The
-plan is to be started after paper 01 is submitted (section 8).
+Status: plan, with phases 0 to 3 largely built in `gxn1`. Section 7.9
+(added 2026-12-09) records the state of the code. The plan text of the
+earlier sections is unchanged; where it says 'no remote' or 'not
+built', section 7.9 supersedes it. The plan was to start after paper 01
+is submitted (section 8); work began earlier, in a separate package.
 
 ## 1. Problem
 
@@ -674,6 +677,106 @@ and any run of `cumulative_br`, `constant_nuisance` or the dose-ramp
 options. The titration lengths (5 and 6 weeks) come from two prazosin trials
 read in this project; `ed50`, `tau_in` and `tau_out` have no support in the
 trials read and are sensitivity parameters.
+
+### 7.9 State of the gxn1 codebase (2026-12-09)
+
+We read the repository at `~/prj/sfw/20-gxn1/gxn1` (private) for this
+section. Items are labeled run, inspected or not done. The last full
+suite run we made, earlier today, gave 754 checks with no failure. We
+did not rerun it for this update. The count is lower than the 1,040
+reported on 2026-12-07. The likely reason is that the Shiny app and its
+tests moved out of the package (below); we did not confirm it.
+
+**Size and layout (inspected).** The package has 17 files in `R/`
+(3,399 lines), 31 test files in `inst/tinytest/`, 70 exports, and base R
+with `stats` as the only import. The `DESCRIPTION` still says that
+estimands and simulation are not yet implemented, which is out of date.
+Its license field remains provisional. The `origin` remote is
+`github.com/rgt47/gxn1`. The branch is level with `origin/main` at
+commit 0198ed0 (2026-12-09), apart from the uncommitted work listed
+below.
+
+**Phases against the plan.**
+
+| Phase | State | Evidence |
+|---|---|---|
+| 0 | benchmark, diagnosis and scaffold done; the tag and the license decision are open | sections 7.1, 8 |
+| 1 | done: `dgp_spec`, `design()` with its constructors, `build()` | run |
+| 2 | done: `estimand()`, `closed_form()`; between-arm forms added 2026-12-05 | run |
+| 3 | `analysis()`, `simulate()`, `simulate_grid()`, `simulate_multi()` built; old entry points are not wrapped | inspected |
+| 4 | not started; paper 02 keeps its own driver core | not rechecked |
+| 5 | not started | inspected |
+
+**Built since section 7.8.**
+
+1. *Design layer (`docs/85` section 11).* `design_trial()` gained
+   `spacing_by` and `segment_order`. The `analyzed` flag is stored but
+   no analysis function reads it (inspected).
+2. *Analysis axes.* `analysis_model()` has engine (`nlme`, `glmmTMB`,
+   `mmrm`), random, residual, inference (model, CR2), half-life rule and
+   rows. The ladder A0 to A4b, and the variants A4c and A5s, are
+   presets. `'add_baseline'` is still refused.
+3. *Missing data.* `missing_spec()` and its presets (the three paper 02
+   mechanisms, the Hendrickson patterns, and block-dependent dropout
+   through `prev_off` and `prev_on`), calibration of the rate,
+   inverse-probability weights (oracle and estimated), analyses on
+   incomplete data, and a study layer (`missing_study_grid()`,
+   `missing_diagnostics()`, `missing_study()`). Validation is written
+   up in `docs/missingness-validation-2026-12-08.md` and covers
+   calibration, a population-level run, the Figure 4 reproduction and
+   the paper 02 dropout cells. The grid run of the study layer for
+   paper 02 and the intermittent-missingness case are not done.
+4. *Progression.* `progression()`, `progression_preset()` and
+   `spec_progression()`, with per-process parameters, as in section
+   7.8. The `cumulative_br`, `constant_nuisance` and dose-ramp options
+   have not been run in a study.
+5. *Diagnostics.* `observed_correlation()` gives the correlation of the
+   biomarker with the observed response by visit.
+   `coupling_ceiling()` gives the largest feasible `c_bm` for a design.
+6. *Gradual onset of the interaction (`docs/91`).* `mean_rule =
+   'carryover'` for the mean-shift form is committed. The covariance
+   form (`'cov_gradual'`, a trajectory link with a design-wide
+   denominator) and `link_denoms()` are uncommitted. Its 21 new checks
+   pass (run). Its `NAMESPACE` entry was not regenerated because
+   `devtools` is not installed, and it has no parity test against the
+   original package generator.
+7. *Removed.* The prognostic components were taken out of the DGP on
+   2026-12-06. The Shiny app was moved to a separate package,
+   `gxn1shiny`, on 2026-12-08, and the deployment plan
+   (`gxn1.rgtlab.org`) is a proposal with no provisioning run.
+
+**Parity coverage.** The parity files for the package, the original
+data generator, the closed form, censoring and the power simulation are
+in `inst/tinytest/`. Those that need the reference repository run only
+when `GXN1_REFERENCE` is set. Level 5 covers the Hybrid design at
+`c_bm` 0.25 only, and the level 5 power test is excluded from the
+default run.
+
+**Not done or open (inspected unless noted).**
+
+- `R CMD check` has not been run (as of the 2026-12-07 plan; not
+  rechecked).
+- The tag of the code paper 01 relies on is not made. Paper 01 is not
+  yet resubmitted, and its Tables 1 and 4 now depend on the decision on
+  the covariance-form normalization (`docs/91`, `docs/92`).
+- The F1 analysis with expectancy terms is not a preset. `simulate()`
+  still masks `stats::simulate()`.
+- A named Weibull carryover decay exists (`decay_weibull(k)`, tested).
+  Parity with the tidyverse `carryover_decay()` was checked by reading
+  the formulas, not by a test.
+- The phase 3 exit criterion is not met: the scripts listed in section
+  7.3 still run on the old code, and no thin wrappers for the old entry
+  points exist.
+- Decision 3 of section 10 (paper 02 migrates after its submission)
+  stands. Paper 02 is still under review.
+- The external targets of `docs/85` section 7 have not been run.
+
+**Order of the remaining work.** (1) Commit the covariance-form work
+after its `NAMESPACE` and a parity test; (2) fix the `DESCRIPTION` and
+run `R CMD check`; (3) make `analyzed` take effect or document it; (4)
+the thin wrappers and the remaining script migrations, which close
+phase 3; (5) tag the paper 01 code after resubmission. Phases 4 and 5
+follow the decisions already recorded.
 
 ## 8. Timing
 

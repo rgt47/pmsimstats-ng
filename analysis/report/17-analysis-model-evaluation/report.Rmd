@@ -1,0 +1,529 @@
+---
+title: "Analysis models for the biomarker-treatment interaction beyond the
+  recommended analysis: bootstrap calibration, patient-specific slopes and
+  marginal models"
+subtitle: 'First draft'
+author: 'pmsimstats team'
+date: '`r format(Sys.Date(), "%B %d, %Y")`'
+output:
+  bookdown::pdf_document2:
+    latex_engine: xelatex
+    toc: true
+    toc_depth: 2
+    number_sections: true
+    keep_tex: true
+    highlight: tango
+    includes:
+      in_header: ../sim-preamble.tex
+lof: false
+lot: true
+fontsize: 11pt
+linestretch: 1.1
+geometry: 'left=3cm,right=3cm,top=2.5cm,bottom=2.5cm'
+bibliography: references.bib
+csl: statistics-in-medicine.csl
+link-citations: true
+header-includes:
+  - \usepackage{amsmath}
+  - \usepackage{amssymb}
+  - \usepackage{booktabs}
+  - \usepackage{array}
+  - \usepackage{longtable}
+  - \usepackage{float}
+  - \usepackage[mathlines]{lineno}
+  - \linenumbers
+knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path(d, 'tools', 'stamp-render.R')) && d != dirname(d)) d <- dirname(d); source(file.path(d, 'tools', 'stamp-render.R'))$value(input) })
+---
+
+<!--
+  STATUS (2026-12-10)
+  ===================
+  First draft, started from the user's request for a paper that
+  evaluates analysis models with the strategies that paper 02 did not
+  report: bootstrap calibration, patient-specific slopes and the like.
+
+  What is written.
+    Sections 1 to 4 (question, strategies, evaluation design) and the
+    results (Sections 5.1 to 5.5). Every table in Section 5 is read from
+    stored files. Sections 5.2 to 5.4 read the with-baseline-row runs
+    under analysis/data/analysis-model-evaluation/ (2026-12-10).
+    Sections 5.1 and 5.5 read earlier stored runs and are not A4b
+    results. No result is typed.
+
+  What is NOT run, and is therefore not reported.
+    1. Patient slope variance in the data-generating process swept as a
+       factor. Only one cell (slope SD 0.3, N = 70) is stored.
+    2. GEE. The driver has a GEE fit (fit_gee_md), and one diagnostic
+       script exists (diagnose-null-type1-gee.R). No stored grid.
+    3. Measurement error as a separate term. No code in the drivers or
+       in gxn1.
+    4. The generated baseline visit with random slopes. Paper 02 has
+       the check without slopes.
+    5. The bootstrap-calibrated half-life test (F1A0B) used one resample
+       per replicate (n_boot = 1) in the stored run. A run with a full
+       bootstrap is not stored.
+    6. Every stored run used the paper 02 driver (simulation-core.R),
+       not gxn1. The prognostic terms of that driver are not in gxn1
+       (docs/94). Section 4.5 states the consequence.
+
+  Open decisions.
+    1. Engine. Rerun everything in gxn1 once slope variance, the
+       baseline field and the amplitude scale exist there, or report the
+       stored runs and add only the missing cells on the old driver.
+    2. Scope against paper 02 and paper 15. The prognostic cells belong
+       to paper 15. Decide whether Section 5.4 stays here.
+    3. Labels. The stored files use retired codes (E7null_cr2 for A4b,
+       E7cr2 for the variant that selects on the full model). Section
+       2 maps them. The tables print the paper 02 labels.
+    4. References were copied from papers 01, 02 and 16. None was
+       rechecked for this draft.
+    5. Target journal. Not chosen.
+-->
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+suppressPackageStartupMessages({library(dplyr); library(tidyr); library(knitr)})
+dd <- file.path('..', '..', 'data', 'carryover-sensitivity')
+f3 <- function(x) sprintf('%.3f', x)
+f2 <- function(x) sprintf('%.2f', x)
+tab <- function(x, caption, ...) {
+  kable(x, format = 'latex', booktabs = TRUE, caption = caption,
+        escape = FALSE, ...) |>
+    kableExtra::kable_styling(latex_options = c('hold_position'),
+                              font_size = 8)
+}
+
+ff <- readRDS(file.path(dd, 'f1a0b-evaluation', 'summary.rds'))
+ff_w <- ff |>
+  select(cell, method, reject) |>
+  pivot_wider(names_from = method, values_from = reject)
+ff_n <- ff |> group_by(cell) |> summarise(n = min(n), .groups = 'drop')
+is_null <- grepl('null$', ff_w$cell)
+rng <- function(x) sprintf('%.3f to %.3f', min(x), max(x))
+
+dm <- file.path('..', '..', 'data', 'analysis-model-evaluation')
+sl <- readRDS(file.path(dm, 'slope-baseline', 'summary.rds'))
+re <- readRDS(file.path(dm, 'effects-baseline', 'summary.rds'))
+bc <- read.csv(file.path(dm, 'a4b-bootstrap', 'a4b-bootstrap-coverage.csv'))
+slr <- function(m, cb) sl$reject[sl$method == m & sl$c_bm == cb]
+rer <- function(m, cb, n) re$reject[re$method == m & re$c_bm == cb & re$N == n]
+eng <- read.csv(file.path(dd, 'engine-comparison', 'engine-summary.csv'))
+```
+
+# Abstract {-}
+
+\textbf{Background.} Paper 02 recommends one analysis for the test of the
+biomarker-by-treatment interaction in aggregated N-of-1 trials. That
+analysis chooses the carryover half-life by AIC and tests the interaction
+with cluster-robust standard errors. Several refinements were proposed
+and run during its development but were not reported. They include
+bootstrap calibration of the half-life selection, patient-specific
+slopes, other random-effect structures and marginal models.
+
+\textbf{Methods.} We catalog these strategies and evaluate them in the
+data-generating process of the earlier papers. The measures are the
+rejection rate under the null, power, the ratio of the mean standard
+error to the empirical standard deviation, non-convergence and the
+coverage of intervals. The Monte Carlo standard error accompanies every
+rate.
+
+\textbf{Results.} Across `r sum(is_null)` null cells the bootstrap-calibrated
+test rejected at `r rng(ff_w$F1A0B[is_null])`, against
+`r rng(ff_w$F1A0[is_null])` for the uncalibrated test that selects on the
+null model. Power was lower for the calibrated test in some cells. A
+random slope on time changed the rejection rate of the recommended
+analysis (A4b) by at most
+`r f3(max(abs(slr('A4brs', 0) - slr('A4b', 0)), abs(slr('A4brs', 0.45) - slr('A4b', 0.45))))`
+in the one cell studied. The bootstrap-standard-error interval covered at
+`r f3(bc$coverage[bc$interval == 'boot_se'])`, against
+`r f3(bc$coverage[bc$interval == 'cr2_normal'])` for the normal interval
+with the cluster-robust standard error.
+
+\textbf{Conclusions.} Draft. Conclusions wait for the cells listed in the
+status note of the source file.
+
+# Introduction
+
+Paper 02 evaluates a ladder of five analyses of the interaction between a
+biomarker and treatment in a Hybrid N-of-1 design [@pmsimstats-paper02].
+It recommends A4b, in which the carryover half-life is chosen by AIC and the
+test uses CR2 standard errors [@pustejovsky2018; @bell2002]. The ladder
+changes one feature of the analysis at a step. It does not include
+strategies that change the inference, the random-effect structure or the
+class of model.
+
+This paper evaluates those strategies. We ask four things. The first is
+whether a bootstrap that repeats the half-life selection gives a test with
+the nominal size. The second is whether a patient-specific slope changes
+size or power, in particular when the natural course differs between
+patients. The third is whether marginal models, fitted by GEE or by a mixed
+model for repeated measures, behave like the mixed model of paper 02. The
+fourth is whether a generated baseline visit changes these answers. The
+stored results answer the first three in part. They do not answer the
+fourth.
+
+Section 2 states the analyses and the labels. Section 3 describes the
+strategies. Section 4 gives the evaluation design. Section 5 reports the
+results that exist. Section 6 gives the limits and the cells still to run.
+
+# The analyses and labels
+
+The recommended analysis, A4b, fits
+
+$$Y_{it} = \beta_0 + \beta_1 t + \beta_2 D_{bc,it} + \beta_3 b_i + \beta_4 b_i D_{bc,it} + u_i + e_{it}$$
+
+where $D_{bc,it}$ is 1 on drug, decays with time since discontinuation at the
+half-life $h$ off drug, and is 0 before first exposure. The term $b_i$ is the
+centered biomarker, $u_i$ a random intercept and $e_{it}$ a continuous-time
+AR(1) residual. The half-life $h$ is chosen from $\{0.25, 0.5, 1, 2\}$ weeks
+by the ML AIC of the model without $\beta_4$. A4b includes the baseline
+assessment as one outcome row per patient, with every drug term and the
+expectancy at zero. The model with $\beta_4$ is
+refitted by REML at the chosen $h$, and the test of $\beta_4$ uses CR2
+standard errors with Satterthwaite degrees of freedom.
+
+Every A4b result of Sections 5.2 to 5.4 was fitted with the baseline row.
+The slope and random-effect studies were run for this paper (script
+`01-run-baseline-row.R`), and the bootstrap interval was rerun with the
+row in the data and in each resample (script `02-a4b-bootstrap-interval.R`).
+Each run also refits the model without the row on the same trials, and the
+no-row estimate reproduced the stored estimate (Section 4.4). A variant,
+A4b-full, chooses the half-life by AIC on the model that contains the
+interaction. The F-family of Section 5.1 and the engine comparison of
+Section 5.5 are not A4b results and are unchanged. The stored files use older
+codes. Table \@ref(tab:labels) maps them.
+
+```{r labels}
+lab <- data.frame(
+  Stored = c('E7null_cr2, G10', 'E7cr2, G9', 'G9rs, G10rs', 'G9re', 'G9rse',
+             'F1', 'F1A', 'F1A0', 'F1A0B', 'E1, E2, E3, E9'),
+  Meaning = c(
+    'A4b: half-life by AIC on the null model, CR2, with the baseline row (the stored code names the fit without the row)',
+    'A4b-full: half-life by AIC on the model with the interaction, CR2',
+    'A4b or A4b-full with a random slope on $t$',
+    'A4b-full with a random coefficient on the expectancy term',
+    'A4b-full with both random terms',
+    'half-life fixed at 0.2 week, richer model with expectancy terms',
+    'AIC over the grid, interaction in the selection model',
+    'AIC over the grid on the null model',
+    'F1A0 with a parametric bootstrap calibration',
+    'ladder predecessors of paper 02, not used in this paper'))
+lab$Stored <- gsub('_', '\\\\_', lab$Stored)
+tab(lab, 'Stored codes and their meaning in this paper.',
+    col.names = c('Stored code', 'Meaning')) |>
+  kableExtra::column_spec(2, width = '9cm')
+```
+
+# Strategies evaluated
+
+**Bootstrap calibration of the selection.** Choosing the half-life from the
+data, and then testing at the chosen value as if it were fixed, gives a
+$p$-value that does not account for the selection [@leeb2005]. The remedy is
+a parametric bootstrap. We refit the null model, draw new data from it, and
+repeat the whole procedure, selection included, on each draw. The null
+distribution of the statistic then comes from the procedure itself. Two
+versions are stored. The first calibrates the F-family test (F1A0B) with a
+single resample per replicate, pooled across the cell. The second builds an
+interval for A4b from 199 full resamples per replicate in the reference cell
+of paper 02, with the baseline row in the data and in every resample.
+
+**Patient-specific slopes.** The natural course may differ between patients.
+A random slope on time lets the within-patient trend vary. We fit it as
+`~ 1 + t | ptID` in A4b and A4b-full. The data-generating process can also draw a
+patient slope with a standard deviation $\sigma_{slope}$. Only one value of
+$\sigma_{slope}$ is stored.
+
+**Other random-effect structures.** A random coefficient on the expectancy
+term allows the placebo response to differ between patients. We fit it alone
+and with the random slope.
+
+**Marginal models.** A mixed model for repeated measures with an exponential
+spatial covariance, one with an unstructured covariance, and a mixed model
+fitted by `glmmTMB` with an Ornstein-Uhlenbeck residual. GEE with a working
+covariance [@liang1986; @zeger1988] belongs here. No GEE grid is stored.
+
+**Measurement error and a generated baseline visit.** Measurement error is an
+independent term added to each observation. The baseline can be generated as
+a visit, with its own noise, in place of the patient's latent level. Neither
+is stored with slopes.
+
+# Evaluation design
+
+## Aims
+
+1. Estimate the size and power of each strategy against A4b on the
+   same trials.
+2. Check that the standard error is calibrated, by the ratio of its mean to
+   the empirical standard deviation of the estimate.
+3. Report non-convergence of each fit.
+4. Report the coverage and width of intervals for the interaction.
+
+## Data-generating process
+
+The refined process of the earlier papers: graded biomarker-response
+correlation, separable AR(1) with $\rho = 0.7$, anchored carryover and the
+published Gompertz constants. The Hybrid design with $N = 35$ or $70$ is the
+reference. The stored cells vary the half-life, the effect size $c_{bm}$, the
+design (Hybrid or OL+BDC), the moderation form, the decay shape and a
+prognostic path. The cell definitions are in Table \@ref(tab:ffam).
+
+## Estimand and performance measures
+
+The estimand is the interaction coefficient $\beta_4$, with true value
+$-c_{bm}\,\sigma_{BR}$ for the paper 02 parameter set ($\sigma_{BR} = 8$).
+Performance measures are the rejection rate at $\alpha = 0.05$, the bias,
+the ratio of the mean standard error to the empirical standard deviation,
+the non-convergence rate and the interval coverage. Every rate carries a
+Monte Carlo standard error, $\sqrt{p(1-p)/n}$.
+
+## Pairing
+
+Variants within one run are fitted to the same simulated trials, so
+differences between them are paired. Each new run also refits the no-row model on the same trials and
+compares its estimate with the stored one. In the slope study 2,000 of 2,000
+estimates agreed to within $10^{-6}$ (maximum difference 0). In the
+random-effect study 1,999 of 1,999 agreed (maximum $10^{-7}$). The trials
+are therefore the stored trials, and the with-row and no-row fits are paired.
+
+## Engines
+
+All stored runs used the driver of paper 02 (`simulation-core.R`). The
+engine comparison of Section 5.5 used gxn1, on a different data-generating
+process. Section 6 states what that implies.
+
+# Results
+
+## Bootstrap-calibrated half-life selection {#sec-boot}
+
+We compared F1, F1A, F1A0 and F1A0B in 20 cells with about 500 replicates
+each, so the Monte Carlo standard error is near 0.010 at the null and 0.022
+at a rejection rate of 0.5. Table \@ref(tab:ffam) gives the rejection rates.
+
+```{r ffam}
+cl <- c(
+  hybrid_null = 'Hybrid, null', hybrid_alt = 'Hybrid, $c_{bm} = 0.45$',
+  hybrid_alt_lo = 'Hybrid, $c_{bm} = 0.25$', olbdc_null = 'OL+BDC, null',
+  olbdc_alt = 'OL+BDC, $c_{bm} = 0.45$',
+  progbl_null = 'Prognostic baseline, null',
+  progtvconst_null = 'Prognostic TV constant, null',
+  progtvgrow_null = 'Prognostic TV growing, null',
+  progpb_null = 'Prognostic PB, null',
+  t1hifhi_null = 'True half-life 2 weeks, null',
+  t1hifhi_alt = 'True half-life 2 weeks, $c_{bm} = 0.25$',
+  shapemis_null = 'Weibull decay, null',
+  shapemis_alt = 'Weibull decay, $c_{bm} = 0.25$',
+  meanmod_null = 'Mean moderation, null',
+  meanmod_alt = 'Mean moderation, $c_{bm} = 0.25$',
+  densegrid_null = '16-point grid, null', vdensegrid_null = '31-point grid, null',
+  smalln_null = '$N = 30$, null', offgrid_null = 'True half-life 0.35, null',
+  smalln_offgrid_dense_null = '$N = 30$, 0.35, 31-point grid, null')
+x <- ff_w |>
+  arrange(match(cell, names(cl))) |>
+  mutate(Cell = unname(cl[cell])) |>
+  select(Cell, F1, F1A, F1A0, F1A0B)
+stopifnot(!anyNA(x$Cell))
+x[-1] <- lapply(x[-1], f3)
+tab(x, 'Rejection rate at $\\alpha = 0.05$ of four half-life strategies. Null cells give size and the others give power. One bootstrap resample per replicate for F1A0B.',
+    align = 'lrrrr')
+```
+
+Over the null cells the rejection rate of F1A0B was `r rng(ff_w$F1A0B[is_null])`,
+that of F1A0 was `r rng(ff_w$F1A0[is_null])` and that of F1A
+was `r rng(ff_w$F1A[is_null])`. The calibrated test was below 0.05 in
+`r sum(ff_w$F1A0B[is_null] < 0.05)` of `r sum(is_null)` null cells. Its power
+was lower than that of F1A0 in
+`r sum(ff_w$F1A0B[!is_null] < ff_w$F1A0[!is_null])` of
+`r sum(!is_null)` alternative cells. The largest drop was
+`r f3(max(ff_w$F1A0[!is_null] - ff_w$F1A0B[!is_null]))`. In the long-half-life
+cell F1A and F1A0 exceeded 0.05 under the null, and F1A0B did not improve on
+them.
+
+With one resample per replicate the calibrated critical value is noisy. We
+do not know how much of the lost power comes from that noise. A run with a
+full bootstrap would answer this.
+
+## A selection-aware interval for A4b {#sec-int}
+
+In the reference cell of paper 02 (Hybrid, $N = 70$, $c_{bm} = 0.45$,
+half-life 1 week) the normal interval with the CR2 standard error covered
+the true value in `r f3(bc$coverage[bc$interval == 'cr2_normal'])` of
+`r bc$n[1]` replicates. We resampled each trial from the fitted
+interaction model and repeated the whole A4b procedure, selection included.
+The median number of resamples per trial was `r bc$median_boot[1]`.
+Table \@ref(tab:boot) gives the coverage of five intervals.
+
+```{r boot}
+y <- bc |>
+  transmute(Interval = c(basic = 'Basic', boot_se = 'Bootstrap SE',
+                         boot_t = 'Bootstrap-$t$', cr2_normal = 'Normal, CR2 SE',
+                         percentile = 'Percentile')[interval],
+            Coverage = f3(coverage), MCSE = f3(mcse),
+            `Missed low` = f3(miss_low), `Missed high` = f3(miss_high),
+            `Mean width` = f2(mean_width))
+tab(y, 'Coverage of nominal 95 percent intervals for the A4b interaction coefficient.', align = 'lrrrrr')
+```
+
+The empirical standard deviation of the estimate was `r f2(bc$sd_est[1])`.
+The mean CR2 standard error was `r f2(bc$mean_se[1])`, which is
+`r sprintf('%.0f', 100 * (1 - bc$mean_se[1] / bc$sd_est[1]))` percent below
+it. The mean bootstrap standard deviation was `r f2(bc$mean_sd_boot[1])`.
+The percentile and bootstrap-SE intervals covered near the nominal level
+and were about `r sprintf('%.0f', 100 * (bc$mean_width[bc$interval == 'percentile'] / bc$mean_width[bc$interval == 'cr2_normal'] - 1))`
+percent wider than the normal interval. The no-row fit reproduced the stored
+estimate in 499 of 500 trials, and the with-row fit reproduced the stored
+with-row estimate in all 500. Of 99,500 resamples, 83 failed.
+
+## Patient-specific slopes {#sec-slope}
+
+The cell has a patient slope SD of 0.3 in the generator, $N = 70$ and
+1,000 replicates. Table \@ref(tab:slope) compares each model with its
+random-slope version on the same trials.
+
+```{r slope}
+mod <- c(A4_norow = 'A4, no baseline row (reference)', A4b = 'A4b',
+         A4brs = 'A4b, random slope', A4bfull = 'A4b-full',
+         A4bfullrs = 'A4b-full, random slope')
+z <- sl |>
+  arrange(c_bm, match(method, names(mod))) |>
+  transmute(Model = unname(mod[method]), `$c_{bm}$` = f2(c_bm), n,
+            Reject = f3(reject), MCSE = f3(mcse), `SE / SD` = f2(kappa),
+            `Failed fits` = f3(fail))
+tab(z, 'Rejection rate with and without a random slope on time, all fitted with the baseline row except the reference. Same trials in every row.', align = 'lrrrrrr')
+```
+
+The random slope changed the rejection rate of A4b by
+`r f3(abs(slr('A4brs', 0) - slr('A4b', 0)))`
+under the null and
+`r f3(abs(slr('A4brs', 0.45) - slr('A4b', 0.45)))`
+at $c_{bm} = 0.45$. For A4b-full the changes were
+`r f3(abs(slr('A4bfullrs', 0) - slr('A4bfull', 0)))`
+under the null and
+`r f3(abs(slr('A4bfullrs', 0.45) - slr('A4bfull', 0.45)))`
+at $c_{bm} = 0.45$. Every change is inside one Monte Carlo standard error.
+The baseline row raised the power of A4 from
+`r f3(slr('A4_norow', 0.45))` to `r f3(slr('A4b', 0.45))` on the same trials,
+and left the null rate at `r f3(slr('A4b', 0))` against
+`r f3(slr('A4_norow', 0))`. The random-slope fit failed in
+`r f3(max(sl$fail[sl$method %in% c('A4brs', 'A4bfullrs')]))` of replicates at
+most. This is one cell. It does not show what happens at other slope SDs or
+at $N = 35$.
+
+## Random-effect structures {#sec-re}
+
+A richer random-effect structure could in principle recover power that a
+random intercept alone misses. We compared A4b-full with three structures at
+$N = 35$ and $70$ in the cell with no prognostic path, each fitted with the
+baseline row to 500 trials.
+
+```{r re}
+w <- re |>
+  filter(c_bm > 0, method != 'A4bfull_norow') |>
+  mutate(Model = c(A4bfull = 'A4b-full', A4bfullrs = '+ slope',
+                   A4bfullre = '+ expectancy', A4bfullrse = '+ both')[method]) |>
+  select(N, Model, reject) |>
+  pivot_wider(names_from = Model, values_from = reject)
+w$`No row` <- c(rer('A4bfull_norow', 0.45, 35), rer('A4bfull_norow', 0.45, 70))
+w[-1] <- lapply(w[-1], f3)
+tab(w, 'Power at $c_{bm} = 0.45$ of A4b-full and three random-effect structures, with the baseline row. The last column is A4b-full without the row.', align = 'lrrrrr')
+```
+
+The largest difference in power between A4b-full and a richer structure was
+`r f3(max(abs(c(rer('A4bfullrs', 0.45, 35), rer('A4bfullre', 0.45, 35), rer('A4bfullrse', 0.45, 35)) - rer('A4bfull', 0.45, 35)), abs(c(rer('A4bfullrs', 0.45, 70), rer('A4bfullre', 0.45, 70), rer('A4bfullrse', 0.45, 70)) - rer('A4bfull', 0.45, 70))))`.
+Under the null the rejection rate of every structure was
+`r rng(re$reject[re$c_bm == 0 & re$method != 'A4bfull_norow'])`. The
+non-convergence rate of the richest structure was at most
+`r f3(max(re$fail[re$method == 'A4bfullrse']))`. These structures did not
+change the power in these cells. The baseline row raised the power of
+A4b-full from `r f3(rer('A4bfull_norow', 0.45, 35))` to
+`r f3(rer('A4bfull', 0.45, 35))` at $N = 35$ and from
+`r f3(rer('A4bfull_norow', 0.45, 70))` to `r f3(rer('A4bfull', 0.45, 70))`
+at $N = 70$. The Monte Carlo standard error is near 0.013 at a rejection
+rate of 0.9.
+
+The earlier run of this comparison also had two prognostic paths of strength
+0.6 (a constant and a placebo-belief path). We did not reproduce them with the
+row. The new run produced no trials for those eight cells. At a strength
+of 0.6 the generator stops on a non-positive-definite covariance matrix
+(minimum eigenvalue $-61.0$ for the constant path and $-41.5$ for the
+placebo-belief path at $N = 70$), and the earlier run had repaired such
+matrices silently (`docs/65`). We therefore report no prognostic result with
+the row.
+
+## Marginal models {#sec-eng}
+
+Table \@ref(tab:eng) gives a comparison of mixed-model and marginal fits on
+trials from gxn1. The data-generating process is the separable AR(1)
+construct with the Hybrid design and a half-life of 0.5 week. It is not the
+process of paper 02, and each cell has 100 to 300 trials.
+
+```{r eng}
+e <- eng |>
+  transmute(Analysis = gsub('_', '\\\\_', analysis), N, `$c_{bm}$` = f2(c_bm), Trials = trials,
+            `Non-conv.` = f3(nonconv), `SE / SD` = f2(se_over_sd),
+            Reject = f3(reject), `Seconds per fit` = f2(sec))
+tab(e, 'Engine comparison on gxn1 trials.', align = 'lrrrrrrr')
+```
+
+Unstructured MMRM rejected at
+`r f3(eng$reject[eng$analysis == 'mmrm_us' & eng$c_bm == 0 & eng$N == 35])` at
+$N = 35$ and `r f3(eng$reject[eng$analysis == 'mmrm_us' & eng$c_bm == 0 & eng$N == 70])`
+at $N = 70$ under the null, and its standard-error ratio was
+`r f2(min(eng$se_over_sd[eng$analysis == 'mmrm_us']))` to
+`r f2(max(eng$se_over_sd[eng$analysis == 'mmrm_us']))`. The spatial-exponential
+fits had null rates of `r rng(eng$reject[eng$analysis %in% c('mmrm_spexp', 'mmrm_spexp_aic') & eng$c_bm == 0])`.
+The `glmmTMB` fits flagged a non-positive-definite Hessian in
+`r rng(eng$nonconv[grepl('^tmb', eng$analysis)])` of fits, and took about
+`r sprintf('%.0f', median(eng$sec[grepl('^tmb', eng$analysis)] / eng$sec[eng$analysis == 'nlme_model'][1]))`
+times as long as the `nlme` fit. CR2 with `nlme` rejected at
+`r f3(eng$reject[eng$analysis == 'nlme_cr2' & eng$c_bm == 0 & eng$N == 70])`
+under the null at $N = 70$, against
+`r f3(eng$reject[eng$analysis == 'nlme_model' & eng$c_bm == 0 & eng$N == 70])`
+for the model-based test, with 300 trials and a Monte Carlo standard error
+near 0.013. These cells are exploratory and use few trials. GEE is not in the
+table.
+
+# Limits and the cells still to run
+
+1. **The bootstrap test used one resample per replicate.** The calibrated
+   test of Section 5.1 is the cheapest version of the idea. A study with a
+   full bootstrap is needed before the power loss can be attributed to the
+   calibration.
+2. **One slope cell.** Section 5.3 has one value of the slope SD and one
+   sample size. A factorial of slope SD, sample size and design is needed.
+3. **No GEE grid, no measurement error and no generated baseline with
+   slopes.** All three are named in Section 3 and none is evaluated.
+4. **Different engines.** The tables of Sections 5.1 to 5.4 came from the
+   driver of paper 02. Section 5.5 came from gxn1, which does not yet have the
+   patient slope variance, the amplitude scale, the baseline field or the
+   prognostic terms (`docs/94`). Moving these runs to gxn1 needs those terms.
+   A rerun on a different platform would not reproduce the random draws, so
+   stored tables would agree only to Monte Carlo error.
+5. **Prognostic cells belong to paper 15.** The prognostic random-effect
+   cells have no with-row result here. The paper 15 draft should be the home
+   of those results.
+6. **Retired labels.** Some stored runs predate the labels of paper 02.
+   Table \@ref(tab:labels) maps them. We did not rerun them under the new
+   labels.
+7. **Stored and new runs differ in scope.** The slope and random-effect
+   studies were rerun with the row, in one slope cell and four
+   random-effect cells. The prognostic cells have no with-row result
+   (Section 5.4). The F-family of Section 5.1 and the engine comparison of
+   Section 5.5 were not rerun and are not A4b results.
+8. **References.** Entries were copied from earlier papers and not
+   rechecked.
+
+The studies are exploratory. They were not pre-specified.
+
+# Reproducibility
+
+Every table reads stored files. Sections 5.2 to 5.4 read
+`analysis/data/analysis-model-evaluation/`: `a4b-bootstrap/a4b-bootstrap-coverage.csv`,
+`slope-baseline/summary.rds` and `effects-baseline/summary.rds`, written by
+scripts `01-run-baseline-row.R` and `02-a4b-bootstrap-interval.R` in
+`analysis/scripts/analysis-model-evaluation/`. Sections 5.1 and 5.5 read
+`analysis/data/carryover-sensitivity/f1a0b-evaluation/summary.rds` and
+`engine-comparison/engine-summary.csv` (scripts 05, 66 and 67 in
+`analysis/scripts/carryover-sensitivity/`). The report renders
+with `bash tools/render.sh analysis/report/17-analysis-model-evaluation/report.Rmd`.
+
+# References {-}

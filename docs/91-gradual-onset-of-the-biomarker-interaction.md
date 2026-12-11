@@ -5,6 +5,8 @@ geometry: left=0.5in,right=1in,top=1in,bottom=1in
 # The biomarker interaction should build up with the drug response: a reply to comments 52, 53 and 78 on paper 01
 *2026-12-09 07:53 PST*
 *Revised 2026-12-09 09:16 PST*
+*Revised 2026-12-09 11:40 PST (covariance form)*
+*Revised 2026-12-09 12:35 PST (OL+BDC ceilings)*
 
 **Author.** pmsimstats team
 
@@ -200,13 +202,56 @@ rule is selected, with an argument that mirrors `mean_rule`. The package is
 the reference implementation for the parity tests, and gxn1 must agree with
 it.
 
-**5.3 The covariance form.** To keep the covariance encoding, add a link
-rule `'trajectory'` whose profile is $u_t = \mu_{BR}(t)/\max_t \mu_{BR}(t)$.
-The correlation is $c_{bm}\,u_t$. The profile is bounded by one, which keeps
-the correlation valid, and `link_ceiling()` gives the largest $c_{bm}$. This
-form differs from the mean form in its normalization (the maximum, not the
-on-drug mean) and in the residual variance, as section 3.6 of the paper
-describes. Both forms should be run.
+**5.3 The covariance form.** The covariance form keeps the encoding of
+paper 01, in which the biomarker enters the matrix as a correlation. It adds
+a link rule `'trajectory'` with the profile $u_t = \mu_{BR}(t) / D$. The
+correlation is $c_{bm}\,u_t$. The denominator $D$ is one value for the whole
+design: the largest drug-response mean over all visits of all paths. It is
+not the maximum of each path. A per-path maximum would give a path with a
+short exposure a profile that reaches one, although its mean never does.
+With a common denominator the peak of the profile over the design is one,
+so the peak correlation is exactly $c_{bm}$, and every other visit is below
+it. This form differs from the mean form in its normalization (the design
+maximum, not the on-drug mean) and in the residual variance, as section 3.6
+of the paper describes. Both forms should be run.
+
+The form is now implemented in gxn1 (section 8). Four points were examined.
+
+1. *The denominator.* It is the design-wide maximum, as above. `link_denoms()`
+   computes it, and `build()`, `coupling_ceiling()` and
+   `observed_correlation()` pass it on. A call to `build_general()` that
+   omits it stops with an error. Tested.
+2. *Comparability.* The maximum normalization makes the average on-drug
+   strength lower than $c_{bm}$. Tables at a given $c_{bm}$ are then not
+   comparable with the constant rule or with the mean form, which averages
+   to $c_{bm}$. Normalizing by the on-drug mean would restore comparability,
+   but the profile could then exceed one at the peak. The paper must state
+   which normalization it uses. The size of the effect on power was not
+   measured. Unverified.
+3. *Positive definiteness.* A bound of one on each entry does not by itself
+   guarantee a valid matrix, so we computed the ceiling on $c_{bm}$ with
+   `coupling_ceiling()` (Schur complement; CS kernel). The ceiling under the
+   trajectory rule is above the ceiling under the graded rule in most cases,
+   and $c_{bm} = 0.25$ is below both.
+
+   | Design | $t_{1/2}$ | Graded | Trajectory |
+   |---|---|---|---|
+   | Hybrid | 0.2 | 0.257 | 0.310 |
+   | Hybrid | 0.5 | 0.274 | 0.335 |
+   | Hybrid | 1 | 0.307 | 0.372 |
+   | Hybrid | 2 | 0.369 | 0.415 |
+   | Crossover | 0.2 to 2 | 0.256 | 0.323 |
+   | OL+BDC | 0.2 | 0.265 | 0.288 |
+   | OL+BDC | 1 | 0.348 | 0.370 |
+   | OL+BDC | 2 | 0.469 | 0.467 |
+
+   The ceiling under the trajectory rule is above the graded ceiling in
+   every cell except OL+BDC at 2 weeks, where it is 0.467 against 0.469.
+   The value $c_{bm} = 0.25$ is below both in every cell. The result is for
+   the cells shown and was not proved in general.
+4. *Closed forms and parity.* The closed forms were not rerun with the
+   covariance profile. The package `R/generateData.R` has no trajectory rule
+   for the correlation, so the parity test against gxn1 does not cover it.
 
 **5.4 Normalization and comparability.** Normalizing by $\bar\mu$ keeps the
 on-drug average of the profile equal to one. The average interaction during
@@ -366,8 +411,16 @@ Matching the rules on the on-drug average changed the power by at most
   zero before first exposure, no-carryover limit, no second decay, refusal,
   closed-form identities). The whole suite passes (733 tests). Commit
   `0198ed0` in gxn1, local only.
-- **Not implemented.** The covariance form with a trajectory profile
-  (section 5.3). The package `R/generateData.R` of pmsimstats-ng (section
+- **gxn1, covariance form.** The link rule `'trajectory'` (section 5.3),
+  `link_denoms()`, and the `denoms` argument of `build_general()`. The
+  profile is the BR mean over the design-wide maximum. Tested in
+  `inst/tinytest/test-trajectory-link.R` (18 checks: denominator, correlation
+  equals $c_{bm}\,\mu/D$, never above $c_{bm}$, peak equal to $c_{bm}$, zero
+  before first exposure, positive definite on every path, ceiling computed,
+  refusal without the denominator). The whole suite passes (751 tests). The
+  change is not committed.
+- **Not implemented.** Monte Carlo and closed-form power under the
+  covariance form. The package `R/generateData.R` of pmsimstats-ng (section
   5.2), and so the parity test against gxn1. A draw-level test of the shift.
   The installed copy of gxn1 is the old build, so the scripts load the
   source with `pkgload::load_all()`.
@@ -514,7 +567,8 @@ checked this by reading and have not run anything for it.
 ## 13. What this document does not cover
 
 - It does not recommend a rule on empirical grounds. None exist.
-- It does not cover the covariance form of the gradual rule, other
+- It does not give power under the covariance form of the gradual rule
+  (it is built and tested, but not run in a power study), other
   estimators than the paired contrast and A4b, other designs than the Hybrid
   design in the Monte Carlo, or a biomarker that changes the rate of the
   response.

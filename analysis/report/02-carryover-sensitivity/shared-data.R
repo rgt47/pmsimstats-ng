@@ -35,7 +35,16 @@ num_align <- function(x) {
     if (length(v) > 0 && all(is_num_cell(v))) 'r' else 'l'
   }, character(1), USE.NAMES = FALSE)
 }
-kable_r <- function(x, ...) knitr::kable(x, align = num_align(x), ...)
+## A caption with math must not be escaped, or the dollar signs print
+## literally; the cells of those tables hold no LaTeX special characters.
+kable_r <- function(x, ..., caption = NULL) {
+  args <- list(...)
+  if (!is.null(caption) && grepl('$', caption, fixed = TRUE) &&
+      is.null(args$escape)) {
+    args$escape <- FALSE
+  }
+  do.call(knitr::kable, c(list(x, align = num_align(x), caption = caption), args))
+}
 ## A fixed-width numeric column (column_spec(width =) would make it
 ## ragged-right): pass as column_spec(latex_column_spec = rcol('1cm')).
 ## kableExtra consumes one level of backslashes, hence the doubling;

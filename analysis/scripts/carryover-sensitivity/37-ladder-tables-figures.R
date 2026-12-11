@@ -1081,7 +1081,7 @@ no_power <- if (pred) 'E0' else character(0)
 x_con <- max(x_pos) + 1
 x_scale2 <- scale_x_continuous(
   breaks = c(unname(x_pos[setdiff(x_labs$analysis, no_power)]), x_con),
-  labels = c(x_labs$label[!x_labs$analysis %in% no_power], 'A4b vs A2b'),
+  labels = c(x_labs$label[!x_labs$analysis %in% no_power], 'A4b vs\nA2b'),
   expand = expansion(add = 0.5))
 
 fig2_power <- pooled |>
@@ -1136,6 +1136,30 @@ fig2_lims <- bind_rows(fig2_data, fig2_con |>
             hi = max(value + 2 * mcse, na.rm = TRUE), .groups = 'drop') |>
   mutate(lo = ifelse(panel == 'Change from previous analysis', pmin(lo, 0), lo),
          hi = ifelse(panel == 'Change from previous analysis', pmax(hi, 0), hi))
+## Brackets under the x axis of the change row, one per Part (item 18).
+part_brackets <- function(keep) {
+  if (is.null(part_x)) return(NULL)
+  ch <- fig2_lims |> filter(panel == 'Change from previous analysis')
+  r <- ch$hi - ch$lo
+  y0 <- ch$lo - 0.22 * r
+  pf <- factor('Change from previous analysis', levels = levels(fig2_lims$panel))
+  spans <- tibble(
+    label = c('Part 1', 'Part 2'),
+    x0 = c(x_pos[['G1']], x_pos[['G8']]) - 0.4,
+    x1 = c(x_pos[['G6']], x_pos[['G10']]) + 0.4)
+  d <- tidyr::crossing(family = factor(keep, levels = keep), spans) |>
+    mutate(panel = pf, y0 = y0, tick = 0.04 * r)
+  list(
+    geom_segment(data = d, aes(x = x0, xend = x1, y = y0, yend = y0),
+                 inherit.aes = FALSE, linewidth = 0.3, colour = 'grey30'),
+    geom_segment(data = d, aes(x = x0, xend = x0, y = y0, yend = y0 + tick),
+                 inherit.aes = FALSE, linewidth = 0.3, colour = 'grey30'),
+    geom_segment(data = d, aes(x = x1, xend = x1, y = y0, yend = y0 + tick),
+                 inherit.aes = FALSE, linewidth = 0.3, colour = 'grey30'),
+    geom_text(data = d, aes(x = (x0 + x1) / 2, y = y0 + 0.06 * r, label = label),
+              inherit.aes = FALSE, vjust = 0, size = 2.3, fontface = 'italic',
+              colour = 'grey30'))
+}
 fig2_blank <- bind_rows(
   fig2_lims |> transmute(panel, value = lo),
   fig2_lims |> transmute(panel, value = hi)) |>
@@ -1159,9 +1183,7 @@ fig2_block <- function(fams, show_strip_y = TRUE) {
                aes(yintercept = yint), linewidth = 0.3, colour = 'grey40') +
     gap_line(gap_x) +
     part_line(fl) +
-    part_labels(Inf, 1.5, keep = fl,
-                panel = factor('Power at reference alternative',
-                               levels = levels(d$panel))) +
+    part_brackets(fl) +
     geom_pointrange(data = fig2_con |> filter(family %in% fl) |>
                       mutate(family = factor(family, levels = fl),
                              panel = factor(panel, levels = levels(d$panel))),
@@ -1181,9 +1203,13 @@ fig2_block <- function(fams, show_strip_y = TRUE) {
                  'Power at reference alternative' = 'Power',
                  'Change from previous analysis' = 'Change'))) +
     labs(x = NULL, y = NULL) +
+    coord_cartesian(clip = 'off') +
     fig_theme +
     theme(strip.placement = 'outside',
-          strip.text.y.left = element_text(angle = 90, face = 'plain'))
+          strip.text.y.left = element_text(angle = 90, face = 'plain'),
+          axis.text.x = element_text(size = 6, angle = 0, hjust = 0.5,
+                                     vjust = 1),
+          plot.margin = margin(5.5, 5.5, 24, 5.5))
 }
 
 fig2 <- if (pred) {

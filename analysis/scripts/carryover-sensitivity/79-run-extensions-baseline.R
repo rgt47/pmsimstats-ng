@@ -38,7 +38,8 @@ TIME  <- '--time' %in% args
 BL_ONLY <- '--baseline-only' %in% args
 REPS  <- as.integer(argv('--reps', if (SMOKE) 2 else 500))
 CORES <- as.integer(argv('--cores', Sys.getenv('SIM_CORES', '8')))
-STUDIES <- c('mco', 'graded', 'dropout', 'nathist', 'ssnull', 'sspower')
+STUDIES <- c('mco', 'graded', 'dropout', 'nathist', 'ssnull', 'sspower',
+             'famco')
 stopifnot(STUDY %in% STUDIES)
 DATA_DIR <- 'analysis/data/carryover-sensitivity'
 OUT_DIR <- file.path(DATA_DIR, 'published', 'extensions-baseline',
@@ -67,6 +68,29 @@ grid <- switch(STUDY,
            dropout_per = 'patient'),
   nathist = expand_grid(design = c('CO', 'Hybrid', 'OLBDC', 'MCO'),
                         c_bm = c(0, 0.45), tv_mult = c(0.5, 1, 2)),
+  ## Scenario families 2 to 4 of the supplementary study, on the crossover
+  ## (CO) and the multiple crossover (MCO) with the baseline row
+  ## (reviewer item 9, 2026-12-09). The cells are those of the Hybrid
+  ## families: Weibull shape and a true half-life of 0.2, 2 or 4 weeks
+  ## (family 2), serial correlation (family 3) and patient-level dropout,
+  ## MCAR or by baseline severity (family 4).
+  famco = {
+    d2 <- c('CO', 'MCO')
+    bind_rows(
+      expand_grid(design = d2, N = c(35, 70), c_bm = c(0, 0.25, 0.45),
+                  weibull_shape = c(0.5, 2)) |>
+        mutate(axis = 'shape', carryover_form = 'weibull',
+               analysis_form = 'exponential', analysis_shape = 1,
+               t1half = 0.5),
+      expand_grid(design = d2, N = c(35, 70), c_bm = c(0, 0.25),
+                  t1half = c(0.2, 2, 4)) |> mutate(axis = 'halflife'),
+      expand_grid(design = d2, N = c(35, 70), c_bm = c(0, 0.30),
+                  rho = c(0.5, 0.9)) |> mutate(axis = 'rho', t1half = 0.5),
+      expand_grid(design = d2, N = c(35, 70), c_bm = c(0, 0.45),
+                  dropout_rate = c(0.1, 0.2, 0.3),
+                  dropout_mech = c('MCAR', 'MAR')) |>
+        mutate(axis = 'dropout', dropout_per = 'patient', t1half = 0.5))
+  },
   ## Sample-size study of script 46 (published parameters): the N grids
   ## are those of 46-run-sample-size.R, and the size check is its --null
   ## grid. Cells are fitted with the baseline row only.

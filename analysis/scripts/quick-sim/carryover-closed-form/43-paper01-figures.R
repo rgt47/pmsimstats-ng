@@ -10,6 +10,8 @@
 ##   fig-hendrickson-contrast.png  Figure 4B layout: published code, published
 ##                             code with decaying correlation, extended DGP
 ##
+## The half-life grid is 0, 0.2, 0.5, 1 and 2 weeks (0.1 week is dropped).
+##
 ## Run from the repository root:
 ##   Rscript analysis/scripts/quick-sim/carryover-closed-form/43-paper01-figures.R
 ## Matrix files come from 50-matrix-cells-gxn1.R (gxn1); --matrix-dir selects
@@ -35,9 +37,9 @@ save_fig <- function(p, name, w, h) {
 }
 
 ## ---- Figure 1: interaction power and bias against half-life ----------
-ic <- fread(paste0(mc_dir, 'int-closed-form.csv'))[variant == 'E9' & construct == 'CS']
-tg <- fread(paste0(mc_dir, 'int-targets.csv'))[variant == 'E9' & construct == 'CS']
-mc <- fread(paste0(mc_dir, 'int-monte-carlo.csv'))[variant == 'E9' & construct == 'CS']
+ic <- fread(paste0(mc_dir, 'int-closed-form.csv'))[variant == 'E9' & construct == 'CS' & t_half != 0.1]
+tg <- fread(paste0(mc_dir, 'int-targets.csv'))[variant == 'E9' & construct == 'CS' & t_half != 0.1]
+mc <- fread(paste0(mc_dir, 'int-monte-carlo.csv'))[variant == 'E9' & construct == 'CS' & t_half != 0.1]
 tag <- function(x) x[, `:=`(Design = factor(des_lab[design], des_lab),
                             Rule = factor(rule_lab[rule], rule_lab))]
 ic <- tag(ic); tg <- tag(tg); mc <- tag(mc)
@@ -78,7 +80,7 @@ f2 <- ggplot(tl, aes(Design, pct, fill = Part)) +
 save_fig(f2, 'fig-te-bias-parts', 7.2, 3.8)
 
 ## ---- Figure 3: total N for 80 percent power against half-life --------
-pn <- fread(paste0(mc_dir, 'planning-n80-illustration.csv'))[design == 'Hybrid']
+pn <- fread(paste0(mc_dir, 'planning-n80-illustration.csv'))[design == 'Hybrid' & t_half != 0.1]
 pn[, `:=`(Rule = factor(rule_lab[rule], rule_lab),
           Structure = factor(c(CS = 'Compound symmetry', sep = 'Separable')[construct],
                              c('Compound symmetry', 'Separable')))]
@@ -95,7 +97,7 @@ save_fig(f3, 'fig-n80-halflife', 7.2, 3.6)
 
 ## ---- Figure 4: interaction power by N, half-life, c_bm and rule ------
 ## The grid is computed on gxn1 by 50-matrix-cells-gxn1.R.
-grid <- fread(paste0(mc_dir, 'int-power-grid-n-halflife.csv'))
+grid <- fread(paste0(mc_dir, 'int-power-grid-n-halflife.csv'))[t_half != 0.1]
 sd_B <- gxn1::spec_hendrickson()$bm$sd
 sd_BR <- 8
 grid[, `:=`(Rule = factor(rule_lab[rule], rule_lab),

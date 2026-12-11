@@ -3,7 +3,7 @@ geometry: left=0.5in,right=1in,top=1in,bottom=1in
 ---
 
 # Paper 01: response to the collaborator's comments on the November 18 draft
-*2026-12-09 09:40 PST*
+*2026-12-09 12:55 PST*
 
 **Author.** pmsimstats team
 
@@ -20,61 +20,53 @@ limitations are gone. Many of the sentences you highlighted therefore no
 longer exist. Where a sentence is gone, we say so and respond to the point
 behind it. Section numbers in our responses refer to the revised manuscript.
 
-**Status labels.** *Done*: the change is in the revised manuscript. *Partly
-done*: part of it is in, and we say what remains. *Planned*: we accept the
-comment and have not yet changed the text. *Question for you*: we need an
-answer before we act. *Decision made; computed*: the approach is chosen and
-tested, and the manuscript tables are not yet recomputed.
+**Status.** *Changed*: the change is in the revised manuscript. *Partly
+changed*: part of it is in, and we say what remains. *Decided; tables in preparation*: we
+have decided on a change and tested its effect, and the tables are not yet
+recomputed. *Question for you*: we need an answer before we act.
 
-**What is not yet done.** The numbers that depend on item 22 (the correlation
-rule) and item 21 (the half-life grid) will change, so those tables and
-figures are provisional. The prose pass of item 1 comes last.
-
-**What we need from you.** Two answers would let us finish.
-
-1. Item 20: which comparator do you mean in comment 49 (a parallel-group
-   trial of the same size, or the loss from the open-label design), and does
-   it belong in this paper?
-2. Item 22: do you agree that the gradual rule should replace the current
-   rule in the main tables, with the current rule kept as a comparator?
+**What remains.** Items 18, 20 and 22 are open. Item 18 asks whether the
+look-back window should be repeated beside the tables. Item 20 needs your
+answer on the comparator. For item 22 we have decided on the rule and have
+not yet recomputed the tables and figures that depend on it.
 
 ## Summary
 
 | Item | Comments | Topic | Status |
 |--|--|--------------------|--|
-| 1 | 1 | Signposting throughout | Planned |
-| 2 | 2, 6, 7 | Framing of the opening and the statement of purpose | Done |
-| 3 | 3, 4, 36 | 'Start from', 'building on', and the wrapper story | Done |
-| 4 | 5, 9, 10, 11, 12 | Sentences that are unclear without context; intuitive pairing | Done |
-| 5 | 8, 15 | The Hybrid design as the primary case; treatments compared | Done |
-| 6 | 13, 14, 19 | Latent response components and the time-varying component | Done |
-| 7 | 16, 17, 20, 21, 22, 23 | Prior methods: what they do, what gap this paper fills | Done |
-| 8 | 18 | What the model is: a generator and a package, not three parts | Done |
-| 9 | 24, 25, 26, 27, 28, 34 | The 'joint distribution' form: name it, and avoid referring to the Discussion | Done |
-| 10 | 29, 30 | Grammar of lists and vague sentences | Done |
-| 11 | 31, 42, 43, 59 | A separate methods section for the examples we model | Done |
-| 12 | 32, 33, 71, 69 | The 'feasibility bound': one term, and modeling versus reality | Done |
-| 13 | 35 | Novelty caveat: introduce prior parts where they appear | Done |
-| 14 | 37 | A distinct term for the choices that are varied | Done |
-| 15 | 38, 60, 62 | The 'Stage' terminology and the structure of the results | Done |
-| 16 | 39, 74, 61 | Accuracy versus power; default versus recommended | Done |
-| 17 | 40, 41 | Wording: 'must remain one'; 'options' in the package | Done |
-| 18 | 44, 45, 46, 73 | The reference drug, half-life lookback, and the prognostic biomarker | Partly done |
-| 19 | 47, 63, 67, 72 | Correlation with the drug response compared with correlation with the observed response | Done |
+| 1 | 1 | Signposting throughout | Changed |
+| 2 | 2, 6, 7 | Framing of the opening and the statement of purpose | Changed |
+| 3 | 3, 4, 36 | 'Start from', 'building on', and the wrapper story | Changed |
+| 4 | 5, 9, 10, 11, 12 | Sentences that are unclear without context; intuitive pairing | Changed |
+| 5 | 8, 15 | The Hybrid design as the primary case; treatments compared | Changed |
+| 6 | 13, 14, 19 | Latent response components and the time-varying component | Changed |
+| 7 | 16, 17, 20, 21, 22, 23 | Prior methods: what they do, what gap this paper fills | Changed |
+| 8 | 18 | What the model is: a generator and a package, not three parts | Changed |
+| 9 | 24, 25, 26, 27, 28, 34 | The 'joint distribution' form: name it, and avoid referring to the Discussion | Changed |
+| 10 | 29, 30 | Grammar of lists and vague sentences | Changed |
+| 11 | 31, 42, 43, 59 | A separate methods section for the examples we model | Changed |
+| 12 | 32, 33, 71, 69 | The 'feasibility bound': one term, and modeling versus reality | Changed |
+| 13 | 35 | Novelty caveat: introduce prior parts where they appear | Changed |
+| 14 | 37 | A distinct term for the choices that are varied | Changed |
+| 15 | 38, 60, 62 | The 'Stage' terminology and the structure of the results | Changed |
+| 16 | 39, 74, 61 | Accuracy versus power; default versus recommended | Changed |
+| 17 | 40, 41 | Wording: 'must remain one'; 'options' in the package | Changed |
+| 18 | 44, 45, 46, 73 | The reference drug, half-life lookback, and the prognostic biomarker | Partly changed |
+| 19 | 47, 63, 67, 72 | Correlation with the drug response compared with correlation with the observed response | Changed |
 | 20 | 48, 49, 50 | Example sample sizes, power range, and a fair comparator | Question for you |
-| 21 | 51, 77 | Why short half-lives, and the grid of half-lives | Planned |
-| 22 | 52, 53, 78 | The asymmetric correlation rule and the double decay | Decision made; computed |
-| 23 | 54, 55 | 'The sensitivity model' and references to companion papers in the results | Done |
-| 24 | 56, 57 | Recursive and anchored carryover; restarting the onset curve | Done |
-| 25 | 58 | Figure legends | Done |
-| 26 | 64 | The notation '(Discussion)' and similar cross-references | Done |
-| 27 | 65, 79 | Prazosin and the CSP 563 reanalysis: include only what makes a general point | Done |
-| 28 | 66 | Framing of the comparison with the earlier publication | Done |
-| 29 | 68, 70, 81 | Reminder of repaired matrices; take-home paragraph; modeling versus reality | Done |
-| 30 | 75 | Labels that require the reader to look back | Done |
-| 31 | 76, 80 | Limitations as paragraphs; what belongs in future directions | Done |
+| 21 | 51, 77 | Why short half-lives, and the grid of half-lives | Changed |
+| 22 | 52, 53, 78 | The asymmetric correlation rule and the double decay | Decided; tables in preparation |
+| 23 | 54, 55 | 'The sensitivity model' and references to companion papers in the results | Changed |
+| 24 | 56, 57 | Recursive and anchored carryover; restarting the onset curve | Changed |
+| 25 | 58 | Figure legends | Changed |
+| 26 | 64 | The notation '(Discussion)' and similar cross-references | Changed |
+| 27 | 65, 79 | Prazosin and the CSP 563 reanalysis: include only what makes a general point | Changed |
+| 28 | 66 | Framing of the comparison with the earlier publication | Changed |
+| 29 | 68, 70, 81 | Reminder of repaired matrices; take-home paragraph; modeling versus reality | Changed |
+| 30 | 75 | Labels that require the reader to look back | Changed |
+| 31 | 76, 80 | Limitations as paragraphs; what belongs in future directions | Changed |
 
-Counts: Decision made; computed 1; Done 26; Partly done 1; Planned 2; Question for you 1.
+Counts: Changed 28; Partly changed 1; Decided, tables in preparation 1; Question for you 1.
 
 ## Comments and responses
 
@@ -95,15 +87,17 @@ Counts: Decision made; computed 1; Done 26; Partly done 1; Planned 2; Question f
 > more pain languge, intuitive terms, or for the overall arc of the story not
 > just that detail.
 
-**Response (Planned).**
+**Response.**
 
-We agree, and the criticism applies to the current text as well. Many
-paragraphs open with a result and close on the last technical detail. We will
-give each section and paragraph an orienting first sentence, and a closing
-sentence that says in plain terms what the paragraph means for the argument.
-This is a pass over the whole manuscript. We will do it last, after the
-structural changes, so that the signposts are written once against the final
-order.
+We agree. Many paragraphs opened with a result and closed on a technical
+detail. We made two passes. The first gave each section an orienting opening
+sentence and closed the technical paragraphs with a sentence in plain terms.
+It covered the framework, the estimand, the failure modes and the worked
+illustration. The second read the longest technical sections in full (2.5,
+3.4, 3.7, 5.2 and 5.5) and added a plain sentence where a paragraph still
+ended on a formula. We did not add a sentence to every paragraph, and we left
+those that already end on their conclusion. If a paragraph still ends on a
+detail, please point to it and we will add the sentence.
 
 ### 2. Framing of the opening and the statement of purpose (p. 5, l. 153)
 
@@ -143,17 +137,16 @@ order.
 > Probably should start with a more general sentence about the approach then
 > these details
 
-**Response (Done).**
+**Response.**
 
-We adopted the suggested framing. The Introduction now opens with the point
-that a predictive biomarker is validated by a different trial and a different
-analysis from those of a drug effect, that the designs suited to a biomarker
-are usually more complex, and that comparing them needs simulation. The
-answer then depends on how well the data-generating process (DGP) represents
-the trial. The purpose sentence follows: the paper asks which DGP choices
-change what a simulation shows, so that investigators can state and defend
-them when they plan a trial. A general sentence of approach comes before the
-particulars (Section 1).
+We adopted the suggested framing. The Introduction now opens with three
+points. A predictive biomarker is validated by a different trial and a
+different analysis from those of a drug effect. The designs suited to a
+biomarker are usually more complex. Comparing them needs simulation, and the
+answer depends on how well the data-generating process (DGP) represents the
+trial. The purpose sentence follows: the paper asks which DGP choices change
+what a simulation shows, so that investigators can state and defend them. A
+general sentence of approach comes before the particulars (Section 1).
 
 ### 3. 'Start from', 'building on', and the wrapper story (p. 5, l. 155)
 
@@ -191,15 +184,15 @@ particulars (Section 1).
 > implications of. We want the wrapper story to be crystal clear even to
 > non-statistical readers
 
-**Response (Done).**
+**Response.**
 
-The paper now says that it builds on the structure of the original DGP
-because that structure separates mechanisms that a crossover design confounds,
-and that it extends the process and does not criticize it. The Introduction
-also separates what the paper varies (seven DGP choices) from what it
-evaluates (two estimands in three designs). The opening of Section 2 states
-the premise that the response is a sum of latent components, which is the
-fixed machinery on which the choices act.
+The paper now says that it builds on the structure of the original DGP because
+that structure separates mechanisms that a crossover design confounds. It says
+that the paper extends the process and does not criticize it. The Introduction
+separates what the paper varies (seven DGP choices) from what it evaluates
+(two estimands in three designs). The opening of Section 2 states the premise
+that the response is a sum of latent components. That premise is the fixed
+machinery on which the choices act.
 
 ### 4. Sentences that are unclear without context; intuitive pairing (p. 5, l. 158)
 
@@ -253,16 +246,16 @@ fixed machinery on which the choices act.
 
 > be clearer what this means in this context?
 
-**Response (Done).**
+**Response.**
 
-The sentences quoted in comments 5 and 10 are no longer in the manuscript. We
-agree with the underlying point, that the Introduction used compressed terms
-before defining them. The Introduction and Section 8.3 now state plainly that
-the parameter values are those of Hendrickson et al. and are not calibrated
-to a trial. For comment 11 we paired each technical specification with one
-plain sentence. A sentence in words now follows the algebra in Sections 2.3,
-2.4, 2.5 and 3.7. The rule for the edit was that no symbol or label appears
-before a sentence that says what it means in words.
+The sentences in comments 5 and 10 are no longer in the manuscript. We agree
+with the point behind them: the Introduction used compressed terms before
+defining them. The Introduction and Section 8.3 now say plainly that the
+parameter values are those of Hendrickson et al. and are not calibrated to a
+trial. For comment 11 we paired each technical specification with one plain
+sentence. A sentence in words now follows the algebra in Sections 2.3, 2.4,
+2.5 and 3.7. The rule for the edit was that no symbol or label appears before
+a sentence that says what it means in words.
 
 ### 5. The Hybrid design as the primary case; treatments compared (p. 5, l. 164)
 
@@ -289,14 +282,14 @@ before a sentence that says what it means in words.
 > would describe as beween 2 or more treatment conditions, then specify that
 > here we're only looking at drug vs placebo or no drug
 
-**Response (Done).**
+**Response.**
 
 The sentence that the Hybrid design is the primary case is no longer in the
-paper. Where the Hybrid design is first named in the body of the Introduction,
-we now say what it is: every path starts on drug, so every off-drug visit
-follows an exposure. For comment 15, the Introduction states that the paper
-compares a drug with placebo or with no drug, and not other pairs of
-treatments (Section 1). We will restate this scope in the Discussion.
+paper. Where the Hybrid design is first named in the Introduction, we now say
+what it is: every path starts on drug, so every off-drug visit follows an
+exposure. For comment 15, the Introduction states that the paper compares a
+drug with placebo or with no drug, and not other pairs of treatments. The
+Discussion does not repeat this scope.
 
 ### 6. Latent response components and the time-varying component (p. 6, l. 192)
 
@@ -336,17 +329,17 @@ treatments (Section 1). We will restate this scope in the Discussion.
 > treatment condition, e.g. regression to the mean or non-specific effects of
 > participating in a clinial trial
 
-**Response (Done).**
+**Response.**
 
-You are right that a model with latent response components is not the usual
-construction and that the paper depends on it. Section 2 opens with a
-paragraph that says so. It defines the drug-response component ($BR$), the
-placebo-response component ($PB$) and the time-varying component ($TV$), and
-states that every result depends on this decomposition. For comment 19 we use
-the name 'time-varying component' and define it as the part of the response
-that depends on time in the trial and not on the treatment, such as regression
-to the mean. The phrase 'natural history' now occurs once, in the description
-of other authors' simulators.
+You are right that latent response components are not the usual construction
+and that the paper depends on them. Section 2 opens with a paragraph that says
+so. It defines the drug-response component (BR), the placebo-response
+component (PB) and the time-varying component (TV), and states that every
+result depends on this decomposition. For comment 19 we use the name
+'time-varying component' and define it as the part of the response that
+depends on time in the trial and not on the treatment, such as regression to
+the mean. The phrase 'natural history' now occurs once, in the description of
+other authors' simulators.
 
 ### 7. Prior methods: what they do, what gap this paper fills (p. 7, l. 227)
 
@@ -411,15 +404,14 @@ of other authors' simulators.
 > here, just include brief comments summarizing what the prior methods DO do
 > and can reference below if/as needed
 
-**Response (Done).**
+**Response.**
 
 We added a plain statement of the gap at the end of the review of earlier
 studies (Section 1). The earlier studies report what they found. They do not
-report how much of it came from the process they wrote. The text says that
-the conclusions of the earlier studies differ, and that the reports rarely
-give enough detail to separate the effect of the specification from the effect
-of the analysis. The three requests in comments 16, 22 and 23 are addressed in
-that paragraph and in Section 1.1.
+report how much of it came from the process they wrote. Their conclusions
+differ, and the reports rarely give enough detail to separate the effect of
+the specification from the effect of the analysis. The three requests in
+comments 16, 22 and 23 are addressed in that paragraph and in Section 1.1.
 
 ### 8. What the model is: a generator and a package, not three parts (p. 8, l. 229)
 
@@ -437,7 +429,7 @@ that paragraph and in Section 1.1.
 > specify, can mention that this includes a mechanism to specify trial
 > design(s), but I think that's implied?)
 
-**Response (Done).**
+**Response.**
 
 We adopted the proposed description. The Introduction now says that the
 builder is the generator of an R package, gxn1, and that each DGP choice is
@@ -515,13 +507,13 @@ section of the paper that defines it.
 > note something will be addressed, would definitely not claim the discussion
 > "shows" things
 
-**Response (Done).**
+**Response.**
 
-The passages quoted in comments 24 to 28 are no longer in the paper. We accept
+The passages in comments 24 to 28 are no longer in the paper, and we accept
 the general points. The two encodings of the interaction have consistent short
-names, the correlation encoding and the mean-shift encoding. The labels used in
-the code remain only in the code. The usual mixed-model structure is now named
-the regression form in Section 3.6, and the paper says how each encoding
+names, the correlation encoding and the mean-shift encoding. The labels used
+in the code remain only in the code. The usual mixed-model structure is now
+named the regression form in Section 3.6, and the paper says how each encoding
 relates to it. The text no longer says that the Discussion shows anything. It
 cites the Discussion only to say that a point is taken up there (comment 34).
 
@@ -550,12 +542,12 @@ cites the Discussion only to say that a point is taken up there (comment 34).
 
 > reword to be less vague
 
-**Response (Done).**
+**Response.**
 
 We follow the rule in comment 29: a list is always introduced by a sentence
-that it completes. The manuscript has no bulleted or numbered lists, and the
-limitations, which were a numbered list, are now paragraphs (see item 31). The
-sentence quoted in comment 30 is no longer in the paper. We searched the whole
+that it completes. The manuscript has no bulleted or numbered lists. The
+limitations, which were a numbered list, are now paragraphs (item 31). The
+sentence in comment 30 is no longer in the paper, and we searched the whole
 text for statements of that kind and found none.
 
 ### 11. A separate methods section for the examples we model (p. 10, l. 289)
@@ -605,13 +597,13 @@ text for statements of that kind and found none.
 > would pull out stuff like this back to the methods section specific to the
 > choices about the specific situations we're modeling in our comparisons
 
-**Response (Done).**
+**Response.**
 
 We separated the machinery from the settings. Section 4, 'Settings used to
 compare the DGP choices', follows the framework and the estimand. It holds the
 three designs, the response and baseline parameters with their sources, the
 half-lives, the sample size and the number of replicates. The reasons for some
-parameter values are brief, and we will expand them.
+parameter values are brief. We can expand them if you wish.
 
 ### 12. The 'feasibility bound': one term, and modeling versus reality (p. 10, l. 293)
 
@@ -656,23 +648,23 @@ parameter values are brief, and we will expand them.
 > explain) and b) how absolute the cap on how high a correlation you can model
 > is?
 
-**Response (Done).**
+**Response.**
 
 We use one term, 'modeling feasibility bound', and define it at first use
 (Section 2.5) as the largest correlation between the biomarker and the drug
 response for which the construction yields a valid covariance matrix. The text
 states that the bound belongs to the construction and not to the world. A
 matrix that is not positive definite describes no population. Real data may
-show a stronger association than the construction can carry, which would
+show a stronger association than the construction can carry, and that would
 indicate a different structure, such as a mean shift. The paper gives the
-values of the cap (0.256 under compound symmetry, 0.480 under separable
-correlation at 0.7) and says that the cap moves with the construction.
+values of the bound (0.256 under compound symmetry, 0.480 under separable
+correlation at 0.7) and says that it moves with the construction.
 
-For comment 69(a) we measured how much of the difference in power between the
+For comment 69(a) we asked how much of the difference in power between the
 rules the bound explains. At $c_{bm} = 0.25$ every rule and both correlation
-structures gave a valid matrix. The cap does not explain the differences. It
-lies just above 0.25 under compound symmetry, and Section 5.2 reports the
-comparison at the same observed-response correlation (see item 19).
+structures gave a valid matrix, so the bound does not explain the differences.
+Section 5.2 reports the comparison at the same observed-response correlation
+(item 19).
 
 ### 13. Novelty caveat: introduce prior parts where they appear (p. 10, l. 305)
 
@@ -688,7 +680,7 @@ comparison at the same observed-response correlation (see item 19).
 > introduce these parts, to justify them, instead of as a "caveat" to novelty?
 > not sure, just a thought
 
-**Response (Done).**
+**Response.**
 
 We agree that a sentence conceding that the parts are not new reads as an
 apology. The Introduction now introduces each prior part where it first
@@ -713,13 +705,13 @@ the estimand framework.
 > describes the specific type of choice elements that we're varying. And we
 > want to use this term each time we introduce, specify, refer to them
 
-**Response (Done).**
+**Response.**
 
 We adopted 'DGP choice' for the seven decisions made in writing a process and
 'component' for the three parts of the simulated response. The Introduction
-defines both once and gives a plain sentence for each: a DGP choice is
-something the investigator decides, and a component is something the
-simulation produces.
+defines both once and gives a plain sentence for each. A DGP choice is
+something the investigator decides. A component is something the simulation
+produces.
 
 ### 15. The 'Stage' terminology and the structure of the results (p. 11, l. 322)
 
@@ -762,7 +754,7 @@ simulation produces.
 > probably include in the planned structure described at the end of hte
 > introduction
 
-**Response (Done).**
+**Response.**
 
 The 'Stage' terminology is no longer in the paper. The closing paragraph of
 the Introduction now lists every numbered section from 2 to 8, including the
@@ -806,18 +798,18 @@ settings, the worked illustration and the reporting checklist.
 
 > do we want to call it default if it's really the recommendation?
 
-**Response (Done).**
+**Response.**
 
-We agree that a DGP is judged by how well it represents the real world and
-not by the power it gives. Section 8.2 now says so, and adds that a choice
-that raises power but misrepresents carryover is not an improvement. Section 5
+We agree that a DGP is judged by how well it represents the real world and not
+by the power it gives. Section 8.2 now says so, and adds that a choice that
+raises power but misrepresents carryover is not an improvement. Section 5
 frames each choice as the bias of an estimator against a fixed target. The
 words 'default' and 'recommended DGP' no longer occur as claims in the paper.
-The 'recommended analysis' is now defined in Section 5.6 as the analysis A4b,
-a mixed model with an exposure-weighted drug indicator at a half-life chosen
-by AIC, cluster-robust standard errors and the baseline row. We will add a
-sentence to the package documentation that a default is a convenience and not
-a recommendation.
+The 'recommended analysis' is defined in Section 5.6 as A4b: a mixed model
+with an exposure-weighted drug indicator at a half-life chosen by AIC,
+cluster-robust standard errors and the baseline row. We will add a sentence to
+the package documentation that a default is a convenience and not a
+recommendation.
 
 ### 17. Wording: 'must remain one'; 'options' in the package (p. 11, l. 326)
 
@@ -842,7 +834,7 @@ a recommendation.
 > maybe when we we refer to things being options be clear that we mean in the
 > developed implementation package?
 
-**Response (Done).**
+**Response.**
 
 Neither 'must remain one' nor 'options' appears in the current text. Where we
 mean an argument of the package, we say so.
@@ -898,20 +890,20 @@ mean an argument of the package, we say so.
 > I'm confused whether this sentence is referring to something specific to the
 > simulation or something about prazosin in the real world...
 
-**Response (Partly done).**
+**Response.**
 
-The sentence in comment 44 concerned the examples, and not the model. Section
-4 now states that the settings are examples used to compare the choices. For
+The sentence in comment 44 concerned the examples and not the model. Section 4
+now states that the settings are examples used to compare the choices. For
 comment 46, the text states that the biomarker is correlated with the drug
-response and not with the baseline, the placebo response or the
-time-varying component (Sections 2.4 and 8.3). We agree that a half-life for a
-drug cannot be discussed without the look-back period of the outcome measure.
-Section 4.3 now says that a weekly symptom score summarizes a window of days
-to about two weeks, so that the measured response lags the pharmacology, and
-that every half-life should be read with that window in mind. We have stated it
-once, and not beside every table. The statement about what has been reported
-in the literature is separate from the statements about the simulated process
-(comment 73).
+response and not with the baseline, the placebo response or the time-varying
+component (Sections 2.4 and 8.3). We agree that a half-life cannot be
+discussed without the look-back period of the outcome. Section 4.3 now says
+that a weekly symptom score summarizes a window of days to about two weeks, so
+the measured response lags the pharmacology, and that every half-life should
+be read with that window in mind. We state this once and not beside every
+table. What the literature reports is now kept apart from what the simulated
+process does (comment 73). Please tell us if you want the window repeated
+beside the tables.
 
 ### 19. Correlation with the drug response compared with correlation with the observed response (p. 26)
 
@@ -967,28 +959,28 @@ in the literature is separate from the statements about the simulated process
 
 > Oh, I see, this is related to what I keep asking for above....
 
-**Response (Done).**
+**Response.**
 
 This was the most useful technical request, and we computed the translation.
 Section 2.4 explains the difference between $c_{bm}$ and the correlation of
-the biomarker with the observed response, and gives values computed from the
-built covariance matrix. At $c_{bm} = 0.25$ the mean on-drug observed-response
+the biomarker with the observed response, and gives values from the built
+covariance matrix. At $c_{bm} = 0.25$ the mean on-drug observed-response
 correlation, weighted by the allocation to paths, is 0.124 in the single-cycle
 design, 0.115 in the Hybrid design and 0.109 in the open-label design with
 blinded discontinuation. The values are the same under every rule and both
-correlation structures. The captions of Tables 1 and 4 now carry them, and the
+correlation structures. The captions of Tables 1 and 4 carry them, and the
 other tables hold $c_{bm}$ at 0.25 throughout.
 
-For comment 67 we compared the rules at the same observed-response
-correlation (Section 5.2). For each design,
-structure and half-life we rescaled $c_{bm}$ under each rule until its mean
-on-drug observed-response correlation equalled that of the mean shift confined
-to on-drug visits at $c_{bm} = 0.25$. The rescaling changed $c_{bm}$ by less
-than 0.002 and the power by at most 0.004 under separable correlation and
-0.007 under compound symmetry. The rules agree on drug. They differ off drug,
-where the correlation is at most 0.08. The differences in power between rules
-arise from the off-drug profile, and not from one process programming in a
-weaker association. The comparison is a closed-form calculation for the paired
+For comment 67 we compared the rules at the same observed-response correlation
+(Section 5.2). For each design, correlation structure and half-life, we
+rescaled $c_{bm}$ under each rule until its mean on-drug observed-response
+correlation equalled that of the mean shift confined to on-drug visits at
+$c_{bm} = 0.25$. The rescaling changed $c_{bm}$ by less than 0.002 and the
+power by at most 0.004 under separable correlation and 0.007 under compound
+symmetry. The rules agree on drug and differ off drug, where the correlation
+is at most 0.08. The differences in power between rules therefore arise from
+the off-drug profile, and not from one process programming in a weaker
+association. The comparison is a closed-form calculation for the paired
 contrast at N = 70.
 
 ### 20. Example sample sizes, power range, and a fair comparator (p. 26)
@@ -1028,18 +1020,18 @@ contrast at N = 70.
 
 > here also adjust to get a range that crosses .9 for at least a cell or two
 
-**Response (Question for you).**
+**Response.**
 
 For comments 48 and 50 we agree that the examples should show a more useful
 range of power, with context for how strong the stated correlation is. The
 observed-response correlation of item 19 supplies the context. We have not yet
-extended the power grid to a cell above 0.9, and we will do so. For comment
-49 we need a clarification. The highlighted note concerns the open-label cells,
+extended the power grid to a cell above 0.9, and we will do so. For comment 49
+we need a clarification. The highlighted note concerns the open-label cells,
 and the comment does not say what the comparator is. We can think of two
 readings: a parallel-group trial of the same total size, or a measure of what
-the open-label design loses because the interaction is not estimable. Could
-you tell us which comparator you mean, and whether it belongs in this paper or
-in the carryover-sensitivity paper? We will add nothing until we hear.
+the open-label design loses because the interaction is not estimable. Which
+comparator do you mean, and does it belong in this paper or in the
+carryover-sensitivity paper? We will add nothing until we hear.
 
 ### 21. Why short half-lives, and the grid of half-lives (p. 27, l. 636)
 
@@ -1083,20 +1075,24 @@ in the carryover-sensitivity paper? We will add nothing until we hear.
 > contrast, I think, and not describe it as a failure or even feature of the
 > model?
 
-**Response (Planned).**
+**Response.**
 
-We accept the account in comment 77. A half-life of 0.1 to 0.2 week in the
-earlier work was chosen because longer values reduced power to nearly zero,
-and not because the values were pharmacologically realistic. The look-back
-window of a symptom assessment also smears the response over about two weeks.
-We will present the grid of 0, 0.2, 0.5, 1 and 2 weeks as the range of
-interest, keep the short values only for contrast with the earlier work, and
-state the reason for the grid and the look-back window. The current text
-still labels 0.1 to 0.2 week as the pharmacological range, so this change is
-not yet made. All five values of the new grid are already in our closed-form
-and Monte Carlo results. The change drops the 0.1-week column and rewrites the
-text. We also ran the recommended analysis at 0, 0.5 and 2 weeks, which the
-earlier runs lacked.
+We accept the account in comment 77. The earlier work used half-lives of 0.1
+to 0.2 week because longer values reduced power to nearly zero, and not
+because the values were pharmacologically realistic. The look-back window of a
+symptom assessment also smears the response over about two weeks.
+
+Section 4.3 now presents the grid of 0, 0.2, 0.5, 1 and 2 weeks as the range
+of interest. It does not label any part of the grid as pharmacological or
+behavioral. It keeps 0.2 week for contrast with the earlier work, and it
+states the reason for the grid and the look-back window. We dropped the
+0.1-week values from Tables 4 and 5, the planning grid of Section 6.2, the
+checklist, the illustration and the four closed-form figures. The statements
+about the constant rule hold on the grid from 0.2 to 2 weeks, and the
+closed-form power is the same at 0.1 and 0.2 week. We also ran the recommended
+analysis at 0, 0.5 and 2 weeks, which the earlier runs lacked. The sample
+sizes for the gradual rule at 1 and 2 weeks are provisional until item 22 is
+settled.
 
 ### 22. The asymmetric correlation rule and the double decay (p. 27, l. 640)
 
@@ -1148,37 +1144,55 @@ earlier runs lacked.
 > was all on-drug periods the correlation kicks in fully immediately vs fades
 > as you get further from drug...?
 
-**Response (Decision made; computed).**
+**Response.**
 
 You read the rule correctly in comment 78. At every on-drug visit the
 correlation applies at full strength, and off drug it fades with the time
-since discontinuation. The sentence on the first weeks of titration described
-a consequence of the rule and was misleading as a statement of it. Comment 52
-raises two further points, and we agree with both. The mean of the
+since discontinuation. The sentence about the first weeks of titration
+described a consequence of the rule and was misleading as a statement of it.
+Comment 52 raises two further points, and we agree with both. The mean of the
 drug-response component builds up gradually, so the full interaction at the
-first on-drug visit is hard to defend. The current rule also adds a second
-decay off drug, on top of the decay of the mean. We have no argument that
-distinguishes the early on-drug case from the off-drug case.
+first on-drug visit is hard to defend. The current rule also adds a factor on
+the correlation off drug that we cannot justify separately from the decay of
+the mean.
 
-We will replace the rule by a process in which the biomarker scales the
-amplitude of the response. The interaction then follows the mean curve of the
-drug response. It is small early in titration, near its peak at the plateau,
-and it declines with carryover, with a single curve and no separate decay of
-the correlation. The note that accompanies this response sets out the
-specification. The rule is now implemented in our software with tests. The
-constant rule remains as the comparator that reproduces the original code.
+We will replace the rule by one in which the biomarker scales the amplitude of
+the drug response. The interaction then follows the mean curve of the
+response. It is small early in titration, largest at the plateau, and it
+declines with carryover, on one curve and with no separate decay of the
+correlation. The constant rule remains as the comparator that reproduces the
+original code. The accompanying note sets out the rule and its alternatives in general.
 
-We tested how much the change would alter the results before rewriting the
-tables. In the Hybrid design at $N = 70$ and $c_{bm} = 0.25$, with 1,000
-replicates per cell and the recommended analysis, size stayed between 0.040
-and 0.060 at every half-life, as it must, because the data do not depend on
-the rule when $c_{bm} = 0$. Power under the new rule was within 0.011 of the
-current rule at half-lives up to 0.5 week. It was lower by 0.05 at 1 week and
-by 0.09 at 2 weeks. The closed-form power of the paired contrast agrees in
-direction and in size. The qualitative findings are unchanged. The tables and
-sample sizes at 1 and 2 weeks, and the figures, will be recomputed under the
-new rule. The test used the mean-shift form of the rule. The covariance form
-will be run when it is implemented.
+The rule has two encodings, and we implemented both in our software with
+tests. In the mean-shift encoding the shift in the drug response is
+proportional to the mean curve, averaged to the nominal strength over the
+on-drug visits. In the correlation encoding, which is the encoding of the
+paper, the correlation is the nominal strength times the mean curve divided by
+its largest value over the whole design. The peak correlation then equals
+$c_{bm}$. In every design and half-life we computed, $c_{bm} = 0.25$ gives a
+valid covariance matrix, and the largest feasible $c_{bm}$ is above that of
+the current rule in all cells but one (OL+BDC at 2 weeks, 0.467 against
+0.469).
+
+We tested the effect before rewriting the tables. In the mean-shift encoding,
+in the Hybrid design at $N = 70$ and $c_{bm} = 0.25$, with 1,000 replicates
+per cell and the recommended analysis, size stayed between 0.040 and 0.060 at
+every half-life, as it must, because the data do not depend on the rule when
+$c_{bm} = 0$. Power was within 0.011 of the current rule up to 0.5 week. It
+was lower by 0.05 at 1 week and by 0.09 at 2 weeks.
+
+The correlation encoding costs more power at the same $c_{bm}$. The
+closed-form power of the paired contrast in the Hybrid design is 0.427 with no
+carryover and 0.110 at 2 weeks, against 0.721 and 0.278 under the current
+rule. The reason is that the correlation is at its nominal value only at the
+peak, so the average strength during exposure is lower. We have not isolated
+this from the effect of carryover. The tables will therefore state $c_{bm}$ as
+the peak correlation, and the revised paper will report the observed-response
+correlation by visit and choose values of $c_{bm}$ accordingly.
+
+The tables and figures that depend on the rule are not yet recomputed under
+the correlation encoding. The rows for the mean-shift encoding in Tables 1 and
+4 are provisional.
 
 ### 23. 'The sensitivity model' and references to companion papers in the results (p. 27, l. 644)
 
@@ -1204,13 +1218,13 @@ will be run when it is implemented.
 > half lives, right? Would not refer to companion papers/future directions in
 > the results, save for discussion
 
-**Response (Done).**
+**Response.**
 
 We agree that the results should not refer to companion papers or to future
-directions. The phrases quoted in comments 54 and 55 are no longer in the
-paper. The one remaining reference to the carryover-sensitivity study in
-Section 5 has moved to the limits in Section 8.3, where the agreement of its
-fitting code with our builder is now reported.
+directions. The phrases in comments 54 and 55 are no longer in the paper. The
+one remaining reference to the carryover-sensitivity study has moved to the
+limits in Section 8.3, where we now report the agreement of its fitting code
+with our builder.
 
 ### 24. Recursive and anchored carryover; restarting the onset curve (p. 28, l. 653)
 
@@ -1252,20 +1266,22 @@ fitting code with our builder is now reported.
 > homeostatic change made in response to the increased 5HT levels that kicks
 > in on the time scale of weeks, etc)
 
-**Response (Done).**
+**Response.**
 
 We removed the recursive form. The paper now uses the anchored form of
 carryover only, in which the decay runs from the last on-drug mean. The
 section that compared the two forms, the claim about the size of the
-difference and every mention of the other form are gone (Sections 2.2 and
-2.7, the checklist and the summary table). We therefore did not run the check
-of whether one form is a rescaling of the other. Comment 57 separates two
-questions that the text had conflated: residual response from the previous
-on-drug period, and whether the gradual onset curve restarts. The paper keeps
-the second at zero, as a stated choice, and says that carryover is the first.
-The original code uses the other form of carryover. We no longer claim that
-the builder reproduces the original code or that our power results agree with
-a rerun of it, and the layout figure that showed this is removed.
+difference and every mention of the other form are gone (Sections 2.2 and 2.7,
+the checklist and the summary table). We therefore did not run the check of
+whether one form is a rescaling of the other.
+
+Comment 57 separates two questions that the text had conflated: residual
+response from the previous on-drug period, and whether the gradual onset curve
+restarts. The paper keeps the second at zero as a stated choice, and says that
+carryover is the first. The original code uses the other form of carryover. We
+no longer claim that the builder reproduces the original code or that our
+power results agree with a rerun of it, and the layout figure that showed this
+is removed.
 
 ### 25. Figure legends (p. 29, l. 676)
 
@@ -1278,7 +1294,7 @@ a rerun of it, and the layout figure that showed this is removed.
 > want someone to be able to read the introduction/background then skip to
 > reading figure by figure and be able to follow the story
 
-**Response (Done).**
+**Response.**
 
 Each of the four captions now says what the figure shows and how to read it,
 in addition to its settings.
@@ -1296,7 +1312,7 @@ in addition to its settings.
 > this notation still seems odd to me, is this somethign stats-journals
 > specific that I'm just not used to?
 
-**Response (Done).**
+**Response.**
 
 We removed parenthetical cross-references of this form. The paper points to a
 section only where the pointer helps the reader.
@@ -1354,17 +1370,17 @@ section only where the pointer helps the reader.
 > large a population you need with what trial design (likely: large, and
 > complex).
 
-**Response (Done).**
+**Response.**
 
 We follow your rule. The CSP 563 reanalysis is no longer in the paper, and
-prazosin appears once, as the example in the worked illustration. Comment 79
-bears on how the limitations are written. The observation that real data from
-one series differ from the chosen parameters is not a claim of an error in the
-data generation, and we do not present it as one. We agree that identifying
-the component split, the expectancy weight and the half-life is a property of
-the analysis methods and not of the DGP, and that it belongs under future
-directions. Section 8.4 now says so. The blood-pressure association that did
-not replicate was one example and is not in the text.
+prazosin no longer appears. Comment 79 bears on how the limitations are
+written. The observation that real data from one series differ from the chosen
+parameters is not a claim of an error in the data generation, and we do not
+present it as one. We agree that identifying the component split, the
+expectancy weight and the half-life is a property of the analysis methods and
+not of the DGP, and that it belongs under future directions. Section 8.4 now
+says so. The blood-pressure association that did not replicate was one example
+and is not in the text.
 
 ### 28. Framing of the comparison with the earlier publication (p. 41, l. 879)
 
@@ -1379,7 +1395,7 @@ not replicate was one example and is not in the text.
 > getting answers that are actually useful (the point) - we should frame the
 > section that way
 
-**Response (Done).**
+**Response.**
 
 We agree with the reframing. The earlier code matters because it shows how
 much the technical details of a DGP matter for an answer to be useful. Section
@@ -1416,7 +1432,7 @@ setting of the framework.
 > details of how we're implementing things vs something about the actual
 > underlying reality we're modeling
 
-**Response (Done).**
+**Response.**
 
 The Discussion now opens with a paragraph of four take-home points. The same
 paragraph states what a repaired matrix is: one that the software alters to
@@ -1447,7 +1463,7 @@ association exists that the construction cannot carry (Sections 2.5, 5.6 and
 > we're giving it and make it obvious when the term is introduced that this is
 > something that's being defined for later use
 
-**Response (Done).**
+**Response.**
 
 We added Section 2.10 and Table 12, a table of the terms that the paper
 defines, with the section of each definition. It includes the analyses A4b and
@@ -1477,23 +1493,22 @@ the other terms that readers met only by label.
 > 1) this also sounds like future directions not limitations; 2) I'm a little
 > confused about how this alternative fits into the existing literature
 
-**Response (Done).**
+**Response.**
 
 The limitations are four paragraphs, grouped by what each constrains:
 calibration and scope, the analysis, the definition of the treatment effect,
-and the evidence from others. The comparison of the correlation and
-mean-shift encodings at matched sample sizes is under future directions
-(Section 8.4). Section 8.4 now also places the random-coefficient form in the
-literature on heterogeneity of treatment effect in N-of-1 and crossover
-analyses, with four citations from our bibliography [Zucker 1997; Zucker 2010;
-Senn 2011; Araujo 2016]. We took these from the project bibliography and did
-not reread them for this response. The comparison at a matched implied slope
-is future work.
+and the evidence from others. The comparison of the correlation and mean-shift
+encodings at matched sample sizes is under future directions (Section 8.4).
+Section 8.4 now also places the random-coefficient form in the literature on
+heterogeneity of treatment effect in N-of-1 and crossover analyses, with four
+citations from our bibliography [Zucker 1997; Zucker 2010; Senn 2011; Araujo
+2016]. We took these from the project bibliography and did not reread them for
+this response. The comparison at a matched implied slope is future work.
 
 ## What this document does not cover
 
 It does not respond to line edits that you may have made on other drafts. The
-numbers in the revised manuscript for items 21 and 22 are provisional until
-the recomputation is done. The statements about what the revised manuscript
+numbers in the revised manuscript for item 22 are provisional until the
+recomputation is done. The statements about what the revised manuscript
 contains were checked against the text of the manuscript, and the rendered
 pages have not been read.

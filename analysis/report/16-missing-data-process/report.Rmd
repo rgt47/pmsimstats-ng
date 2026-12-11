@@ -1,7 +1,6 @@
 ---
-title: "Missing outcome data in simulations of clinical trials, with emphasis
-  on aggregated N-of-1 trials: a mechanism-parameterized dropout process and
-  its validation"
+title: "A mechanism-parameterized monotone dropout process for simulated
+  aggregated N-of-1 trials: validation in two designs"
 subtitle: 'First draft'
 author: 'pmsimstats team'
 date: '`r format(Sys.Date(), "%B %d, %Y")`'
@@ -102,12 +101,14 @@ knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path
 
 # Abstract {-}
 
-\textbf{Background.} Participants leave clinical trials of every design.
-In N-of-1 and aggregated N-of-1 trials the loss also changes the design.
+\textbf{Background.} Participants leave clinical trials. In N-of-1 and
+aggregated N-of-1 trials the loss also changes the design.
 Simulation studies of these trials need a dropout process that is explicit,
 calibrated and checked. The processes now in use are specific to one study.
 Each fixes one mechanism. Their stated rate often differs from the rate
 realized in the simulated data.
+A tutorial section explains the Rubin hierarchy and the standard and advanced
+methods, and gives a decision guide from anticipated attrition to an analysis.
 
 \textbf{Methods.} We built a monotone dropout process with three forms of the
 hazard. The logistic form uses a linear predictor on the logit scale. The rank
@@ -118,12 +119,15 @@ The logistic predictors are the baseline, the biomarker, the previous outcome,
 the current outcome, the drug state, the previous outcome within off-drug or
 on-drug visits, and a latent drug-response effect. The specification also
 gives the unit of the rate. We solve the intercept so that the overall rate
-equals a target. The process applies to every design that the simulator draws.
-We validated it in aggregated N-of-1 designs, which are the emphasis of this
-paper. We checked the calibration and the known-mean property under each form.
+equals a target. We validated monotone dropout in two aggregated N-of-1 designs, the Hybrid
+design and the open-label design with blinded discontinuation (OL+BDC). A parallel-group design appears only
+in the checks of a between-arm contrast and in the tutorial. We checked the calibration and the
+known-mean property under each form.
 We also compared the process with the stored dropout cells of a published
 simulation study. The combination of forms is implemented and tested, but no
-study here uses it.
+study here uses it. We added first versions of intermittent missingness,
+outcomes after discontinuation, a tipping-point analysis, a between-arm contrast
+for parallel designs, and a doubly robust analysis. Their checks are limited.
 
 \textbf{Results.} We examined 72 combinations of preset, target and sample
 size. The solved rates reproduced the target dropout within 2.3 Monte Carlo
@@ -131,30 +135,34 @@ standard errors. At a population size of 400,000 participants per preset, the
 complete-case mean was biased under dependence on the baseline or previous
 outcome. A likelihood-based mean was not. Under dependence on the current
 outcome, the likelihood-based mean remained biased. In 48 comparisons with the
-stored cells of paper 02, the mean difference in rejection rate was $-0.0003$.
-The largest absolute $z$ was 2.27. A rerun at higher precision found null
-rejection rates about 0.01 higher than the stored cells. In the Hybrid design
+stored cells of paper 02, run at 1,500 replicates, the mean difference in
+rejection rate was $-0.00085$. The largest absolute $z$ was 2.50, and four
+comparisons had $|z|$ above 2. Null rejection rates were about 0.01 higher
+than the stored cells, and we have no explanation. In the Hybrid design
 with 1,600 participants, dropout changed the interaction coefficient by at
 most about 5 percent of its size. Complete-case analysis was biased under
 dependence on the observed history. Estimated inverse-probability weights
 removed that bias. They did not remove the bias under dependence on the
 current outcome. The dropout patterns of Hendrickson et al. reduced power by
-0.09 to 0.10, and by 0.24 at high dropout. Their figure and our reproduction
-agree on these values.
+0.08 to 0.10 in their figure and 0.09 to 0.10 in our reproduction, and by 0.24
+at high dropout in both. The levels of power did not agree. In 90 cells, 38
+had $|z|$ above 2, and our power was lower by about 0.03.
 
-\textbf{Conclusions.} The generality of the process is its main product. Three forms
-share one specification and can be combined. The process reproduces an earlier
-study and covers the
-standard mechanisms. The logistic presets realize the stated rate. A
+\textbf{Conclusions.} Three forms of the hazard share one specification and
+can be combined. The process covers the standard mechanisms. It reproduced the
+change in power from dropout in an earlier study, but not the level of power
+or the null rejection rates of the stored cells of paper 02. The logistic presets realize the stated rate. A
 likelihood-based analysis recovers the means under dependence on the observed
 history, and estimated weights match the true weights there. Under dependence
-on the unobserved outcome, no analysis that we ran removes the bias.
+on the unobserved outcome, no analysis that we ran removes the bias. In a parallel
+trial, the available-case contrast was biased only when dropout depended on a variable
+that changed the treatment effect. A doubly robust analysis removed that bias in our example.
 
 # Introduction
 
-Dropout is common in trials of repeated measures, whatever the design.
-This paper treats trials in general and gives most attention to aggregated
-N-of-1 trials, where dropout also changes the design. A participant who leaves
+Dropout is common in trials of repeated measures. This paper treats
+aggregated N-of-1 trials, where dropout also changes the design. The
+validation covers two designs and monotone dropout only. A participant who leaves
 during a crossover block leaves with an incomplete set of periods.
 The remaining participants may differ from those who left.
 
@@ -175,20 +183,580 @@ interaction.
 The process has three forms of the hazard. The logistic form is a linear
 predictor on the logit scale. The rank form scales a base hazard by a rank.
 The Hendrickson form is the process of an earlier simulation study. Any mix
-of the forms can be combined as competing causes. This generality is the main
-contribution of the paper. Every form shares one specification, one
-calibration step and one set of checks.
+of the forms can be combined as competing causes. Every form shares one
+specification, one calibration step and one set of checks.
 
 We follow the ADEMP structure for simulation studies
-[@morris2019using]. Section 2 reviews the literature on dropout
-models, robustness of analyses, simulation practice and incomplete
-crossover and N-of-1 data, which is the emphasis of the paper. Section 3 states the aims, the data-generating
-mechanisms, the estimands, the methods and the performance measures.
-Section 4 describes the process. Section 5 reports the checks and the
-results. Section 6 gives the limits. The studies are exploratory and
+[@morris2019using]. Section \@ref(sec-tutorial) is a tutorial for a reader who
+plans a trial. It explains the Rubin hierarchy, the standard and advanced methods
+for missing data, and a decision guide that links an anticipated pattern of
+attrition to an analysis. Section \@ref(sec-background) reviews the literature on
+dropout models, robustness of analyses, simulation practice and incomplete
+crossover and N-of-1 data, which is the emphasis of the paper. Section
+\@ref(sec-aims) states the aims, the data-generating mechanisms, the estimands,
+the methods and the performance measures. Section \@ref(sec-process) describes
+the process. Section \@ref(sec-results) reports the checks and the results.
+Section \@ref(sec-discussion) gives the limits. The studies are exploratory and
 we do not call them pre-specified or confirmatory.
 
-# Background
+# Tutorial: choosing a method for missing outcome data {#sec-tutorial}
+
+This section is written for a reader who plans a trial and has not worked with
+the Rubin hierarchy or with recent research on missing data. It defines the
+terms, describes the standard and advanced methods, and shows how the dropout
+process of this paper represents each mechanism. It ends with a decision guide
+that links an anticipated pattern of attrition to a primary analysis, to
+sensitivity analyses and to the setting of the process that can be simulated
+before the trial starts.
+
+We label each claim by its source. A claim marked as literature comes from the
+cited references and was not tested here. A claim marked as checked was
+verified by a simulation in this paper, and the section that reports it is
+named. A claim marked as inspected comes from reading the specification or the
+code. The tutorial describes methods that `gxn1` does not implement, and it
+says so each time.
+
+## Missing data in a trial {#sec-tut-basics}
+
+Each participant is scheduled for outcomes $Y_{i1}, \dots, Y_{iV}$ at $V$
+visits. A baseline value $Y_{i0}$ and covariates $X_i$ are recorded before
+treatment. The indicator $R_{it}$ equals 1 when $Y_{it}$ is observed and 0
+when it is not. The data an analyst sees are the observed outcomes and the
+indicators. The data the trial intended to collect are the full outcomes,
+observed and missing together.
+
+Three questions determine how to proceed. The first is why a value is missing.
+The answer is the mechanism, and the Rubin hierarchy classifies it. The second
+is in what pattern values are missing. The answer is the pattern, monotone or
+intermittent. The third is what the trial intends to estimate. The answer is
+the estimand. We take the three questions in turn and then combine them in a
+decision guide.
+
+## The Rubin hierarchy {#sec-tut-rubin}
+
+Rubin classified missing data by what the probability of missingness may depend
+on [@rubin1976inference]. The classes are nested, and each is defined below. The
+definitions apply to the outcome at one visit, with the history of the
+participant up to that visit taken as known when the visit is reached.
+
+```{r tut-rubin, echo = FALSE}
+rub <- data.frame(
+  Class = c('MCAR', 'MAR', 'MNAR'),
+  `Probability of missingness depends on` = c(
+    'Nothing in the outcomes, observed or not',
+    'Observed data only: baseline, covariates, earlier observed outcomes',
+    'Unobserved values: the missing outcome itself or an unobserved trait'),
+  `Example in a trial` = c(
+    'A sample is lost in transit, or a site closes',
+    'Participants with high symptom scores at visit 2 are likelier to leave before visit 3',
+    'Participants leave because they feel worse now, and the score at that visit is not recorded'),
+  `What an analysis needs` = c(
+    'Any unbiased method on the observed data. Precision falls.',
+    'A method that uses the observed history: likelihood, weighting, imputation',
+    'An explicit model of the missingness or of the missing values, with assumptions that the data cannot test'),
+  check.names = FALSE)
+knitr::kable(rub, booktabs = TRUE, longtable = FALSE,
+  caption = 'The three classes of the Rubin hierarchy.') |>
+  kableExtra::column_spec(2:4, width = '3.6cm')
+```
+
+MCAR means completely missing at random. MAR means missing at random. MNAR
+means missing not at random. The names invite confusion, because MAR does not
+mean that missingness is unrelated to the outcome. MAR allows a strong
+relation, provided the relation runs through data that were observed. The
+classes are nested in the sense that MCAR is a special case of MAR, and MAR is a
+special case of the general case, MNAR.
+
+Four practical points follow from the definitions.
+
+1. The class belongs to the mechanism together with the analysis. Suppose
+   dropout depends on the previous outcome. The mechanism is MAR for an
+   analysis that uses the previous outcomes, as a mixed model of all observed
+   visits does. The same mechanism acts like MNAR for an analysis that
+   discards the previous outcomes, as a comparison of last-visit completers
+   does.
+2. The observed data cannot separate MAR from MNAR. For any MNAR model there
+   is a MAR model that fits the observed data equally well. The choice is an
+   assumption, and the data cannot confirm it [@little2019statistical;
+   @molenberghs2007missing].
+3. Under MAR a likelihood-based analysis can ignore the process that caused the
+   missingness, provided the model for the outcomes is correct and the
+   parameters of the two processes are distinct. This property is called
+   ignorability. It is the reason that mixed models are the usual primary
+   analysis [@mallinckrodt2008recommendations].
+4. Under MNAR no analysis of the observed data is correct without an assumption
+   about the missing values. The responsible course is a primary analysis under
+   a stated assumption and sensitivity analyses that vary it
+   [@nrc2010prevention; @little2012prevention].
+
+## Patterns and causes of missing data {#sec-tut-patterns}
+
+A monotone pattern is dropout. Once a participant is missing at a visit, the
+participant is missing at every later visit. An intermittent pattern allows a
+participant to miss a visit and return. Crossover and N-of-1 trials with
+diaries or repeated assessments often show intermittent missingness. Parallel
+trials with scheduled clinic visits often show dropout. Many trials show both.
+
+Missingness has causes that differ in their relation to the outcome. Three are
+common. Administrative loss, such as a site closure, is usually unrelated to
+the outcome. Discontinuation of the study drug can follow a lack of effect or
+an adverse event. Withdrawal from the study is a separate event, and some
+participants who stop the drug remain in follow-up. The distinction matters
+because a participant who stopped the drug and stayed in the study provides
+outcomes after the event, while a participant who withdrew does not.
+
+The dropout process of this paper represents these ideas as follows.
+Monotone dropout is the default. The intermittent pattern adds a coefficient on
+the previous visit being missing, which controls how long a participant stays
+away. Competing causes combine specifications. A discontinuation model draws
+the time of stopping the drug and then a separate withdrawal step. These
+features are described in Section \@ref(sec-common) and in Section
+\@ref(sec-ext).
+
+## The estimand comes first {#sec-tut-estimand}
+
+The ICH E9(R1) addendum asks a trial to state the estimand before it chooses a
+method [@ich2019e9r1]. An estimand names the population, the outcome, the
+summary measure and the handling of intercurrent events. An intercurrent event
+is an event after the start of treatment that changes the interpretation of
+the outcome. Discontinuation of the study drug and use of rescue medication are
+examples.
+
+The addendum lists five strategies for an intercurrent event. The strategy
+decides which unobserved values count as missing data and which are simply not
+part of the target.
+
+```{r tut-estimand, echo = FALSE}
+est <- data.frame(
+  Strategy = c('Treatment policy', 'Hypothetical', 'Composite',
+               'While on treatment', 'Principal stratum'),
+  `Outcomes after the event` = c(
+    'Part of the target. They must be collected or modeled.',
+    'Not part of the target. They are treated as missing.',
+    'Not part of the target. The event is part of the outcome.',
+    'Not part of the target. Only outcomes before the event count.',
+    'Not part of the target. The target is a subgroup that is defined by the event.'),
+  `Usual analysis` = c(
+    'Collect all outcomes. Impute with a rule for those not collected.',
+    'Mixed model, weighting or imputation under MAR',
+    'Define a composite variable, such as a failure indicator',
+    'Analyze up to the event, for example by time to the event',
+    'Methods that estimate the stratum membership from covariates'),
+  `In gxn1` = c(
+    'Target computed. Outcomes after the event follow the post-discontinuation model.',
+    'Target computed. Mixed-model and weighted analyses available.',
+    'Not implemented',
+    'Not implemented',
+    'Not implemented'),
+  check.names = FALSE)
+knitr::kable(est, booktabs = TRUE,
+  caption = paste0('Strategies of the ICH E9(R1) addendum for intercurrent ',
+    'events, and their treatment in `gxn1`.')) |>
+  kableExtra::column_spec(2:4, width = '3.3cm')
+```
+
+The first two strategies matter most for dropout simulation. A treatment-policy
+target asks what happens to participants who stop the drug, so their later
+outcomes belong to the target. A hypothetical target asks what would have
+happened had they not stopped. The two targets differ whenever the drug effect
+disappears after discontinuation. The function `discontinue_targets()` returns
+both targets for a specification with a post-discontinuation model. Section
+\@ref(sec-ext) reports its checks.
+
+## Standard methods {#sec-tut-standard}
+
+This subsection describes the methods in common use. Each description gives the
+idea, the assumption about missingness, the main risk and the status in
+`gxn1`.
+
+**Complete-case and available-case analysis.** A complete-case analysis keeps
+participants with every scheduled outcome. An available-case analysis uses
+whatever is observed at each visit, such as the mean among those who attended
+the last visit. Both are valid under MCAR. Under MAR they are generally biased,
+because the participants who remain differ from those who left. Precision falls
+with the number of participants dropped. Both are implemented in `gxn1` as the
+available-case summary and the complete-case mean, and the checks of Sections
+\@ref(sec-population) and \@ref(sec-ladder) report their bias.
+
+**Single imputation, including last observation carried forward.** Single
+imputation replaces each missing value by one number, such as the last
+observed value, the baseline value or a mean. The method treats the imputed
+value as if it were observed, so the variance is too small. The bias can have
+either sign and depends on the trajectory of the outcome. The National Research
+Council panel advised against these methods as a primary analysis unless
+their assumptions are justified [@nrc2010prevention; @mallinckrodt2008recommendations].
+We did not implement single imputation as an analysis. A check in `gxn1`
+showed the reason in a simple case. Carrying the last observed value forward in
+a parallel trial targets a different quantity than the final-visit contrast, and
+it is biased even when dropout is completely at random. We corrected our own
+first available-case summary for this reason.
+
+**Likelihood-based mixed models.** A linear mixed model, or a mixed model for
+repeated measures, fits all observed outcomes with a model for the mean and the
+covariance of the repeated measures. It is valid under MAR when both are
+correctly specified and when the covariates that drive dropout are in the model
+[@mallinckrodt2001accounting; @mallinckrodt2008recommendations]. It is the
+usual primary analysis for a continuous outcome. It cannot repair dependence on
+the unobserved outcome. The engines `lmer`, `lme`, `glmmTMB` and `mmrm` of
+`gxn1` implement these analyses. In our checks the likelihood-based mean was
+unbiased when dropout depended on the baseline or the previous outcome. It
+remained biased when dropout depended on the current outcome (Section
+\@ref(sec-population)).
+
+**Inverse-probability weighting.** Weighting fits a model for the probability
+that a participant is still observed at each visit. Each observed outcome is
+then weighted by the inverse of that probability, so that participants who
+resemble those who left count more [@robins1995analysis; @seaman2013review].
+The method is valid under MAR when the dropout model is correct. Weights that
+are near zero in the denominator make the estimate unstable. The standard error
+must also account for the fact that the weights are estimated. The weights in
+`gxn1` are available as the true weights of the simulation and as weights
+estimated from the observed history. Section \@ref(sec-ipw) reports their
+behavior. In the mixed models the weights enter as precision weights, so the p values of those
+analyses are not valid and we use them for bias only. The between-arm analyses of
+Section \@ref(sec-ext) use the weights as estimating weights, with a variance that treats
+the weights as known or a bootstrap that refits them.
+
+**Multiple imputation.** Multiple imputation draws several plausible values for
+each missing value from a model fit to the observed data. The analyst fits the
+analysis model to each completed data set and pools the results with Rubin's
+rules, which add the between-imputation variance to the within-imputation
+variance [@little2019statistical; @carpenter2006comparison]. Under MAR with the
+same information it gives results close to those of a likelihood analysis. It
+has an advantage when auxiliary variables help predict missing values but are
+not in the analysis model. It also offers a route to the sensitivity analyses
+below. Multiple imputation is not implemented as an analysis in `gxn1`.
+
+**Doubly robust analysis.** An augmented weighting analysis combines the
+weights with an outcome model. Its estimate is consistent when either the
+weights or the outcome model is correct [@robins1994estimation;
+@bang2005doubly]. The advantage is protection against one mistaken model. The
+cost is the complexity of two models and a variance that is harder to compute.
+Section \@ref(sec-dr) reports the first version in `gxn1`.
+
+```{r tut-dr-numbers, include = FALSE}
+tl <- read.csv('data/missing-dr-lastvisit.csv', stringsAsFactors = FALSE)
+tb <- function(m, col) tl[[col]][tl$method == m]
+```
+
+In that check the available-case mean at the last visit was biased by
+`r sprintf('%.1f', tb('available case', 'bias'))` points
+(Monte Carlo SE `r sprintf('%.2f', tb('available case', 'mcse'))`). With true
+weights and an outcome model the bias was
+`r sprintf('%.2f', tb('true weights, outcome model', 'bias'))`
+(SE `r sprintf('%.2f', tb('true weights, outcome model', 'mcse'))`). With
+estimated weights alone it was
+`r sprintf('%.1f', tb('estimated weights only', 'bias'))`
+(SE `r sprintf('%.2f', tb('estimated weights only', 'mcse'))`). The outcome
+model carried most of the correction in this example. Weights alone were the
+least reliable option.
+
+```{r tut-summary, echo = FALSE}
+sm <- data.frame(
+  Method = c('Complete case, available case', 'Last observation carried forward',
+             'Mixed model, MMRM', 'Inverse-probability weighting',
+             'Multiple imputation', 'Doubly robust'),
+  `Valid when` = c('MCAR', 'Rarely. Needs a flat trajectory.',
+                   'MAR, with correct mean and covariance',
+                   'MAR, with a correct dropout model',
+                   'MAR, with a correct imputation model',
+                   'MAR, with either model correct'),
+  `Main risk` = c('Bias and lost precision under MAR',
+                  'Bias of either sign, too small a variance',
+                  'Misspecified covariance. Bias under MNAR.',
+                  'Unstable weights. Variance ignores the estimated weights.',
+                  'Imputation model omits a driver of dropout',
+                  'Both models wrong. Variance harder to obtain.'),
+  `In gxn1` = c('Implemented', 'Not implemented as an analysis',
+                'Implemented', 'Implemented, mixed-model p values not valid',
+                'Not implemented', 'First version'),
+  check.names = FALSE)
+knitr::kable(sm, booktabs = TRUE,
+  caption = 'Standard methods, the mechanism each needs, and its status in `gxn1`.') |>
+  kableExtra::column_spec(2:4, width = '3.5cm')
+```
+
+## Advanced methods for dependence on unobserved outcomes {#sec-tut-advanced}
+
+When dropout may depend on the unobserved outcome, three families of models
+describe the joint distribution of the outcomes and the missingness. They
+differ in what they factor first.
+
+A selection model specifies the outcome model and then the probability of
+missingness given the outcome, including the unobserved value
+[@diggle1994informative]. The hazard with a coefficient on the current outcome
+in `gxn1` is of this kind. A pattern-mixture model specifies the outcome
+distribution separately for each pattern of dropout and then averages over the
+patterns [@little1993pattern; @little1995modeling]. The post-discontinuation
+model of `gxn1` is of this kind, because the outcomes after the event follow a
+rule that differs from the outcomes before it. A shared-parameter model links
+the outcome and the dropout through a latent variable, such as a random effect
+that drives both [@wu1988estimation; @follmann1995approximate]. The latent
+coefficient of the logistic form in `gxn1` is of this kind.
+
+These models cannot be fit to the observed data without constraints, because
+the data do not identify the link between missingness and the unobserved
+values. Recent practice therefore pairs a primary analysis under MAR with
+sensitivity analyses [@nrc2010prevention; @cro2020sensitivity]. Three forms are
+in common use.
+
+1. Delta adjustment. The analyst adds a fixed amount $\delta$ to the values
+   imputed after the event, with $\delta$ chosen from clinical judgment or
+   from a fraction of the observed change. A variant adds $\delta$ at the
+   first visit after the event, $2\delta$ at the second, and so on, which
+   expresses a change of slope [@cro2020sensitivity]. `gxn1` generates both
+   forms as the `shift` and `slope` options of the discontinuation model.
+2. Tipping-point analysis. The analyst increases $\delta$ until the conclusion
+   of the trial changes. The value of $\delta$ at which this happens is the
+   tipping point. A tipping point is informative only when plausible values of
+   $\delta$ were stated in advance [@cro2020sensitivity]. The function
+   `missing_tipping()` requires the plausible range and reports it.
+3. Reference-based imputation. A participant who stops treatment is assumed to
+   follow the reference arm from then on. Several versions exist. Jump to
+   reference removes the drug effect at once. Copy increments in reference
+   applies the reference arm's changes from the participant's last value. Copy
+   reference imputes the whole path from the reference arm
+   [@cro2020sensitivity]. `gxn1` implements jump to reference. The other two
+   versions are planned.
+
+In `gxn1` these appear as scenarios for generating data. They are not
+imputation analyses. The tipping-point function shows how far an existing
+analysis moves as $\delta$ grows. An analysis that imputes with $\delta$ is not
+implemented, and Section \@ref(sec-ext) states the limits.
+
+## How the settings of the process map to the hierarchy {#sec-tut-map}
+
+Each setting of the dropout process falls in a class of the hierarchy by
+construction. The class assumes that the analysis uses the variables on which
+dropout depends. We read the class from the specification, so this table is
+inspected and not tested.
+
+```{r tut-map, echo = FALSE}
+mp <- data.frame(
+  Setting = c(
+    'Logistic, no coefficients',
+    'Logistic, baseline or biomarker',
+    'Logistic, previous outcome, with or without drug-state terms',
+    'Logistic, current outcome',
+    'Logistic, latent drug-response effect',
+    'Rank, none',
+    'Rank, baseline or previous outcome',
+    'Hendrickson',
+    'Cutoff',
+    'Competing causes',
+    'Intermittent, with persistence',
+    'Discontinuation model, with withdrawal'),
+  Class = c('MCAR', 'MAR', 'MAR', 'MNAR', 'MNAR', 'MCAR', 'MAR',
+            'MCAR plus MNAR', 'Class of its predictor, deterministic',
+            'The weakest class among the causes', 'MAR if the causes are',
+            'Depends on the rule after the event'),
+  Reading = c(
+    'Every outcome has the same probability of being missing',
+    'Dropout follows variables recorded before treatment',
+    'Dropout follows the observed history',
+    'Dropout follows the value that would have been recorded',
+    'Dropout follows an unobserved trait that also shapes the response',
+    'Same as logistic with no coefficients',
+    'Hazard scales with the rank of an observed variable',
+    'A flat part, and a part that rises with improvement from baseline',
+    'The participant leaves at the first visit when the predictor exceeds a cutoff',
+    'A participant leaves when any cause fires',
+    'Dependence on the previous visit being missing is on observed data',
+    'Pattern mixture. Withdrawal may be MCAR or depend on history.'),
+  check.names = FALSE)
+knitr::kable(mp, booktabs = TRUE,
+  caption = paste0('Settings of the dropout process and the class of the ',
+    'Rubin hierarchy that each belongs to by construction.')) |>
+  kableExtra::column_spec(c(1, 3), width = '4.6cm') |>
+  kableExtra::column_spec(2, width = '3cm')
+```
+
+The cutoff form deserves a note. Its hazard is 0 or 1, so a participant with a
+high enough predictor always leaves. Weights cannot repair the bias, because
+no observed participant had a positive probability of leaving. This is the
+positivity assumption, and the form is designed to violate it. We included the
+form to measure the strongest dependence, following Zhang [@zhang2023generate].
+
+## A worked example {#sec-tut-example}
+
+```{r tut-truth, include = FALSE}
+tt0 <- read.csv('data/missing-tutorial.csv', stringsAsFactors = FALSE)
+tutorial_truth <- unique(tt0$truth)
+```
+
+We simulated a parallel-group trial with six visits two weeks apart and 200
+participants in two equal arms. The estimand is the difference between the arms
+in the outcome at the final visit. We drew 1,000 replicates under each of five
+dropout settings, and we applied four analyses to the same data. The truth is
+the closed-form contrast of the complete data, `r sprintf('%.2f', tutorial_truth)`.
+
+```{r tut-example-code, eval = FALSE}
+library(gxn1)
+dz <- design_parallel(6, 2)
+sp <- spec_arm('F', 0.25)
+sp$missing <- missing_spec(rate = 0.3, unit = 'patient', coef = c(prev = 2))
+est <- estimand_between('treatment', 'last')
+base <- analysis_preset('contrast')
+analyses <- list(
+  `available case` = analysis(base, est),
+  `doubly robust` = analysis(modify_analysis(base, 'all', weights = 'dr'), est))
+simulate_multi(sp, dz, analyses, n = 200, t_half = 0.5, reps = 1000, seed = 101)
+```
+
+```{r tut-example, echo = FALSE}
+tt <- read.csv('data/missing-tutorial.csv', stringsAsFactors = FALSE)
+stopifnot(nrow(tt) == 17, all(tt$reps == 1000))
+tt$Setting <- ifelse(tt$mechanism == 'none', 'No dropout', tt$mechanism)
+out <- data.frame(
+  Dropout = tt$Setting, Analysis = tt$analysis,
+  Bias = sprintf('%.2f', tt$bias), `Monte Carlo SE` = sprintf('%.2f', tt$mcse),
+  Power = sprintf('%.2f', tt$power), check.names = FALSE)
+knitr::kable(out, booktabs = TRUE, row.names = FALSE, align = 'llrrr',
+  caption = paste0('Last-visit between-arm contrast in a parallel trial with ',
+    '200 participants and 1,000 replicates. Bias is the mean estimate minus the ',
+    'complete-data contrast. The patient-level dropout rate is 0.30, and 0.40 ',
+    'for the biomarker setting. The weighted analyses use normalized weights, ',
+    'and their standard errors treat the weights as known.'))
+```
+
+We read four lessons from Table \@ref(tab:tut-example).
+
+First, dropout cost power more than it cost bias in this trial. The available
+case contrast was within `r sprintf('%.2f', max(abs(tt$bias[tt$analysis == 'available case' & tt$mechanism %in% c('mcar', 'depends on previous outcome', 'depends on current outcome')])))`
+points of the truth under the three settings that depend on the outcome history
+or on nothing. Power fell from `r sprintf('%.2f', tt$power[tt$mechanism == 'none'])` with complete data to
+`r sprintf('%.2f', min(tt$power[tt$analysis == 'available case' & tt$mechanism != 'depends on biomarker']))`
+to `r sprintf('%.2f', max(tt$power[tt$analysis == 'available case' & tt$mechanism != 'depends on biomarker']))`.
+The reason is that a difference of arm means is robust to selection that acts
+alike in both arms when the effect is the same for every participant. This
+robustness does not extend to a quantity such as the mean of one arm.
+
+Second, bias appeared when dropout depended on a variable that also changed
+the treatment effect. In the biomarker setting the drug response depends on
+the biomarker, so the participants who stayed had a different average effect.
+The available-case bias was `r sprintf('%.2f', tt$bias[tt$mechanism == 'depends on biomarker' & tt$analysis == 'available case'])`
+(SE `r sprintf('%.2f', tt$mcse[tt$mechanism == 'depends on biomarker' & tt$analysis == 'available case'])`).
+The doubly robust analysis reduced it to
+`r sprintf('%.2f', tt$bias[tt$mechanism == 'depends on biomarker' & tt$analysis == 'doubly robust'])`
+(SE `r sprintf('%.2f', tt$mcse[tt$mechanism == 'depends on biomarker' & tt$analysis == 'doubly robust'])`),
+which is within two standard errors of zero. This depends on the outcome model.
+An earlier version of the model left out the interaction of the biomarker with
+the arm and left a bias of -0.91 (SE 0.13) in the same setting. The weights
+alone did not remove the bias, and the estimated weights left
+`r sprintf('%.2f', tt$bias[tt$mechanism == 'depends on biomarker' & tt$analysis == 'estimated weights'])`
+(SE `r sprintf('%.2f', tt$mcse[tt$mechanism == 'depends on biomarker' & tt$analysis == 'estimated weights'])`).
+
+Third, the weighted analyses without an outcome model were less efficient. The
+Monte Carlo standard error of the true-weights analysis reached
+`r sprintf('%.2f', max(tt$mcse[tt$analysis == 'true weights']))`,
+about twice that of the available case contrast, and the estimated weights left a bias of
+`r sprintf('%.2f', tt$bias[tt$mechanism == 'depends on previous outcome' & tt$analysis == 'estimated weights'])`
+(SE `r sprintf('%.2f', tt$mcse[tt$mechanism == 'depends on previous outcome' & tt$analysis == 'estimated weights'])`)
+when dropout depended on the previous outcome. This agrees with the check of
+Section \@ref(sec-dr). We would not use weights alone as the primary analysis
+for a last-visit contrast.
+
+Fourth, dependence on the current outcome caused little bias in this trial.
+The reason is that the current outcome is largely predicted by the previous
+one, which the analysis can observe for the participants who stayed.
+The result does not show that these analyses are safe under dependence on the
+unobserved outcome. It shows that the size of the bias depends on how much of
+the current outcome the observed history explains. The sensitivity analyses of
+the previous subsection are the tool for that question.
+
+## A decision guide {#sec-tut-decide}
+
+We propose six steps. They organize the reasoning and do not replace the
+protocol of a trial.
+
+1. State the estimand and the strategy for each intercurrent event, including
+   discontinuation of the study drug. The strategy decides which outcomes the
+   analysis needs to collect.
+2. Anticipate the attrition. Record the overall rate, when the loss occurs,
+   whether the pattern is monotone or intermittent, and the causes. Ask what
+   predicts leaving. Lack of effect points to the previous outcome. Adverse
+   events and feeling better point to the current outcome. Life events point to
+   nothing in the data.
+3. Choose a primary analysis that is valid under the class that step 2 makes
+   most plausible, and that uses every variable that predicts leaving.
+4. Choose sensitivity analyses that relax the assumption of the primary
+   analysis. Select the plausible range of $\delta$ before the data are
+   seen.
+5. Simulate the trial with the anticipated pattern, and with a worse one. Check
+   the bias, the rejection rate and the realized dropout. The dropout process of
+   this paper does this for a design and an analysis that the user specifies.
+6. Write the choices into the protocol or the statistical analysis plan,
+   including the retention targets and the handling of discontinued participants.
+
+```{r tut-decide, echo = FALSE}
+dd <- data.frame(
+  `Anticipated attrition` = c(
+    'Low, for reasons unrelated to the outcome, such as relocation',
+    'Moderate, after poor early response',
+    'Moderate or high, after the current outcome, such as an adverse event',
+    'Frail or less adherent participants leave, a trait that is not recorded',
+    'Missed visits that return, as in N-of-1 trials with diaries',
+    'Participants stop the drug and stay in follow-up',
+    'Several causes with different timing',
+    'High, above about 40 percent, for any reason'),
+  `Class to assume` = c('MCAR or MAR', 'MAR', 'MNAR', 'MNAR', 'MAR',
+                        'Depends on the estimand', 'Mixed', 'Any'),
+  `Primary analysis` = c(
+    'Mixed model with all observed outcomes',
+    'Mixed model with the earlier outcomes. Weighting or doubly robust as a check.',
+    'Mixed model under MAR, reported as an assumption',
+    'Mixed model under MAR, reported as an assumption',
+    'Mixed model with all observed outcomes',
+    'Treatment-policy analysis of collected outcomes, with a rule for the rest',
+    'Mixed model with the covariates that drive each cause',
+    'Mixed model, with the limits of the design stated'),
+  `Sensitivity analyses` = c(
+    'A check that the observed pattern matches the assumption',
+    'Delta adjustment and a tipping point',
+    'Delta adjustment, tipping point, reference-based scenario',
+    'Shared-parameter or pattern-mixture scenario',
+    'Per-visit weights as a check',
+    'Jump to reference, and a shift after the event',
+    'Cause-specific scenarios',
+    'Tipping point, and redesign to improve retention'),
+  `Setting to simulate in gxn1` = c(
+    'Logistic or rank, no coefficients',
+    'Logistic previous outcome, or rank on the previous outcome',
+    'Logistic current outcome, Hendrickson, cutoff',
+    'Logistic latent',
+    'Intermittent, with persistence',
+    'Discontinuation model with a withdrawal probability',
+    'Competing causes',
+    'Any of the above at the high rate'),
+  check.names = FALSE)
+knitr::kable(dd, booktabs = TRUE,
+  caption = paste0('A decision guide by anticipated pattern of attrition. The ',
+    'rate of 40 percent is a rule of thumb from judgment and was not ',
+    'validated here.')) |>
+  kableExtra::column_spec(1:5, width = '2.9cm')
+```
+
+Three cautions apply to Table \@ref(tab:tut-decide). The table links patterns to
+methods by the assumptions that the methods require. It does not report a
+head-to-head comparison of the methods in every row. The checked evidence is
+limited to the Hybrid and OL+BDC designs and to one parallel design, and to the
+analyses that `gxn1` implements. Multiple imputation, reference-based
+imputation and delta-adjusted imputation as analyses are described from the
+literature and were not run here.
+
+We close with three recommendations.
+
+1. Decide the estimand and the handling of discontinuation first. The choice of
+   a method follows from them.
+2. Treat the primary analysis as an assumption about the class of the mechanism.
+   Under MAR a mixed model that uses the history is the standard choice, and
+   weighting and doubly robust analyses serve as checks.
+3. Simulate the trial under the anticipated pattern and under a worse one before
+   the protocol is fixed. A dropout process that is calibrated and checked, as
+   the one of this paper, makes that simulation comparable across studies.
+
+
+# Background {#sec-background}
 
 We review two bodies of work. The first is the statistical literature on the robustness of longitudinal analyses to missing outcome data, together with the practice of generating missing data in simulations. The second is the literature on missing data in crossover, N-of-1 and single-case designs. Every reference below was checked against its bibliographic record, and the verification notes are kept with the paper. The search was bounded, so a statement that we found no work on a topic means only that our searches did not return any.
 
@@ -236,17 +804,29 @@ We found no review of how simulation studies of dropout calibrate the dropout ra
 
 The verified sources establish the framework, the behavior of likelihood-based and weighted analyses under dropout, and the guidance on reporting simulations. They include one aggregated N-of-1 simulation of dropout with a single mechanism [@hendrickson2020optimizing] and one with row-wise dropout and carryover [@gartner2023comparison]. They do not establish a simulation of aggregated N-of-1 designs, or of other designs in one framework, with four features. The first is a hazard-based process that spans the classical mechanisms. The others are a calibrated rate, a reported realized rate, and an evaluation of a biomarker-by-treatment interaction under carryover. This paper provides that process, checks it, and uses it for the analyses. The process is a single stage. It generates dropout but not the outcomes after treatment discontinuation, and it does not separate discontinuation from withdrawal from the study, as the estimand-aligned generators of the preceding subsection do. Section 6 lists these and other extensions as planned. We also provide three forms of the hazard that share one specification and can be combined as competing causes.
 
-# Aims and design of the study
+# Aims and design of the study {#sec-aims}
 
 **Aims.** We asked three questions. Does the process produce the dropout
 rate that is stated? Does it behave as the theory says under each mechanism?
 How does dropout change the bias and the power of the analyses of the
 biomarker-treatment interaction?
 
-**Data-generating mechanisms.** The outcome is generated by the extended
-DGP of paper 01 in the Hybrid design, with the parameters of Hendrickson
+**Data-generating mechanisms.** The outcome is generated by an extended
+DGP in the Hybrid design, with the parameters of Hendrickson
 et al. [@hendrickson2020optimizing] and a biomarker-response correlation of 0.25
-unless stated. Dropout is monotone. Table \@ref(tab:mechanisms) lists the
+unless stated. The DGP is built by the `gxn1` package. The correlation
+between processes at the same visit is $c_1 = 0.2$ in every study of this
+paper. The correlation between processes at different visits is $c_\times =
+0.1$ in the calibration, interaction and Figure 4 studies and 0.2 in the
+comparison with paper 02. The autoregressive correlation within a process is
+$\rho = 0.8$ in the calibration and interaction studies and $\rho = 0.7$ in
+the comparison with paper 02. Carryover decays from the last on-drug mean in
+the calibration and interaction studies. `gxn1` refuses a matrix that is not
+positive definite. The
+between-process structure of the calibration and interaction studies is the
+`decaying` structure of `gxn1`, and the extended DGP of paper 01 lists a
+separable structure. [verify: values read from the `gxn1` scripts and
+`R/presets.R` at commit cf06687, not from the stored output.] Dropout is monotone. Table \@ref(tab:mechanisms) lists the
 mechanisms.
 
 **Estimands.** The estimand for the population checks is the mean
@@ -263,7 +843,7 @@ For the analyses, the measures are bias, the empirical standard error, the
 ratio of the model-based to the empirical standard error, the rejection rate
 at the null and the power. Each is reported with its Monte Carlo standard error.
 
-# The dropout process
+# The dropout process {#sec-process}
 
 ## Hazard and specification
 
@@ -368,8 +948,9 @@ used ranks within each trial. Section \@ref(sec-paper02) examines whether this m
 The logistic, rank and Hendrickson forms differ in code but share a structure.
 We describe that structure because the planned extensions fit into it. It is a
 proposal in part. The combination of causes is implemented and tested, as
-described below. The single constructor is not implemented, and no result in this paper
-depends on a combination.
+described below. A single constructor, `missing_process()`, builds these objects from one
+call. It is a front end over the same code. It does not merge the forms or add a link, and no
+result in this paper depends on a combination.
 
 The structure has three parts and a separate analysis step.
 
@@ -396,7 +977,7 @@ fit <- data.frame(
            'Doubly robust analysis'),
   Part = c('Occurrence', 'Occurrence', 'Occurrence', 'Occurrence', 'Occurrence',
            'Pattern', 'After the event', 'Analysis'),
-  Reading = c('One cause with a logit link and the predictors of Section 4.1',
+  Reading = c('One cause with a logit link and the predictors of the hazard section',
               'One cause with a probability link on the percentile of a predictor',
               'Two causes, one flat and one that follows the current outcome',
               'Any number of causes, each with its own hazard',
@@ -473,7 +1054,7 @@ knitr::kable(mech, booktabs = TRUE,
     'describe it as rising with worsening.'))
 ```
 
-# Results
+# Results {#sec-results}
 
 ## Summary by form {#sec-byform}
 
@@ -617,8 +1198,9 @@ not the interaction.
 
 ## Agreement with the stored cells of paper 02 {#sec-paper02}
 
-Paper 02 stored the rejection rates of two analyses, A4 and A5, for 24 dropout
-cells. A5 adds the baseline row to A4. The cells cross MCAR and MAR, rates of 0.1, 0.2 and
+Paper 02 stored the rejection rates of two analyses, A4 and A4b, for 24 dropout
+cells. A4b adds the baseline row to A4. The stored files name them A4 and A5.
+The cells cross MCAR and MAR, rates of 0.1, 0.2 and
 0.3, $c_{bm}$ of 0 and 0.45, and total sample sizes of 35 and 70, with 500 trials
 each. We ran the process on the same 24 cells with 500 replicates each and a
 different random stream. This comparison sets the first eligible visit to the
@@ -629,11 +1211,11 @@ so that null rates near zero do not give a vanishing standard error.
 
 There were 48 comparisons. The mean difference (this process minus the stored
 cells) was $-0.0003$. The mean of $z$ was 0.16 and its SD was 1.00. One
-comparison had $|z|$ above 2 (A5 at MAR 0.2, $c_{bm} = 0$, $N = 35$, 0.054
+comparison had $|z|$ above 2 (A4b at MAR 0.2, $c_{bm} = 0$, $N = 35$, 0.054
 against 0.026, $z = 2.27$) and none had $|z|$ above 3. About two comparisons
 above 2 are expected by chance in 48. The mean differences by group were
-$+0.008$ (A4, $c_{bm} = 0$), $-0.011$ (A4, $c_{bm} = 0.45$), $+0.010$ (A5,
-$c_{bm} = 0$) and $-0.009$ (A5, $c_{bm} = 0.45$), with no systematic sign in
+$+0.008$ (A4, $c_{bm} = 0$), $-0.011$ (A4, $c_{bm} = 0.45$), $+0.010$ (A4b,
+$c_{bm} = 0$) and $-0.009$ (A4b, $c_{bm} = 0.45$), with no systematic sign in
 the power cells.
 
 The realized share of incomplete series was 0.103, 0.203 and 0.298 under MCAR
@@ -656,9 +1238,9 @@ n4 <- nl('A4')
 n5 <- nl('A5')
 ```
 
-We reran the 24 cells at 1,500 replicates. The stored side has 500 trials per cell, so the combined standard error falls only from about 0.0246 to 0.0236. The 48 comparisons gave a mean difference of `r sprintf('%.4f', mean(pp$diff))`, a mean $z$ of `r sprintf('%.2f', mean(pp$z))` and a standard deviation of $z$ of `r sprintf('%.2f', sd(pp$z))`. There were `r sum(abs(pp$z) > 2)` comparisons with $|z|$ above 2 and none above 3. Three of the four were A5 null cells at $N = 35$, with stored rates of 0.032, 0.026 and 0.030 against 0.056, 0.045 and 0.054 here.
+We reran the 24 cells at 1,500 replicates. The stored side has 500 trials per cell, so the combined standard error falls only from about 0.0246 to 0.0236. The 48 comparisons gave a mean difference of `r sprintf('%.4f', mean(pp$diff))`, a mean $z$ of `r sprintf('%.2f', mean(pp$z))` and a standard deviation of $z$ of `r sprintf('%.2f', sd(pp$z))`. There were `r sum(abs(pp$z) > 2)` comparisons with $|z|$ above 2 and none above 3. Three of the four were A4b null cells at $N = 35$, with stored rates of 0.032, 0.026 and 0.030 against 0.056, 0.045 and 0.054 here.
 
-This pattern is systematic in the null cells. The stored null rates average `r sprintf('%.3f', n4['old'])` for A4 and `r sprintf('%.3f', n5['old'])` for A5, and ours average `r sprintf('%.3f', n4['new'])` and `r sprintf('%.3f', n5['new'])`. The pooled differences are `r sprintf('%.4f', n4['d'])` (standard error `r sprintf('%.4f', n4['se'])`) for A4 and `r sprintf('%.4f', n5['d'])` (`r sprintf('%.4f', n5['se'])`) for A5, treating the 12 cells as independent. We have no explanation. The 500-replicate run showed the same difference, and both runs share the stored cells, so more replicates on our side cannot resolve it. The power cells agree within Monte Carlo error.
+This pattern is systematic in the null cells. The stored null rates average `r sprintf('%.3f', n4['old'])` for A4 and `r sprintf('%.3f', n5['old'])` for A4b, and ours average `r sprintf('%.3f', n4['new'])` and `r sprintf('%.3f', n5['new'])`. The pooled differences are `r sprintf('%.4f', n4['d'])` (standard error `r sprintf('%.4f', n4['se'])`) for A4 and `r sprintf('%.4f', n5['d'])` (`r sprintf('%.4f', n5['se'])`) for A4b, treating the 12 cells as independent. We have no explanation. The 500-replicate run showed the same difference, and both runs share the stored cells, so more replicates on our side cannot resolve it. The power cells agree within Monte Carlo error.
 
 ## Bias of the interaction estimate by mechanism {#sec-ladder}
 
@@ -757,20 +1339,27 @@ The post-discontinuation model separates stopping the drug from leaving the
 study. The hazard draws the discontinuation time from the outcomes the
 participant would have had on continuing. After that visit the outcomes
 continue, shift by $\delta$ over a stated number of visits, change in slope by
-$\delta$ per visit, or lose the mean drug contribution (a jump to reference).
+$\delta$ per visit, or lose the mean drug contribution (a jump to reference). Three further
+options are mean-shift versions of reference-based rules. The drug
+contribution can decay with the carryover half-life from the last visit before
+the event. The participant can keep the last level and take the reference
+increments (copy increments). The whole path can follow the reference mean
+(copy reference). None of the three draws new residual variation.
 Withdrawal is drawn last, among the discontinued only, with a stated
 probability at each visit. The share of discontinued participants whose later
-outcomes are observed is reported as a result of that probability. Two
-options of the plan, a decay of the drug effect and copy increments in
-reference, are not implemented. The hazard uses the outcomes before the event.
+outcomes are observed is reported as a result of that probability. The hazard uses the outcomes before the event.
 The exact order, in which each outcome is formed after the hazard at its
 visit, is not implemented. With no change after the event and withdrawal of
 every discontinued participant, the draws equal those without the model.
 A function returns the hypothetical target, from the outcomes had no one
 discontinued, and the treatment-policy target, from the outcomes after
 discontinuation. The two coincide when nothing changes and differ under a
-shift. Reporting bias against these targets inside the study grid is not yet
-implemented.
+shift. The study grid reports the bias of each analysis against both targets, as
+the mean estimate minus the target with the Monte Carlo standard error of the
+mean. The targets are on the scale of the paired contrast, so the bias of an
+analysis on another scale is not comparable. With no discontinuation model the
+two targets coincide, and under MCAR the bias in our test was within four
+standard errors of zero.
 
 The tipping-point function sweeps $\delta$ and reports, for each analysis,
 the mean estimate and the rejection rate with the two targets. It interpolates
@@ -778,8 +1367,54 @@ the value of $\delta$ at which the estimate or the rejection rate crosses a
 stated level. The plausible range of $\delta$ is a required argument and is
 reported with the result, because a tipping point found by search can
 influence interpretation [@cro2020sensitivity]. The analyses do not use $\delta$. The
-output shows how far their conclusions move. Our test covers the output
-structure and the case with no crossing. We have not tested a crossing against a closed form.
+output shows how far their conclusions move. Our tests cover the output
+structure, the case with no crossing, and a crossing. Because the draws are shared across the
+grid and the shift is additive, the mean estimate is linear in $\delta$. The interpolated
+tipping point then matched a direct simulation at that value, which is a check of the
+interpolation and not of an analytic closed form.
+
+A between-arm treatment contrast for parallel-group designs is also implemented
+in a first version, through the same analysis interface. Each participant is
+summarized by the average, the last value or the slope over the visits, and the
+arms are compared with the pooled-variance $t$ test. With complete data, the
+simulated estimate and power agreed with the closed form within three Monte Carlo
+standard errors for the three summaries (600 replicates, 200 participants), and
+the interaction estimate agreed as well. An allocation of two to one
+agreed with the closed form in the same way. Under dropout, the available-case
+summary uses the observed visits. The weighted forms use the normalized
+weighted mean of each visit in each arm, with the scheduled visit weights, and
+the doubly robust form uses the completed data. The person-level values carry the
+influence function of the weighted means, so the contrast of the arms has the
+variance for known weights. A participant bootstrap that refits the weights and
+the outcome model is available as an option. Our first weighted summary was the
+unnormalized Horvitz-Thompson form. Its estimates were unstable, with an empirical
+standard deviation of 17 for the true weights in a null check, against 5.6
+for the normalized form. In a check under the null with dependence on the
+previous outcome, the rejection rate of the normalized weighted analyses was
+0.03 to 0.04 (100 replicates), and the ratio of the mean standard error to the
+empirical standard deviation was between 0.94 and 1.10. These checks are small and
+do not establish the size of the test across settings.
+
+The last-visit contrast was also fitted by a mixed model for repeated measures
+with an unstructured covariance, which is the analysis assumed by the retention
+formula of Lu, Luo and Chen implemented in `longpower::power.mmrm()`. With
+complete data, the formula gave power 0.867 for 200 participants and the closed
+form gave 0.864. With 30 percent of participants leaving completely at random,
+the formula with the retention at each visit gave 0.788 and the simulation gave
+0.808 (SE 0.020, 400 replicates), which is within one standard error. The available-case
+contrast gave 0.748 (SE 0.022) in the same trials, so discarding the
+participants who left earlier lost power that the repeated-measures analysis kept.
+The formula assumes missing completely at random, so we did not
+compare it with the simulation under dependence on outcomes.
+
+The principal-stratum target is also implemented for designs in which every
+participant receives both treatments. It is defined on the potential
+completion indicator of the draw, and the function reports the effect in the stratum
+and in everyone, with the share of participants in the stratum. Under MCAR the
+two effects agreed within Monte Carlo error, and a dependence on the
+biomarker separated them in our test. Parallel designs are refused because the stratum
+cannot be identified there. We did not compare the result with the closed form of
+Matthews et al.
 
 ## Doubly robust analysis, first version {#sec-dr}
 
@@ -863,6 +1498,50 @@ The available-case test rejects
 `r sprintf('%.3f', db$size_available[db$mechanism == 'mar_previous' & db$estimand == 'treatment' & db$n == 400])`
 of the time in that cell, against a nominal 0.05.
 
+**Checks across designs and engines.** We repeated the check in two within-participant designs, the Hybrid design and an
+alternating design with eight visits, with 400 participants and 150 replicates per cell.
+Dropout depended on the previous outcome at strength 1, with 30 percent of participants leaving.
+The contrast engine, the `lmer` model and the `lme` model with a CAR1 residual were each fitted
+as available case and with the doubly robust pseudo-outcomes (script 12).
+Table \@ref(tab:dr-designs) gives the bias against the same analysis with no dropout.
+
+```{r dr-designs, echo = FALSE}
+dd <- read.csv('data/missing-dr-designs.csv', stringsAsFactors = FALSE)
+alt <- dd[!dd$null & dd$analysis != 'contrast, doubly robust, bootstrap', ]
+key <- function(d, w) alt[alt$design == d & alt$dropout == w, ]
+rows <- do.call(rbind, lapply(unique(alt$design), function(dn) {
+  z <- key(dn, 'none'); y <- key(dn, 'previous outcome')
+  lab <- sub(', (available case|doubly robust)$', '', unique(y$analysis))
+  do.call(rbind, lapply(unique(lab), function(l) {
+    g <- function(w, kind) {
+      i <- y$analysis == paste0(l, ', ', kind); j <- z$analysis == paste0(l, ', ', kind)
+      b <- y$mean_estimate[i] - z$mean_estimate[j]
+      se <- sqrt(y$mcse[i]^2 + z$mcse[j]^2)
+      sprintf('%.2f (%.2f)', b, se)
+    }
+    data.frame(Design = dn, Analysis = l, `Available case` = g(1, 'available case'),
+               `Doubly robust` = g(1, 'doubly robust'), check.names = FALSE)
+  }))
+}))
+knitr::kable(rows, booktabs = TRUE, row.names = FALSE,
+  caption = paste0('Bias of the treatment estimate under dropout that depends on the previous ',
+    'outcome, against the same analysis with no dropout. Monte Carlo standard errors in parentheses. ',
+    'The sign of the `lmer` and `lme` coefficients is that of the drug indicator.'))
+```
+
+In the Hybrid design the doubly robust analysis moved the contrast estimate close to its no-dropout value,
+and the available-case estimate stayed above it. The `lmer` version moved close to its no-dropout value, and the `lme` version moved by less. In the alternating
+design the biases were small for every analysis. Because the drug-process mean is the only part set to zero
+in the null runs, the Hybrid design does not have a zero treatment contrast under the null, and the size
+cannot be read from it. In the alternating design the rejection rate under the null was
+`r sprintf('%.2f', dd$rejection[dd$design == 'alternating' & dd$dropout == 'previous outcome' & dd$null & dd$analysis == 'contrast, doubly robust'])`
+for the contrast with doubly robust pseudo-outcomes and
+`r sprintf('%.2f', dd$rejection[dd$design == 'alternating' & dd$dropout == 'previous outcome' & dd$null & dd$analysis == 'contrast, doubly robust, bootstrap'])`
+(60 replicates, 25 resamples) for the bootstrap version. These are within about two
+Monte Carlo standard errors of 0.05, and 150 replicates cannot show a small inflation. The ratio of the mean model standard error to the empirical
+standard deviation was between 0.95 and 1.25 across the cells. The `lmer` model overstated the
+standard error by about 25 percent, with or without the pseudo-outcomes.
+
 **Limits.** We note five limits.
 
 1. The doubly robust size is between
@@ -913,7 +1592,7 @@ ag4 <- ag4[match(c('balanced', 'biased', 'flat', 'high'), ag4$censor), ]
 
 Only 90 of the 140 cells could be run. The process of Hendrickson et al. cannot be built at $c_{bm} = 0.6$ in the Hybrid, OL+BDC and CO designs without repairing a non-positive-definite covariance matrix, and gxn1 refuses the repair. All cells with carryover in the second panel fail for the same reason. The 90 cells run are $c_{bm} \in \{0, 0.3\}$ in all four designs and $c_{bm} = 0.6$ in OL.
 
-Power agrees with the printed values. The correlation over the `r nrow(f4)` cells is `r sprintf('%.3f', cor(f4$power_pub, f4$power_new))`. The mean difference (gxn1 minus printed) is `r sprintf('%.3f', mean(f4$diff))`, with `r sprintf('%.3f', mean(f4$diff[f4$c_bm == 0]))` in the null cells and `r sprintf('%.3f', mean(f4$diff[f4$c_bm > 0]))` in the power cells. There are `r sum(abs(f4$z) > 2)` cells with $|z|$ above 2 and `r sum(abs(f4$z) > 3)` above 3. The printed values come from 500 replicates, so their standard error is up to 0.022.
+The levels of power do not agree with the printed values within sampling error. The correlation over the `r nrow(f4)` cells is `r sprintf('%.3f', cor(f4$power_pub, f4$power_new))`. The mean difference (gxn1 minus printed) is `r sprintf('%.3f', mean(f4$diff))`, with `r sprintf('%.3f', mean(f4$diff[f4$c_bm == 0]))` in the null cells and `r sprintf('%.3f', mean(f4$diff[f4$c_bm > 0]))` in the power cells. There are `r sum(abs(f4$z) > 2)` cells with $|z|$ above 2 and `r sum(abs(f4$z) > 3)` above 3. The printed values come from 500 replicates, so their standard error is up to 0.022. The next paragraph shows that the effect of dropout on power agrees.
 
 The part that concerns this paper is the effect of the dropout patterns. Table \@ref(tab:fig4-table) gives the mean change in power from no dropout in the 28 power cells where the printed no-dropout power is at least 0.30.
 
@@ -933,28 +1612,30 @@ The patterns are reproduced in their effect. Balanced, flat and biased dropout, 
 
 The gxn1 power is about 0.03 lower in the power cells, and we did not find the cause. It is largest for OL+BDC at $c_{bm} = 0.3$ ($-0.061$) and for OL at $c_{bm} = 0.6$ ($-0.058$). The candidates are untested. The printed analysis was described as an MMRM, and our analysis is a random-intercept mixed model. The printed figure used extracted parameter objects, and we used the stored parameters of the original DGP. A separate run with the extended DGP of this series gives much lower power. That run is not comparable with the printed figure, because the extended DGP differs from the one that produced it.
 
-# Discussion and limits
+# Discussion and limits {#sec-discussion}
 
 We described a dropout process in which the usual mechanisms are settings.
 The process met four checks. Applied to the interaction, it gave three
 results. First, the effect of dropout on the coefficient is small at 1,600
 participants. Second, estimated weights match the true weights when the
 observed history carries the cause. Third, no analysis we ran removes bias
-when dropout depends on the current outcome. The rates it reports are the rates it
-realizes, to within the Monte Carlo error stated in Section
-\@ref(sec-calibration). A likelihood-based mean recovers the analytic
-mean under dependence on the observed history. The process reproduces the
-rejection rates of an earlier study. Under dependence on the current
+when dropout depends on the current outcome. The logistic presets realize the stated rates to within the Monte Carlo
+error stated in Section \@ref(sec-calibration). The rank presets realize
+rates below the nominal value (limit 5 below). A likelihood-based mean recovers the analytic
+mean under dependence on the observed history. The process reproduces the power cells of paper 02 within Monte Carlo
+error and the change in power from dropout of Hendrickson et al. It does
+not reproduce the null rejection rates of paper 02, which are about 0.01
+higher here, or the level of power of Hendrickson et al., which is about 0.03
+lower here. Under dependence on the current
 outcome the likelihood-based mean remains biased, as theory predicts.
 
-The main product of this work is the generality of the process. Three forms of
-the hazard share one specification, and any mix of them can be combined as
-competing causes. We checked each form alone. We did not use a combination in a
+Three forms of the hazard share one specification, and any mix of them can be
+combined as competing causes. We checked each form alone. We did not use a combination in a
 study, and no result here depends on one. Three limits apply to the generality.
-The single constructor with a link for each cause is not decided. The causes
-have no behavior of their own after the event, so they differ only in their
-hazards. The combination was tested only for its mask, its weights and its
-incomplete fraction.
+A link for each cause is not implemented. A cause can carry its own model for
+the outcomes after the event. The combination was tested for its mask, its
+weights, its incomplete fraction, and the shift and withdrawal of each cause, and not
+in a study of bias.
 
 The checks have limits.
 
@@ -984,53 +1665,75 @@ The checks have limits.
    The printed values were transcribed by hand. The power shortfall of about
    0.03 is unexplained.
 
-Dropout of other kinds was not studied. We did not simulate intermittent
-missingness, and the process implements only the monotone pattern. We did not
-study imputation or controlled sensitivity analysis [@cro2020sensitivity].
+The results of this paper use the monotone pattern. The intermittent pattern, the
+outcomes after discontinuation and the tipping point are implemented and tested
+(Section \@ref(sec-ext)), but we did not use them in a study of the bias of the analyses
+across designs. We did not study imputation or controlled sensitivity analysis beyond the
+tipping-point output [@cro2020sensitivity].
 Section \@ref(sec-dr) gives a first version of a doubly robust analysis, with limits.
-We did not study how the choice of estimand for discontinuation changes the
-target [@ich2019e9r1]. The mechanisms are assumptions, not fitted models, and
+The choice of estimand for discontinuation changes the target
+[@ich2019e9r1]. We computed the two targets and did not study the bias of the analyses against
+each in a grid. The mechanisms are assumptions, not fitted models, and
 the data cannot choose among them [@mitroiu2024possible]. Every analysis here
 is of the Hybrid and OL+BDC designs and targets the biomarker-by-treatment
-interaction. A between-arm treatment contrast in a parallel-group design was
-not studied.
+interaction. The exceptions are the between-arm checks of Section \@ref(sec-ext) and the worked
+example of Section \@ref(sec-tutorial), which use one parallel design with six visits.
 
-**Planned extensions.** The following are planned for the `gxn1` process. Apart
-from the first version of the doubly robust analysis, none is implemented in the version
-used here, and none is validated in this paper.
-Each statement above that it was not studied will be revised when the
-corresponding extension is implemented and checked.
+**Extensions and their status.** The following extensions of the `gxn1` process were planned. Each
+item states what is implemented. All are first versions, and none is validated beyond
+the checks reported in this paper. A statement above that something was not studied
+is to be revised when the corresponding extension has been used in a study.
 
-1. A stated estimand strategy for discontinuation. The two targets are computed (Section \@ref(sec-ext)). The bias measured
-   against that target, as well as against the paired
-   complete-data fit used here.
+1. A stated estimand strategy for discontinuation. Implemented as a first version: the two targets are computed, and the study grid
+   reports the bias of each analysis against them (Section \@ref(sec-ext)).
+   The grid has not been run for a published table, and the strategies of
+   while-on-treatment and composite are not implemented.
 2. Implemented as a first version: intermittent missingness, a missing outcome that is followed by an observed
    one, with a rate stated per outcome.
-3. First version implemented (shift, slope and jump to reference; decay and copy increments remain planned): a model for outcomes after discontinuation (a shift, a washout, or a
+3. First version implemented (shift, slope, jump to reference, decay, copy increments and copy reference, as mean shifts): a model for outcomes after discontinuation (a shift, a washout, or a
    reference-based rule), with a separate step for withdrawal from the study
    among those who discontinued, and a stated share of post-discontinuation
    outcomes that are observed.
 4. First version implemented: pattern-mixture and delta-adjusted scenarios, with a tipping-point output. A multiple-imputation analysis is not included.
-5. A between-arm treatment contrast in parallel-group designs. The scope of
-   this paper is to be broadened to trial designs generally when this lands.
-   Cause-specific discontinuation, with its own hazard, strategy and
-   post-discontinuation behavior for each reason, and a principal-stratum
-   target for crossover designs, are planned as well.
-6. Presets and controls for these in the `gxn1shiny` application.
+5. Between-arm treatment contrast in parallel-group designs: implemented with the available-case, weighted, doubly robust and
+   repeated-measures analyses and unequal allocation (Section \@ref(sec-ext)). The scope of
+   this paper is to be broadened to trial designs generally. A cause now carries its own
+   post-discontinuation model, and a principal-stratum target is computed for crossover and
+   Hybrid designs. The comparison of the principal stratum with the closed form of Matthews et al.
+   was not made.
+6. Presets and controls for these in the `gxn1shiny` application: implemented for the pattern, the
+   outcomes after the event, the tipping point and the between-arm simulation, and checked in a
+   browser-driven test. A grid of the study layer with a downloadable table is not implemented.
 7. Implemented: a cutoff form of the hazard for the strongest dependence, and reporting of
    the expected number of dropout patterns and of the strength of dependence
    [@zhang2023generate].
 8. A generated table of presets and specification fields, so that the tables of
    this paper are read from the code and not typed.
-9. A doubly robust analysis beyond the first version: versions for the
-   mixed-model analyses, a variance that accounts for the estimated weights
-   and outcome model, and checks across designs.
-10. The common parameterization of Section \@ref(sec-common), as one
-    constructor with a link for each cause, if it is adopted.
+9. A doubly robust analysis beyond the first version: the mixed-model analyses can use the
+   pseudo-outcomes, a participant bootstrap that refits the weights and the outcome model is available,
+   and the checks across designs are reported in Section \@ref(sec-dr). The bootstrap and the
+   mixed-model versions are checked in a limited set of cells.
+10. The common parameterization of Section \@ref(sec-common): a single constructor,
+    `missing_process()`, is implemented as a front end. The merge of the internal
+    forms and the link for each cause are not implemented.
 
 # Glossary {-}
 
-- **A-ladder.** The analyses A0 to A5 of paper 02.
+- **A-ladder.** The analyses A0b to A4b of paper 02, each fitted with the
+  baseline row. The same analyses without the row are A0 to A4. Stored files
+  of paper 02 that this paper reads name A4b as A5.
+- **a0b, a1b, a4b.** Model labels of `gxn1`. The suffix b marks a fit with the
+  baseline row. The model a0b is a linear mixed model with a random
+  intercept. The model a1b adds a continuous-time AR(1) residual
+  correlation. The model a4b is A4b of paper 02.
+- **Available-case analysis.** A fit to all observed rows.
+- **Biomarker-response correlation ($c_{bm}$).** The correlation between the
+  biomarker and the drug-response component on drug.
+- **Between-process correlation ($c_1$, $c_\times$).** The correlation between
+  two processes at the same visit ($c_1$) and at different visits
+  ($c_\times$).
+- **CO.** A two-period crossover design.
+- **Complete-case analysis.** A fit to the participants with every visit.
 - **Complete-case mean.** The mean of the observed outcomes at a visit.
 - **Dropout.** Monotone missingness: a participant who is missing at one visit
   is missing at every later visit. 'Missing outcome' is the general term and
@@ -1039,6 +1742,8 @@ corresponding extension is implemented and checked.
   participants and a part that follows the outcome. The implementation
   follows the code of commit 58b32a9, in which the second part rises with
   improvement from baseline.
+- **Hybrid design.** Open-label titration, then blinded discontinuation, then
+  a brief crossover.
 - **Intercurrent event.** An event after the start of treatment that affects the
   interpretation or the existence of the outcome measurements, for example
   discontinuation of the assigned treatment [@ich2019e9r1]. Discontinuation
@@ -1050,20 +1755,38 @@ corresponding extension is implemented and checked.
   multivariate normal outcome with a monotone pattern.
 - **Patient unit.** A dropout rate stated as the fraction of participants whose
   series is incomplete.
+- **OL.** The open-label design.
+- **OL+BDC.** Open-label titration followed by blinded discontinuation.
 - **Occasion unit.** A dropout rate stated as the average hazard at each
   eligible visit.
 - **Oracle weights.** Inverse-probability weights computed from the true
   dropout hazard. They are a diagnostic, because an analyst does not know them.
 - **Preset.** A named setting of the dropout specification.
+- **`spec_arm('F', c)`.** The `gxn1` specification of arm F of its power
+  simulation, with biomarker-response correlation $c$: a first-order
+  autoregressive kernel, a `decaying` between-process structure, a
+  correlation that decays after discontinuation, and carryover that decays
+  from the last on-drug mean.
+- **Strength 2 (suffix s2).** A dependence of the dropout hazard of 2 log odds
+  per standard deviation in place of 1.
 
 # Abbreviations {-}
 
 ADEMP, aims, data-generating mechanisms, estimands, methods and
-performance measures. CR2, bias-reduced cluster-robust variance estimator.
-DGP, data-generating process. MAR, missing at random. MCAR, missing completely
-at random. MNAR, missing not at random. SD, standard deviation.
+performance measures. CENT, CONSORT extension for N-of-1 trials. CONSORT,
+Consolidated Standards of Reporting Trials. CR2, bias-reduced cluster-robust
+variance estimator. DGP, data-generating process. DR, doubly robust.
+GEE, generalized estimating equations. ICH, International Council for
+Harmonisation. MAR, missing at random. MCAR, missing completely
+at random. MCSE, Monte Carlo standard error. MMRM, mixed model for repeated
+measures. MNAR, missing not at random. SD, standard deviation.
 
 # Reproducibility {-}
+
+The simulation code is not in the repository of this paper. It lives in the
+external `gxn1` package. Every simulated number in this paper comes from that
+package and from scripts in its `analysis/scripts` directory. Nothing in this
+repository regenerates Sections \@ref(sec-calibration) to \@ref(sec-figure4).
 
 The process is implemented in the `gxn1` package (`R/missing.R` and
 `R/missing-study.R`). The scripts that produced the numbers in Sections
@@ -1082,6 +1805,33 @@ this paper. The tests are in `inst/tinytest/test-missing-validation.R` and
 `inst/tinytest/test-missing-ipw.R`. The comparison with
 paper 02 used the stored cells in
 `analysis/data/carryover-sensitivity/published/a5-baseline/all.rds`.
+
+# Availability of code and data {-}
+
+- **Code.** The `gxn1` package, version 0.0.0.9000, repository
+  `https://github.com/rgt47/gxn1`. The data files that record a commit
+  (`missing-presets.csv`, `missing-spec-fields.csv`, `missing-dr-contrast.csv`,
+  `missing-dr-lastvisit.csv`) record commit cf06687 of 2026-12-10. The other
+  data files record no commit. [verify: the repository was at commit
+  726ab5c with uncommitted changes in the working tree when this section was
+  written, 2026-12-10.]
+- **Scripts.** `01-missing-calibration.R`, `02-missing-population.R`,
+  `03-missing-paper02-dropout.R`, `04-missing-ipw-bias.R`,
+  `05-missing-paper02-script77.R`, `06-missing-figure4.R`,
+  `09-missing-presets.R` and `10-missing-dr.R`, in `analysis/scripts` of
+  `gxn1`. Seeds are set in the scripts. The data files do not record them.
+- **Data.** The 11 files in the `data` directory of this paper
+  (`missing-calibration.csv`, `missing-population.csv`,
+  `missing-paper02-dropout-reps1500.csv`, `missing-script77-reps2500.csv`,
+  `missing-figure4-published-reps2000.csv`, `missing-ipw-bias-summary.csv`,
+  `missing-ipw-truncation.csv`, `missing-dr-contrast.csv`,
+  `missing-dr-lastvisit.csv`, `missing-presets.csv` and
+  `missing-spec-fields.csv`). They are copies of the output of the scripts.
+- **Stored cells of paper 02.**
+  `analysis/data/carryover-sensitivity/published/a5-baseline/all.rds` and
+  `analysis/data/carryover-sensitivity/published/baseline-visit`.
+- **Not available.** The output of the 500-replicate comparison with paper 02
+  (Section \@ref(sec-paper02)) and a code DOI.
 
 # References {-}
 

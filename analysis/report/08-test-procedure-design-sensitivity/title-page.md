@@ -60,8 +60,10 @@ of interest.
 \bigskip
 
 **Data availability statement.** Per-replicate Monte Carlo outputs
-(40 cells: 5 procedures by 2 effect sizes by 4 sample sizes; 1000
-replicates per power cell and 2000 per null cell; 60,000 fits),
+(56 cells: 7 procedure variants by 2 effect sizes by 4 sample sizes;
+the variants are the six procedures and the normal-reference version
+of the Mancl-DeRouen test; 1000 replicates per power cell and 2000
+per null cell; 84,000 stored procedure-level results),
 cell-level summaries, the recomputed Mancl-DeRouen $t$-reference
 summary, the working protocol, and the driver scripts (including the
 inline Mancl-DeRouen sandwich and the LME plus CR2 arm) are available

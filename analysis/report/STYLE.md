@@ -4,7 +4,7 @@
 **Author.** pmsimstats team
 
 **Scope.** Every manuscript under `analysis/report/` (papers 01 to
-14). Symbols are governed by `NOTATION.md`; this file governs prose.
+17). Symbols are governed by `NOTATION.md`; this file governs prose.
 Where the two differ on a symbol, NOTATION.md wins. Where they
 differ on a word, this file wins.
 

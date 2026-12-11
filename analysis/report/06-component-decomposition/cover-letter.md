@@ -7,8 +7,8 @@ Statistics in Medicine
 Dear Editor:
 
 We submit our manuscript 'Three-component decomposition of treatment
-response in aggregated N-of-1 trials: pharmacological,
-expectation-driven, and natural-history components' for consideration
+response in aggregated N-of-1 trials: drug, placebo and time-varying
+components' for consideration
 as a research article in Statistics in Medicine.
 
 Treatment response in an aggregated N-of-1 trial has three sources:
@@ -26,23 +26,25 @@ standard deviation, and the difference between the design's mean
 expectancy on and off drug. The sign is therefore a property of the
 design.
 
-Four exploratory Monte Carlo studies, calibrated to a prazosin-PTSD
-reference, test the prediction. With a biomarker correlated with the
-drug response alone, the one-component estimate is unbiased across a
-grid of placebo and natural-history magnitudes at 1,000 replicates per
-cell, and a phase-augmented analysis reduces no bias and loses power.
-With the biomarker also correlated with the placebo response, the
-displacement follows the prediction in sign and approximate size on
-the hybrid and balanced-placebo designs, and the F1 model, which
-interacts the biomarker with both drug state and expectancy, recovers
-the pharmacological slope on a balanced-placebo design at every
-feasible contamination level. The manuscript reports the feasibility
-bound of every simulated cell and identifies the cells of its own
-earlier runs that drew from silently repaired covariance matrices,
-which it reports only as an exhibit of that artifact. It also discusses
-the concealment the recommended designs require. The studies are
-exploratory, and the findings should be confirmed in an independent
-study.
+Four exploratory Monte Carlo studies test the prediction. With a
+biomarker correlated with the drug response alone, the one-component
+estimate is unbiased across a grid of placebo and time-varying
+magnitudes at 1,000 replicates per cell, and a phase-augmented analysis
+reduces no bias and loses power. With the biomarker also correlated
+with the placebo response, the displacement has the predicted sign in
+every contaminated cell of the feasible-cell study. Its size is 0.78,
+0.61 and 1.20 times the prediction on the eight-visit, sixteen-visit
+and balanced-placebo designs. The F1 model, which interacts the
+biomarker with both drug state and expectancy, has bias within two
+Monte Carlo standard errors of zero in 21 of 22 alternative cells. The
+manuscript reports the feasibility bound of every simulated cell. It
+discusses the concealment that the recommended designs require.
+
+The stored results come from a fixture parameter set that the
+project's parameter-set review (`docs/70`) judged unfounded. Reruns on
+the published parameter set exist and are not used in the manuscript,
+which says so. The studies are exploratory, and the findings should be
+confirmed in an independent study.
 
 The paper aligns with the journal's focus on methodology for clinical
 trials. It complements companion submissions on the data-generating

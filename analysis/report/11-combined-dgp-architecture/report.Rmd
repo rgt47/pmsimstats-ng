@@ -44,10 +44,12 @@ bench    <- rd('02-benchmarks.rds')
 analytic <- rd('03-analytic.rds')
 gate     <- rd('01-combined-gate.rds')
 meta     <- rd('01-combined-meta.rds')
-has_main <- !is.null(bench) && !is.null(gate) && !is.null(meta)
-has_g9   <- has_main && 'G9' %in% bench$cell_summary$method
-has_hl02 <- has_main && any(bench$cell_summary$t1half == 0.2 &
-                              bench$cell_summary$method == 'E2')
+stopifnot(!is.null(bench), !is.null(gate), !is.null(meta),
+          !is.null(analytic))
+has_main <- TRUE
+has_g9   <- 'G9' %in% bench$cell_summary$method
+has_hl02 <- any(bench$cell_summary$t1half == 0.2 &
+                  bench$cell_summary$method == 'E2')
 
 f2 <- function(x) sprintf('%.2f', x)
 f3 <- function(x) sprintf('%.3f', x)
@@ -90,17 +92,21 @@ sd_bm <- analytic$sd_bm
 sd_br <- analytic$sd_br
 nominal <- 0.45 * sd_br / sd_bm
 
-abstract_results <- if (!has_main) {
-  'Pending the rerun of the corrected grid (Section 4).'
-} else {
+abstract_results <- local({
   hm <- c(0, 0.5, 1)
-  cr <- bench$contrasts[bench$contrasts$method == 'E2' &
+  cr <- bench$contrasts[bench$contrasts$method %in% c('E2', 'E2cr2') &
                           bench$contrasts$t1half %in% hm, ]
-  rng <- function(n) range(cr$value[cr$contrast == n])
+  e2 <- cr[cr$method == 'E2', ]
+  rng <- function(n) range(e2$value[e2$contrast == n])
   pe <- rng('prob_excess_0.225_0.225')
   dbl <- range(c(rng('double_A'), rng('double_B')))
   over <- max(cs$mean_est[cs$method == 'E2' & cs$c_bm_a == 0.45 &
                             cs$c_bm_b == 0 & cs$t1half == 1] / -nominal - 1)
+  cal <- cr[cr$contrast == 'probitcal_excess_0.225_0.225', ]
+  cal_z <- max(abs(cal$value / cal$mcse))
+  stopifnot(nrow(cal) == 18, cal_z < 2)
+  unc <- e2[e2$contrast == 'probit_excess_0.225_0.225' &
+              e2$design == 'OLBDC', ]
   paste0(
     sprintf('The boundary cells reproduced the single-encoding DGPs exactly in %s paired comparisons. ',
             format(nrow(gate), big.mark = ',')),
@@ -109,13 +115,16 @@ abstract_results <- if (!has_main) {
             f2(pe[1]), f2(pe[2])),
     sprintf('Doubling one weight produced the same excess, %s to %s. ',
             f2(dbl[1]), f2(dbl[2])),
-    'A benchmark that adds the two contributions on the probit scale, with the critical value calibrated to the observed size, matched every combined cell within two MCSE. ',
+    'A probit-scale additive benchmark matched the combined cell with weights 0.225 and 0.225 within two MCSE. ',
+    'This held in all nine design and half-life combinations under both tests, with the critical value calibrated to the observed size. ',
+    sprintf('Without that calibration the model-based test departed from the benchmark by up to %s in OL+BDC. ',
+            f3(max(unc$value))),
     sprintf('At a half-life of 1 week and weight 0.45, Hybrid power was %s (MCSE %s) under the mean-shift encoding. It was %s (MCSE %s) under the correlation encoding. ',
             f3(cell('Hybrid', 1, 0.45, 0)), f3(cell('Hybrid', 1, 0.45, 0, 'E2', 'mcse_power')),
             f3(cell('Hybrid', 1, 0, 0.45)), f3(cell('Hybrid', 1, 0, 0.45, 'E2', 'mcse_power'))),
     sprintf('The mean-shift estimate exceeded its nominal value by up to %s percent.',
             pct(over)))
-}
+})
 ```
 
 # Abstract {-}
@@ -128,13 +137,12 @@ shift to the drug-response component on drug. The correlation
 encoding makes the biomarker-response correlation present on drug and
 absent off drug. We study a DGP with independent weights on both.
 
-**Methods.** We derived the joint law of the dual-channel DGP, the
-conditional slope of the outcome on the biomarker at every visit, and
-the population value of the fitted interaction coefficient. We then
-simulated a $3 \times 3$ grid of channel weights in three designs and
-four carryover half-lives, at a total of 70 participants, with 1000
-replicates per cell. Common random numbers paired every weight cell
-within a replicate. A validation gate required the boundary cells to
+**Methods.** We derived the joint law of the dual-channel DGP. We
+derived the conditional slope of the outcome on the biomarker at every
+visit and the population value of the fitted interaction coefficient.
+We then simulated a $3 \times 3$ grid of channel weights in three
+designs and four carryover half-lives. Each cell had 70 participants
+and 1000 replicates. A validation gate required the boundary cells to
 reproduce the single-encoding DGPs draw for draw.
 
 **Results.** `r abstract_results`
@@ -144,9 +152,9 @@ channels act on the same quantity, the conditional mean slope. They
 are two parameterizations of one Gaussian model, not two mechanisms.
 They differ only in how much interaction persists off drug and in a
 small reduction of on-drug residual variance. The dual-channel DGP is
-useful as a two-parameter family of off-drug interaction profiles.
-A genuinely distinct second channel would require a variance that
-depends on the biomarker or a responder mixture.
+useful as a two-parameter family of off-drug interaction profiles. A
+distinct second channel would need a biomarker-dependent variance or a
+responder mixture.
 
 \bigskip\noindent\rule{\textwidth}{0.4pt}\bigskip
 
@@ -173,26 +181,26 @@ mechanism.
 
 This paper studies a DGP with both encodings active at once, each
 with its own weight. We call it the dual-channel architecture. Either
-encoding is recovered by setting the other weight to zero. An earlier
-draft of this paper claimed two results. The first was that the two
-channels combine super-additively in power. The second was that the
-two channels are distinct mechanisms that act on different moments of
-the response. Neither claim holds. This version replaces both.
+encoding is recovered by setting the other weight to zero.
 
-The paper makes four contributions. First, we show that under a
-normally distributed biomarker the dual-channel DGP is one
-multivariate normal law. Both channels act on the conditional mean
-slope of the drug-response component on the biomarker. Neither makes
-the conditional variance depend on the biomarker (Section 2). Second,
-we derive the slope profile at every visit, off-drug visits
-included, and its projection onto the fitted interaction coefficient
-(Section 3). The two weights enter that coefficient additively, with
-coefficients that are equal only when there is no carryover. Third,
-we show that the excess of combined power over the
-probability-scale additive benchmark is a property of the power
-curve. A single channel whose weight is doubled shows the same excess
-(Section 4). Fourth, we report a corrected simulation under the
-extended DGP. It passes a validation gate that the earlier run lacked.
+Paper 01 states that, under joint normality, the correlation encoding
+and the mean shift are two parameterizations of the same on-drug
+conditional structure (its Section 3.6) [@pmsimstats-paper01]. We do
+not offer that equivalence as new. This paper adds four things beyond
+it. First, we derive the conditional slope of the drug-response
+component on the biomarker at every visit, off-drug visits included
+(Sections 2 and 3). The two encodings differ only at the off-drug
+visits and in a small variance term. Second, we project that slope
+onto the fitted interaction coefficient. The two weights enter the
+coefficient additively, with coefficients that are equal only when
+there is no carryover (Section 3). Third, we show that the excess of
+combined power over the probability-scale additive benchmark is a
+property of the power curve. A single channel whose weight is doubled
+shows the same excess (Section 4). Fourth, we report a simulation
+under the extended DGP. It passes a validation gate that compares the
+boundary cells with the single-encoding DGPs draw for draw. The
+simulation also measures power along the equal-total line under
+carryover in three designs.
 
 \bigskip\noindent\rule{\textwidth}{0.4pt}\bigskip
 
@@ -205,12 +213,12 @@ $\mu_{bm}$ and standard deviation $\sigma_{bm}$. Write
 $b_i = (B_i - \mu_{bm})/\sigma_{bm}$ for the biomarker standardized
 at its population values. The outcome at visit $t$ is
 $Y_{it} = \mathrm{BL}_i - TV_{it} - PB_{it} - BR_{it}$. Here
-$\mathrm{BL}_i$ is the baseline level, $TV_{it}$ the natural-history
+$\mathrm{BL}_i$ is the baseline level, $TV_{it}$ the time-varying
 component, $PB_{it}$ the placebo-response component and $BR_{it}$
 the drug-response component. The three components are reductions in
 symptom severity, so an increase in any of them lowers $Y_{it}$.
 Interaction coefficients are therefore negative, and the channel
-weights are positive (NOTATION.md, rule 5).
+weights are positive.
 
 The extended DGP draws $(B_i, \mathrm{BL}_i, TV_{i\cdot},
 PB_{i\cdot}, BR_{i\cdot})$ from one multivariate normal law. Each
@@ -234,8 +242,7 @@ The dual-channel architecture adds two weights to this law.
   draw. Here $D_{it}$ is 1 on drug and 0 off drug, and $\sigma_{BR}$
   is the standard deviation of the drug-response component.
 
-The two weights are calibrated to a common scale (NOTATION.md,
-rule 2). One unit of either weight moves the on-drug conditional mean
+The two weights are calibrated to a common scale. One unit of either weight moves the on-drug conditional mean
 of $BR_{it}$ by $\sigma_{BR}$ per standard deviation of the
 biomarker. The code labels are `combined` for the dual-channel
 architecture, `mean_moderation` for the mean-shift encoding alone and
@@ -301,28 +308,31 @@ was `r sprintf('%.2f', min(analytic$cells$min_eig))`.
 
 ## Relation to mixture and location-scale models
 
-An earlier draft described the two channels as distinct biological
-mechanisms. It called the mean shift "pharmacodynamic scaling" and the
-correlation "co-regulatory" activity. It also said the correlation
+One could read the mean shift as pharmacodynamic scaling and the
+correlation as co-regulatory activity. On that reading the correlation
 channel carries information through the class-conditional dispersion
 $\mathrm{Var}[BR \mid B]$. Section \@ref(sec-gauss) shows that, as
 specified, both channels move the conditional mean and neither makes
 the dispersion depend on the biomarker. The two descriptions are two
 readings of one model. They are not separable mechanisms within it.
 
-The earlier draft also called the combined form the mean- and
-covariance-structure model of Arminger et al. [@arminger1999]. That
-paper concerns finite mixtures of conditional mean- and
-covariance-structure models. Verbeke and Lesaffre
-[@verbekelesaffre1996] study a mixture distribution for the random
-effects of a linear mixed model. The dual-channel DGP has no mixture
-component, so neither paper describes it. Both describe the kind of
-extension that would create a second channel. A responder mixture
-with a biomarker-dependent class probability is one such extension.
-The latent-class companion paper develops it [@pmsimstats-paper03].
-A mixed-effects location-scale model, in which a covariate enters the
-within-participant variance, is another [@hedeker2008]. Under either,
-a drug could change the spread of response as well as its mean.
+The combined form is not the mean- and covariance-structure model of
+Arminger et al. [@arminger1999]. That paper concerns finite mixtures
+of conditional mean- and covariance-structure models. Verbeke and
+Lesaffre [@verbekelesaffre1996] study a mixture distribution for the
+random effects of a linear mixed model. The dual-channel DGP has no
+mixture component, so neither paper describes it. Both describe the
+kind of extension that would create a second channel. A responder
+mixture with a biomarker-dependent class probability is one such
+extension. Paper 03 of this series examines tests built on such a
+mixture [@pmsimstats-paper03]. In its current draft, no class-aware
+test held its size at the sample sizes studied. Paper 03 is in
+preparation, and this statement depends on its final version
+[dependency: recheck before submission]. A mixed-effects
+location-scale model, in which a covariate enters the
+within-participant variance, is another extension [@hedeker2008].
+Under either, a drug could change the spread of response as well as
+its mean.
 
 The variance-ratio literature tests that second moment directly.
 Under a constant treatment effect, treated and control arms have the
@@ -454,12 +464,12 @@ We report the study under the ADEMP framework
 
 ## Aims
 
-The aims were (1) to check that the boundary cells reproduce the
-single-encoding DGPs, (2) to describe power over the weight grid under
-the extended DGP, (3) to test additivity on the scale of the fitted
-coefficient and of the noncentrality, and (4) to compare the
-equal-total weight pairs, which differ only in their off-drug
-profile.
+The study had four aims. The first was to check that the boundary cells
+reproduce the single-encoding DGPs. The second was to describe power
+over the weight grid under the extended DGP. The third was to test
+additivity on the scale of the fitted coefficient and of the
+noncentrality. The fourth was to compare the equal-total weight pairs,
+which differ only in their off-drug profile.
 
 ## Data-generating mechanisms
 
@@ -517,21 +527,27 @@ standard errors.
   model-based standard error and the `lme` $t$ distribution.
 - **E2cr2.** The same fit, with the CR2 cluster-robust standard error
   [@bell2002bias] and a Satterthwaite $t$ test [@pustejovsky2018],
-  from `clubSandwich`. Paper 02 labels it G8 [@pmsimstats-paper02].
+  from `clubSandwich`. It corresponds to A3b of paper 02
+  [@pmsimstats-paper02], which also fits the baseline row.
 
 The analysis data include the baseline visit, with $t = 0$,
 $D_{bc} = 0$ and outcome $\mathrm{BL}_i$, followed by the eight
 post-baseline visits. A fit that failed was recorded as not converged.
 No fallback model was fitted.
 
-The program's current recommendation for the interaction is G9, the
-E2 form with the half-life chosen by AIC and a CR2 test, or F1 at a
-fixed analysis half-life [@pmsimstats-paper02]. G9 costs about eight
-E2 fits per trial. We fitted it to a subset of the trials, the first
-200 replicates of four cells per design and half-life, and compared it
-with E2cr2 on the same trials (Section \@ref(sec-g9)). We did not fit
-F1. Its expectancy term is not identifiable in the CO design, whose
-design expectancy is constant.
+Paper 02 recommends A4b for the interaction [@pmsimstats-paper02].
+A4b has the E2 form, a CR2 test and the baseline row. It chooses the
+analysis half-life by AIC on the model without the interaction. We did
+not fit A4b. E2cr2 is its counterpart with the half-life fixed at the
+true value. We fitted a related analysis, G9, to a subset of the
+trials. G9 chooses the half-life by AIC over $\{0.25, 0.5, 1, 2\}$
+weeks on the model that contains the interaction, and it uses a CR2
+test. Paper 02 treats this variant as a side analysis. G9 costs about
+eight E2 fits per trial. We fitted it to the first 200 replicates of
+four cells per design and half-life, and compared it with E2cr2 on the
+same trials (Section \@ref(sec-g9)). We did not fit F1. Its design
+expectancy term is not identifiable in the CO design, whose design
+expectancy is constant.
 
 ## Performance measures
 
@@ -544,11 +560,7 @@ half-life are paired. Their MCSE is the standard deviation of the
 contrast over 2000 bootstrap resamples of the replicates. Contrasts
 across designs or half-lives combine the two cell MCSEs in quadrature.
 
-```{r results-main, child = 'results-main.Rmd', eval = has_main}
-```
-
-```{r results-pending, results = 'asis', eval = !has_main}
-cat(readLines('results-pending.md'), sep = '\n')
+```{r results-main, child = 'results-main.Rmd'}
 ```
 
 \bigskip\noindent\rule{\textwidth}{0.4pt}\bigskip
@@ -573,19 +585,21 @@ carryover is plausible.
 The architecture is not a model of a drug that changes the spread of
 response in high-biomarker participants. That question concerns the
 second moment. It needs a variance function [@hedeker2008] or a
-responder mixture [@pmsimstats-paper03]. In the prazosin-PTSD example,
-the question is whether blood pressure predicts a larger prazosin
-effect, and whether that predictive association fades after
-discontinuation at the rate the drug effect does. The dual-channel
-architecture can represent both answers to the second question. It
-cannot represent heterogeneity of response variance.
+responder mixture. In the prazosin-PTSD example, one question is
+whether blood pressure predicts a larger prazosin effect. A second is
+whether that association fades after discontinuation at the rate of the
+drug effect. The dual-channel architecture can represent both answers
+to the second question. It cannot represent heterogeneity of response
+variance.
 
-As a default for a single power calculation, we recommend one of the
-two encodings, with its weight stated. The correlation encoding is the
-cautious choice when carryover is plausible. Its interaction decays
-with the drug effect. In the Hybrid and OL+BDC designs its power loss
-under carryover was more than twice that of the mean-shift encoding
-(Section \@ref(sec-eqsum)). A second free weight adds nothing to a power
+For a single power calculation, we suggest one of the two encodings,
+with its weight stated. Paper 01 makes no general choice between them
+[@pmsimstats-paper01]. Our suggestion is limited to a power calculation
+under carryover. The correlation encoding gives the lower power there,
+so it is the conservative choice. Its interaction decays with the drug
+effect. In the Hybrid and OL+BDC designs its power loss under
+carryover was more than twice that of the mean-shift encoding (Section
+\@ref(sec-eqsum)). A second free weight adds nothing to a power
 calculation unless the off-drug profile is itself in question.
 
 \bigskip\noindent\rule{\textwidth}{0.4pt}\bigskip
@@ -598,9 +612,7 @@ model. Both weights set the conditional-mean slope of the
 drug-response component on the biomarker. They differ in two respects
 only. The correlation weight also lowers the on-drug residual
 variance, by about 2 percent at the outcome level in this calibration.
-The two weights also give different off-drug profiles. These facts
-replace the earlier draft's account of two mechanisms acting on two
-moments.
+The two weights also give different off-drug profiles.
 
 The fitted interaction coefficient is linear in the two weights. Its
 coefficients are equal when there is no carryover and differ when
@@ -611,38 +623,30 @@ regressor overshoots the nominal value. The correlation channel's
 profile matches the regressor at the true half-life and gives the
 nominal value exactly.
 
-Power is not additive in the weights, but nothing about the channels
-causes that. Additivity holds for the coefficient and, to a close
-approximation, for the noncentrality. Excess over the
-probability-scale benchmark is the curvature of the power function.
-A single channel with its weight doubled shows the same excess. The
-title of the earlier draft named a "channel super-additivity". We
-withdraw that term.
+Power is not additive in the weights. The cause is the curvature of
+the power function, not the channels. Additivity holds for the
+coefficient and, to a close approximation, for the noncentrality. The
+excess over the probability-scale benchmark is the curvature of the
+power function. A single channel with its weight doubled shows the same
+excess.
 
-The earlier run failed its own validation. Its boundary cells fell
-10 to 19 points below the single-encoding power reported in an
-earlier version of paper 01. The earlier draft attributed the gap to
-mismatched calibration inputs. Those inputs were in fact identical in
-the two drivers. The 2026-10-28 internal review traced most of the gap
-to the analysis data. The package analysis that produced paper 01's
-numbers adds the baseline visit. The combined driver did not. Adding
-the baseline visit closed the gap in CO and OL+BDC to within one MCSE
-in a 400-replicate check. In the Hybrid design a gap of 0.03 to 0.06
-remained, 1.3 to 2.5 MCSE. We have not located its source. One
+The validation gate of Section \@ref(sec-gate) compares each boundary
+cell with the single-encoding DGP of the same driver, draw for draw.
+We do not compare the boundary cells with the power reported in paper
+01, which uses its own driver and DGP version. A 400-replicate check
+against an earlier version of paper 01 left a Hybrid gap of 0.03 to
+0.06, which is 1.3 to 2.5 MCSE. We have not located its source. One
 candidate is a difference between the package data generator and the
-`implementations/tidyverse` generator the combined driver uses. We do
-not compare with paper 01's numbers here. They come from a version of
-paper 01 that has since been restated, under the earlier DGP. The
-validation gate of Section \@ref(sec-gate) instead compares each
-boundary cell with the single-encoding DGP of the same driver, draw
-for draw.
+`implementations/tidyverse` generator that the combined driver uses.
+The check is not stored [verify].
 
 The study has limitations. The half-lives 0.5 and 1 week are
 behavioral scenarios. At 0.2 week, inside the pharmacological range of
 prazosin, the two channels were close to interchangeable, so the
 differences reported here matter mainly for behavioral carryover. The
 G9 arm covered 200 replicates of four cells per design and half-life,
-so its comparisons are coarser than the main grid. The biomarker is
+so its comparisons are coarser than the main grid. We did not fit A4b,
+the analysis that paper 02 recommends. The biomarker is
 normal, so the two channels share the
 conditional mean by construction. A skewed or discrete biomarker
 would break the equivalence. We did not fit a specification that
@@ -654,17 +658,14 @@ off-drug profile is estimable in practice. The study is exploratory.
 # Glossary {-}
 
 - **Dual-channel architecture.** The DGP of this paper, with both
-  channel weights free. Data value `combined`. Formerly
-  "Architecture C".
+  channel weights free. Data value `combined`.
 - **Mean-shift encoding, mean-shift channel.** The interaction as a
   shift $c_{bm,A}\, b_i\, \sigma_{BR}$ of the drug-response component
-  at on-drug visits. Data value `mean_moderation`. NOTATION.md calls
-  it the mean-moderation architecture.
+  at on-drug visits. Data value `mean_moderation`.
 - **Correlation encoding, correlation channel.** The interaction as a
   correlation $c_{bm,B}\, g_t$ between the biomarker and the
   drug-response component, present on drug and decaying off drug.
-  Data value `mvn`. NOTATION.md calls it the covariance-moderation
-  architecture.
+  Data value `mvn`.
 - **$c_{bm,A}$, $c_{bm,B}$.** The mean-shift and correlation weights
   (code `c.bm_a`, `c.bm_b`). The subscripts are symbol labels only.
 - **$\omega$.** Share of a fixed total weight assigned to the
@@ -685,15 +686,29 @@ off-drug profile is estimable in practice. The study is exploratory.
   component with a constant between-component correlation at every
   lag, carryover that decays from the last on-drug mean, and a stop on
   a matrix that is not positive definite. Code label `refined`.
-- **Original carryover rule.** The drug-response mean at an off-drug
-  visit is the previous visit's mean times the decay factor. The
-  earlier run of this paper used it.
 - **Largest feasible correlation.** The largest $c_{bm,B}$ for which
   every path's covariance matrix is positive definite.
-- **E2, E2cr2, G8, G9.** Analysis codes. E2 is the exposure-weighted
-  interaction model with a model-based test. E2cr2 (G8) is the same
-  fit with a CR2 test. G9 chooses the half-life by AIC and uses a CR2
-  test.
+- **E2, E2cr2.** Analysis codes. E2 is the exposure-weighted
+  interaction model with a model-based test. E2cr2 is the same fit with
+  a CR2 test. It corresponds to A3b of paper 02.
+- **A3b, A4b.** Analysis labels of paper 02, each with the baseline
+  row. A3b has the E2 form at the true half-life and a CR2 test. A4b
+  chooses the analysis half-life by AIC on the model without the
+  interaction and uses a CR2 test. A4b is the recommended analysis of
+  paper 02. It was not fitted here.
+- **G9.** An analysis that chooses the half-life by AIC over
+  $\{0.25, 0.5, 1, 2\}$ weeks on the model that contains the
+  interaction, with a CR2 test. It differs from A4b. It was fitted to a
+  subset of trials.
+- **F1.** An analysis that adds the design expectancy and its
+  interaction with the biomarker at a fixed analysis half-life of 0.2
+  week. It was not fitted here.
+- **Design expectancy.** The participant's probability of being on
+  drug, as fixed by the design: 1 in open-label phases, 0.5 in blinded
+  phases and 0 at baseline. It is not measured.
+- **Prazosin-PTSD calibration.** The values of $\sigma_{BR}$ and
+  $\sigma_{bm}$ used here, taken from the published parameter set
+  (Section \@ref(sec-sim)).
 - **CO.** Two-period crossover.
 - **OL+BDC.** Open-label titration followed by blinded
   discontinuation.
@@ -732,27 +747,22 @@ It sources the data generator in
 `implementations/tidyverse/R/functions.R` and the shared helpers in
 `analysis/scripts/carryover-sensitivity/simulation-core.R`. The seed of
 each replicate is a hash of the design, half-life and replicate index
-(`label_seed()`). Results do not depend on the number of workers.
+(`label_seed()`). We did not test whether results depend on the number
+of workers.
 `02-summarise-combined.R` produces the summaries, CSV files and
 bootstrap MCSEs. `03-analytic-projection.R` produces the closed-form
 quantities. Outputs are in `analysis/data/dgp-combined/`. The main
 grid has untagged file names. The $t_{1/2} = 0.2$ week pass and the G9
 pass carry the suffixes `-hl02` and `-g9` and have their own `meta`
 files.
-`r if (has_main) sprintf('The stored run was made on %s with %s on %s, nlme %s and clubSandwich %s, from commit %s. %s It took %.0f minutes of wall time on %d workers.', meta$created, meta$r_version, meta$platform, meta$pkg_versions[['nlme']], meta$pkg_versions[['clubSandwich']], substr(meta$git_head, 1, 9), if (length(meta$git_dirty_relevant) > 0) 'The driver and its sourced files had uncommitted changes at the time, so the commit alone does not reproduce the run.' else 'The driver and its sourced files had no uncommitted changes.', meta$elapsed_secs / 60, meta$workers) else 'The stored run is pending.'`
+`r sprintf('The stored run was made on %s with %s on %s, nlme %s and clubSandwich %s, from commit %s. %s It took %.0f minutes of wall time on %d workers.', meta$created, meta$r_version, meta$platform, meta$pkg_versions[['nlme']], meta$pkg_versions[['clubSandwich']], substr(meta$git_head, 1, 9), if (length(meta$git_dirty_relevant) > 0) 'The driver and its sourced files had uncommitted changes at the time, so the commit alone does not reproduce the run.' else 'The driver and its sourced files had no uncommitted changes.', meta$elapsed_secs / 60, meta$workers)`
 It ran on the host, not in the project container. Results from the
 container and from the host are not identical draw for draw, because
 the BLAS and LAPACK libraries differ.
 
-The run of 2026-07-31 that the earlier draft reported is archived in
-`analysis/data/dgp-combined/archive-2026-07-31/`. It used the original
-carryover rule, a cross-component correlation of 0.1 at nonzero lags,
-an exposure indicator without the pre-exposure guard, repair of
-matrices that were not positive definite, no baseline visit in the
-analysis data and independent random streams per cell. Under the
-missing guard, placebo-first CO participants were coded as exposed at
-every visit when $t_{1/2} > 0$. No matrix in that run needed repair.
-The manuscript source, bibliography and CSL file are in
+An earlier run is archived in
+`analysis/data/dgp-combined/archive-2026-07-31/`. This paper does not
+use it. The manuscript source, bibliography and CSL file are in
 `analysis/report/11-combined-dgp-architecture/`.
 
 # References {-}

@@ -67,8 +67,8 @@ which reads that file and writes
 `analysis/data/nof1-design-efficiency/closed-form-validation.{rds,csv}`.
 No new Monte Carlo simulation was run for this manuscript. All
 scripts are openly available in the pmsimstats-ng project
-repository at https://github.com/[organisation]/pmsimstats-ng
-(public-release organisation pending).
+repository at https://github.com/[organization]/pmsimstats-ng
+(public-release organization pending).
 
 \bigskip
 
@@ -76,7 +76,7 @@ repository at https://github.com/[organisation]/pmsimstats-ng
 
 \bigskip
 
-**Acknowledgements.** This manuscript synthesizes and extends
+**Acknowledgments.** This manuscript synthesizes and extends
 results from ten companion manuscripts in the same project
 (cited throughout); its numerical contribution was checked
 against Monte Carlo output already generated for the

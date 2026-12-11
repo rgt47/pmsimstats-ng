@@ -7,7 +7,7 @@ fontsize: 11pt
 geometry: "left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm"
 ---
 
-# Type I calibration of a mixed-model interaction test in an aggregated N-of-1 simulation: mean-model misfit absorbed by REML and a cluster-robust remedy
+# Type I calibration of a mixed-model interaction test in an aggregated N-of-1 simulation: mean-model misfit, working covariance and a cluster-robust remedy
 
 **Authors.** pmsimstats team. The author roster, ORCIDs and
 affiliations will be recorded before submission.

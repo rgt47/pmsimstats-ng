@@ -42,35 +42,51 @@ source(here::here(
 
 **Background.** Aggregated N-of-1 designs can detect a treatment effect with fewer participants than a parallel-group trial. A fair comparison needs designs that estimate the same quantity and analyses whose behavior under the null has been checked.
 
-**Methods.** We simulated the Hybrid design of Hendrickson et al. [-@hendricksonOptimizing2020], an alternating design, a two-period crossover and a parallel-group trial. All designs share a calendar of eight visits over 20 weeks. The drug-response asymptote was set for each design so that all designs estimate the same mean drug response on drug. We ran twelve one-axis sweeps. They cover effect size, carryover half-life, decay form, treatment heterogeneity, within-participant variability, number of periods, sample size, serial correlation, period length, biomarker correlation and misspecification. Each within-subject dataset was analyzed with a mixed model that built the exposure indicator at two or three assumed half-lives. The parallel group was analyzed by baseline-adjusted ANCOVA. Covariance matrices that were not positive definite were dropped, not repaired. We report bias, empirical and model standard errors, coverage and Monte Carlo standard errors for every cell.
+**Methods.** We simulated the Hybrid design of Hendrickson et al. [-@hendricksonOptimizing2020] and a parallel-group trial. Both estimate the same quantity, the mean drug response on drug. We ran nine one-axis sweeps. They cover effect size, carryover half-life, decay form, treatment heterogeneity, within-participant variability, sample size, serial correlation, biomarker correlation and misspecification. The Hybrid was analyzed with a mixed model that built the exposure indicator at two or three assumed half-lives. The parallel group was analyzed by baseline-adjusted ANCOVA. Covariance matrices that were not positive definite were dropped, not repaired. We report bias, empirical and model standard errors, coverage and Monte Carlo standard errors for every cell. We also simulated an alternating design and a two-period crossover. The analysis model of the engine has no baseline-to-follow-up term, so we use these two designs only to check null calibration. We do not compare their power.
 
 **Results.** `r abs_results()`
 
-**Conclusions.** On one estimand at N = 35, the Hybrid had 0.02 less power than a parallel group of the same size, with an MCSE of 0.009 for the difference. Carryover lowered the power of the Hybrid. Treatment heterogeneity lowered the power of the parallel group more. The alternating design and the crossover rejected too often under the null, so their power is not comparable until the analysis model is corrected. The study is exploratory, and its conclusions apply to the parameter values simulated.
+**Conclusions.** On one estimand at N = 35, the Hybrid had 0.02 less power than a parallel group of the same size, with an MCSE of 0.009 for the difference. Carryover lowered the power of the Hybrid. Treatment heterogeneity lowered the power of the parallel group more. The engine limits what these results support. It has no baseline-to-follow-up term. It compounds carryover. It uses cross-component correlations of 0.1 and 0.05 and a serial correlation of 0.3 per week. A rerun with a corrected engine is pending. The study is exploratory, and its conclusions apply to the parameter values simulated.
 
-**Keywords.** N-of-1 trials; statistical power; carryover; serial correlation; sensitivity analysis; Monte Carlo simulation; crossover designs.
+**Keywords.** N-of-1 trials; statistical power; carryover; serial correlation; sensitivity analysis; Monte Carlo simulation; parallel-group trials.
 
 # Introduction
 
 Aggregated N-of-1 trials observe each participant on and off treatment and pool the participants in one model [@lillie2011; @duanSinglepatientNof1Trials2013]. Several simulation studies compare them with parallel-group and crossover trials. Blackston et al. [-@blackstonComparisonAggregatedNof12019] simulated three cycles, four variance structures and constant additive carryover. Their parallel-group comparator used one observation per participant. Wang and Schork [-@wang2019] derived the power of a single participant under AR(1) correlation, period stacking, heteroscedasticity and washout. They had no parallel group. Percha et al. [-@perchaDesigningRobustNof12019] varied the number of blocks, their order, the treatment duration and the sampling frequency under carryover and wash-in. Chen and Chen [-@chenComparisonFourMethods2014] compared compound-symmetry and AR(1) error structures and paired and mixed-model analyses. Araujo et al. [-@araujoUnderstandingVariation2016] noted that such models omit the participant-by-treatment interaction. Senn [-@sennSampleSizeConsiderations2019] set out the variance components that determine the sample size of an N-of-1 series. Gärtner et al. [-@gaertnerCarryover2023] compared analysis methods under carryover. Carrozzo et al. [-@carrozzoTwoArm2025] compared a two-arm crossover trial with a meta-analysis of N-of-1 trials. Lin et al. [-@lin2016] studied bootstrap tests for AB and ABAB series under autocorrelation. Tang and Landes [-@tangTtestsNof1Trials2020] studied t-tests under serial correlation. Shi and Ye [-@shiBehavioralCarryoverEffect2024] studied the power trade-off between crossover and parallel designs under behavioral carryover.
 
-Hendrickson et al. [-@hendricksonOptimizing2020] proposed the Hybrid design for validating a predictive biomarker. It combines open-label titration, blinded discontinuation and a brief crossover. We did not find a study of its power for the treatment main effect in a data-generating process (DGP) that includes a placebo-response component, carryover and serial correlation, with the factors varied in turn. This paper reports one.
+Hendrickson et al. [-@hendricksonOptimizing2020] proposed the Hybrid design for validating a predictive biomarker. It combines open-label titration, blinded discontinuation and a brief crossover. We found no study of its power for the treatment main effect under placebo response, carryover and serial correlation. This paper varies each factor in turn.
 
-The paper makes four methodological choices that the 2026-05 version of this study lacked. First, the Hybrid is the published schedule, not a shorter two-path schedule. Second, all designs are put on one estimand, the mean drug response on drug, so that a difference in power is a difference between designs. Third, the analysis half-life is crossed with the data-generating half-life. S2 crosses two assumed half-lives with nine data-generating ones, and S3 and S11 add the data-generating value at 3 days. Fourth, the parallel group is analyzed with a standard arm contrast whose null behavior we check before any comparison.
+The paper makes four design choices. First, the Hybrid is the published schedule, not a shorter two-path schedule. Second, the Hybrid and the parallel group are put on one estimand, the mean drug response on drug, so that a difference in power is a difference between designs. Third, the analysis half-life is crossed with the data-generating half-life. S2 crosses two assumed half-lives with nine data-generating ones. S3 and S11 add the data-generating value at 3 days. Fourth, the parallel group is analyzed with a standard arm contrast whose null behavior we check before any comparison.
+
+The paper has one main limit. The simulation engine has no term for the change in mean from baseline to follow-up. This affects the alternating design and the crossover, whose Type I error is not nominal. We therefore compare only the Hybrid and the parallel group. The next section lists the limits of the engine.
 
 # Methods
 
 ## Aims
 
-We follow the ADEMP structure of Morris et al. [-@morris2019simulation]. The study has three aims. The first is to describe the power of the Hybrid design for the treatment main effect as one factor at a time departs from a baseline. The second is to find the regimes in which the Hybrid has more or less power than the comparators on the same estimand. The third is to report Type I error, bias and standard-error calibration for every design. The study is exploratory. No analysis plan was fixed in advance, and the protocol (`00-ademp-protocol.md`) is a working document.
+We follow the ADEMP structure of Morris et al. [-@morris2019simulation]. The study has three aims. The first is to describe the power of the Hybrid design for the treatment main effect as one factor at a time departs from a baseline. The second is to find the regimes in which the Hybrid has more or less power than a parallel group on the same estimand. The third is to report Type I error, bias and standard-error calibration for every design. The study is exploratory. No analysis plan was fixed in advance, and the protocol (`00-ademp-protocol.md`) is a working document.
+
+## Scope and limits of the engine {#enginelimits}
+
+The simulation engine is the vendored `nof1power` package. Five properties of the engine limit what the stored results support.
+
+- The analysis model of the blinded within-subject designs has no term for the change in mean from baseline to follow-up. The alternating design and the crossover therefore reject a true null too often (Type I error 0.094 and 0.148, S12). Their power is not comparable with the Hybrid or the parallel group. We do not report it. These two designs appear only in the null calibration (S12, S12b and the check of Section \@ref(nullshift)).
+- The carryover rule compounds across consecutive off-drug visits. We call it the original carryover rule. It adds the decayed mean of the previous visit, which already contains earlier carryover. The half-life axes are nominal.
+- The correlation between components is 0.1 at the same visit and 0.05 at other visits. The extended DGP of the series uses a cross-component correlation of 0.2.
+- The serial correlation is 0.3 per week at the baseline. The extended DGP of the series uses 0.7. S8 varies the correlation from 0 to 0.9.
+- The parameters are the unit-scale set of this paper, with carryover half-lives in days. They are not the published parameter set of the series.
+
+The sweeps have not been rerun with a corrected engine. The rerun is pending, and this paper reports no result from it.
 
 ## Designs
 
 All designs have eight follow-up visits on the calendar of the Hybrid, at weeks 4, 8, 9, 10, 11, 12, 16 and 20, except where a sweep changes it. A baseline score is observed before treatment. Table \@ref(tab:design-summary) lists the designs. Table \@ref(tab:hybrid-paths) gives the drug state of the Hybrid at each visit.
 
-The Hybrid has an open-label phase (weeks 4 and 8, expectancy $\eta_t = 1$), a blinded discontinuation phase (weeks 9 to 12) and a blinded crossover (weeks 16 and 20), with $\eta_t = 0.5$ after week 8. Every path is on drug at week 9. The drug stops after week 9 in two paths and after week 10 in the other two. The crossover is drug first in two paths and placebo first in the other two. The schedule and paths are those of `docs/40`, Section 2, which were checked against the original code at commit 58b32a9.
+The Hybrid has an open-label phase (weeks 4 and 8, expectancy $\eta_t = 1$), a blinded discontinuation phase (weeks 9 to 12) and a blinded crossover (weeks 16 and 20), with $\eta_t = 0.5$ after week 8. Every path is on drug at week 9. The drug stops after week 9 in two paths and after week 10 in the other two. The crossover is drug first in two paths and placebo first in the other two. The schedule and paths are those of `docs/40`, Section 2. We checked them against the original code at commit 58b32a9.
 
-The comparators are blinded throughout ($\eta_t = 0.5$). The alternating design switches the drug state at every visit and has two paths. The two-period crossover has one assessment at the end of each of two periods, at weeks 10 and 20. The parallel group has two arms, drug at every visit or never. The design `RCT-OL` is the parallel group with $\eta_t = 1$ at every visit. It is the assumption of the 2026-05 version of this study, and it quantifies the effect of the comparator's blinding assumption. The design `Compact2` is the two-path schedule of eight weekly visits used in that version. It is not the published Hybrid and is kept only for S1.
+The parallel group is blinded throughout ($\eta_t = 0.5$). It has two arms, drug at every visit or never. The design `RCT-OL` is the parallel group with $\eta_t = 1$ at every visit. It quantifies the effect of the blinding assumption for the comparator. The design `Compact2` is a two-path schedule of eight weekly visits. It is not the published Hybrid and appears only in S1.
+
+Two further designs appear only as a diagnostic of the engine. The alternating design (`Alt`) switches the drug state at every visit and has two paths. The two-period crossover (`XO`) has one assessment at the end of each of two periods, at weeks 10 and 20. Both are blinded ($\eta_t = 0.5$). Their power is out of scope for the reason given in Section \@ref(enginelimits).
 
 ```{r design-summary}
 ds <- design_summary_table()
@@ -78,9 +94,9 @@ ds$`Realized estimand` <- sprintf('%.3f', ds$`Realized estimand`)
 knitr::kable(
   ds, booktabs = TRUE, align = 'lrrllr',
   caption = paste(
-    'Designs. The realized estimand is the mean drug response on',
-    'drug at the baseline asymptote of 2 units (Section',
-    '\\@ref(estimand)).'))
+    'Designs. Alt and XO are diagnostic designs only. The realized',
+    'estimand is the mean drug response on drug at the baseline',
+    'asymptote of 2 units (Section \\@ref(estimand)).'))
 ```
 
 ```{r hybrid-paths}
@@ -91,33 +107,33 @@ knitr::kable(
     'weeks 4 and 8 and 0.5 afterward.'))
 ```
 
-The sample size $N$ is the total across paths. With $N = 35$ and four paths, the paths receive 9, 9, 9 and 8 participants. The alternating design receives 18 and 17. The parallel group receives 18 and 17. A parallel group of 17 participants per arm is small, and all conclusions refer to that size unless a sweep changes $N$.
+The sample size $N$ is the total across paths. With $N = 35$ and four paths, the paths receive 9, 9, 9 and 8 participants. The parallel group receives 18 and 17. A parallel group of 17 participants per arm is small, and all conclusions refer to that size unless a sweep changes $N$.
 
 ## Data-generating process {#dgp}
 
-The outcome is $Y_{it} = \mathrm{BL}_i - (TV_{it} + PB_{it} + BR_{it})$. The baseline score $\mathrm{BL}_i$ has mean 8 and SD 1.5. The three components are the natural-history component $TV$, the placebo-response component $PB$ and the drug-response component $BR$. They are reductions in symptoms, so a drug effect is negative. Each component has a modified Gompertz mean
+The outcome is $Y_{it} = \mathrm{BL}_i - (TV_{it} + PB_{it} + BR_{it})$. The baseline score $\mathrm{BL}_i$ has mean 8 and SD 1.5. The three components are the time-varying component $TV$, the placebo-response component $PB$ and the drug-response component $BR$. They are reductions in symptoms, so a drug effect is negative. Each component has a modified Gompertz mean
 $$G(t; m, d, r) = m\,\frac{\exp(-d\,e^{-r t}) - e^{-d}}{1 - e^{-d}},$$
-with asymptote $m$, displacement $d = 1$ and rate $r = 0.3$ per week. The asymptotes are $m = 0.5$ for $TV$, $1$ for $PB$ and a design-specific value for $BR$ (next section). The component SDs are 0.5, 0.5 and 1. The $TV$ mean runs on calendar weeks, the $PB$ mean on the time under positive expectancy scaled by $\eta_t$, and the $BR$ mean on the time on drug in the current run. The $PB$ SD is also scaled by $\eta_t$. A participant who is re-exposed starts the $BR$ curve again from zero. Within each component, the correlation between visits $s$ and $t$ is $\rho^{|w_s - w_t|}$ with $\rho = 0.3$ per week. The correlation between components is 0.1 at the same visit and $0.05\,\rho^{|w_s - w_t|}$ at different visits. The biomarker $B_i$ has mean 120 and SD 15. Its correlation with $BR$ at on-drug visits is $c_{bm} = 0.3$ (the correlation encoding). The mean-shift encoding shifts $BR$ at on-drug visits by $c_{bm}\,b_i\,\sigma_{BR}$, with $b_i$ the standardized biomarker. S10 compares the two encodings.
+with asymptote $m$, displacement $d = 1$ and rate $r = 0.3$ per week. The asymptotes are $m = 0.5$ for $TV$, $1$ for $PB$ and a design-specific value for $BR$ (next section). The component SDs are 0.5, 0.5 and 1. The $TV$ mean runs on calendar weeks. The $PB$ mean runs on the time under positive expectancy, scaled by $\eta_t$, the probability that the participant is on drug by design. The $BR$ mean runs on the time on drug in the current run. The $PB$ SD is also scaled by $\eta_t$. A participant who is re-exposed starts the $BR$ curve again from zero. Within each component, the correlation between visits $s$ and $t$ is $\rho^{|w_s - w_t|}$ with $\rho = 0.3$ per week. The correlation between components is $c_1 = 0.1$ at the same visit and $c_x\,\rho^{|w_s - w_t|}$ with $c_x = 0.05$ at different visits. The biomarker $B_i$ has mean 120 and SD 15. Its correlation with $BR$ at on-drug visits is $c_{bm} = 0.3$ (the correlation encoding). The mean-shift encoding shifts $BR$ at on-drug visits by $c_{bm}\,b_i\,\sigma_{BR}$, with $b_i$ the standardized biomarker. S10 reports main-effect power under both encodings.
 
-Carryover acts on the $BR$ mean. At an off-drug visit after exposure, the mean is the previous visit's mean multiplied by $\phi(t_{sd})$. The decay family $\phi$ is exponential, $e^{-\lambda t}$ with $\lambda = \ln 2 / t_{1/2}$, linear, Weibull or power (Section \@ref(sweeps)). The baseline half-life is 3 days. This rule adds the decayed mean of the previous visit, which already contains earlier carryover. Across consecutive off-drug visits it compounds, so the realized decay is faster than the nominal half-life implies (`docs/53`). The half-life axes are therefore nominal.
+Carryover acts on the $BR$ mean. At an off-drug visit after exposure, the mean is the previous visit's mean multiplied by $\phi(t_{sd})$. The decay family $\phi$ is exponential, $e^{-\lambda t}$ with $\lambda = \ln 2 / t_{1/2}$, linear, Weibull or power (Section \@ref(sweeps)). The baseline half-life is 3 days. This is the original carryover rule. It adds the decayed mean of the previous visit, which already contains earlier carryover. Across consecutive off-drug visits the decay therefore compounds, and the realized decay is faster than the nominal half-life implies (`docs/53`). The half-life axes are nominal.
 
 Treatment heterogeneity enters through $\tau$. Each participant draws $v_i \sim \mathcal N(0, \tau^2)$ once and the drug response at visit $t$ is shifted by $v_i \Psi_{it}$, with $\Psi_{it}$ the mean drug response divided by its asymptote. The mean effect is unchanged. The baseline has $\tau = 0$.
 
-**Units.** We quote the carryover half-life in days, because the 3-day baseline matches the pharmacokinetic scale of the prazosin application. The companion papers on the biomarker interaction quote it in weeks on the grid $\{0, 0.5, 1\}$. One week is seven days, so that grid is $\{0, 3.5, 7\}$ days here. The 3-day baseline is $3/7 \approx 0.43$ week. Visits are weekly in both conventions. Whether paper 05 should move to weeks is an open decision (Section \@ref(openitems)).
+**Units.** We quote the carryover half-life in days, because the 3-day baseline matches the pharmacokinetic scale of the prazosin application. The other papers of the series quote it in weeks on the grid $\{0, 0.2, 0.5, 1, 2\}$. One week is seven days, so that grid is $\{0, 1.4, 3.5, 7, 14\}$ days here. The 3-day baseline is $3/7 \approx 0.43$ week.
 
 ## Estimand {#estimand}
 
-The designs expose participants to the drug for different times, and the Gompertz response restarts at each re-exposure. A fixed asymptote $m$ therefore gives a different mean effect in each design. The 2026-05 version compared designs at one asymptote. We define the realized estimand
+The designs expose participants to the drug for different times, and the Gompertz response restarts at each re-exposure. A fixed asymptote $m$ therefore gives a different mean effect in each design. We define the realized estimand
 $$\Delta_{\mathrm{on}} = -\frac{1}{n_{\mathrm{on}}}\sum_{q=1}^{P}\sum_{t:\,D_{qt}=1}\mu_{BR,qt},$$
 the mean of the drug-response mean $\mu_{BR,qt}$ over the $n_{\mathrm{on}}$ on-drug follow-up visits of the $P$ paths. It depends on the design and on $m$ only, because the carryover rule acts only at off-drug visits. It is linear in $m$. In every sweep except S1 the asymptote $m$ is set for each design so that $\Delta_{\mathrm{on}}$ equals `r BASE_DELTA` outcome units. In S1, $\Delta_{\mathrm{on}}$ is the swept axis. The stored value of $\Delta_{\mathrm{on}}$ is in column `delta_on` of every artifact.
 
-The coefficient $\beta_D$ that an analysis estimates need not equal $\Delta_{\mathrm{on}}$. For the parallel group with the ANCOVA contrast it does. For the within-subject designs the model includes linear time and, in the Hybrid, expectancy, so $\beta_D$ differs from $\Delta_{\mathrm{on}}$ by an amount that depends on the design. We take as the target of bias and coverage the large-sample value of $\beta_D$ for each analysis, the pooled fit to all simulated participants of a cell (column `ETbeta`). We report both the bias against this value and the difference from $\Delta_{\mathrm{on}}$.
+The coefficient $\beta_D$ that an analysis estimates need not equal $\Delta_{\mathrm{on}}$. For the parallel group with the ANCOVA contrast it does. For the Hybrid the model includes linear time and expectancy, so $\beta_D$ differs from $\Delta_{\mathrm{on}}$ by an amount that depends on the design. We take as the target of bias and coverage the large-sample value of $\beta_D$ for each analysis, the pooled fit to all simulated participants of a cell (column `ETbeta`). We report both the bias against this value and the difference from $\Delta_{\mathrm{on}}$.
 
 ## Analysis models
 
-The within-subject designs are fitted with `nlme::lme` [@pinheirobates2000; @verbekemolenberghs2000]. The model has a random intercept for the participant and a continuous-time AR(1) residual correlation, `corCAR1(form = ~t | ptID)`. The fixed part is
+The Hybrid and the diagnostic designs are fitted with `nlme::lme` [@pinheirobates2000; @verbekemolenberghs2000]. The model has a random intercept for the participant and a continuous-time AR(1) residual correlation, `corCAR1(form = ~t | ptID)`. The fixed part is
 $$Y_{it} = \beta_0 + \beta_B B_i + \beta_T w_t + \beta_D D_{bc,it} + \beta_\eta \eta_t + u_i + \varepsilon_{it}.$$
-The term in $\eta_t$ enters only when the design has more than one value of expectancy, which is the Hybrid. The baseline row ($w = 0$, $D = 0$, $\eta = 0$) is included. The engine counts expectancy values over the follow-up visits only. In the blinded designs the baseline row has $\eta = 0$ and every follow-up visit has $\eta = 0.5$, so their model has no term for this change (Section \@ref(nullshift)). The exposure indicator is $D_{bc,it} = 1$ on drug, $2^{-t_{sd}/t^a_{1/2}}$ off drug after exposure and 0 before it. The assumed half-life $t^a_{1/2}$ is a property of the analysis. It is 0 (binary indicator), 0.2 week (the project policy value when the half-life is fixed), or 3/7 week (the data-generating half-life). Which values a sweep uses is listed with the sweep. The target is $\beta_D$. The stored column `fit_formula` records the model actually fitted in every replicate. Table \@ref(tab:formulas) lists the formulas.
+The term in $\eta_t$ enters only when the design has more than one value of expectancy, which is the Hybrid. The baseline row ($w = 0$, $D = 0$, $\eta = 0$) is included. The engine counts expectancy values over the follow-up visits only. In the blinded alternating design and the crossover the baseline row has $\eta = 0$ and every follow-up visit has $\eta = 0.5$, so their model has no term for this change (Section \@ref(nullshift)). The exposure indicator is $D_{bc,it} = 1$ on drug, $2^{-t_{sd}/t^a_{1/2}}$ off drug after exposure and 0 before it. The assumed half-life $t^a_{1/2}$ is a property of the analysis. It is 0 (binary indicator), 0.2 week (the project policy value when the half-life is fixed), or 3/7 week (the data-generating half-life). Which values a sweep uses is listed with the sweep. The target is $\beta_D$. The stored column `fit_formula` records the model actually fitted in every replicate. Table \@ref(tab:formulas) lists the formulas.
 
 ```{r formulas}
 fm <- if (avail(1)) {
@@ -139,17 +155,15 @@ knitr::kable(fm, booktabs = TRUE, longtable = FALSE,
                'formulas the code builds.'))
 ```
 
-The parallel group is analyzed by ANCOVA. Each participant's follow-up observations are averaged and the mean is regressed on the arm indicator and the baseline score by ordinary least squares. The arm coefficient is $\beta_D$. The 2026-05 version fitted the mixed model above, with a baseline row in which $D = 0$ for both arms. That model has one shared linear time term. The engine keeps it as `parallel_analysis = 'legacy'` only to reproduce stored runs. Section \@ref(rctcheck) reports the check of both analyses.
+The parallel group is analyzed by ANCOVA. Each participant's follow-up observations are averaged and the mean is regressed on the arm indicator and the baseline score by ordinary least squares. The arm coefficient is $\beta_D$. The engine also holds a mixed-model analysis of the parallel group, `parallel_analysis = 'legacy'`. It has a baseline row with $D = 0$ for both arms and one shared linear time term. It is kept only to reproduce stored runs. Section \@ref(rctcheck) reports the check of both analyses.
 
 ## Performance measures {#perf}
 
-For each cell we report, with Monte Carlo standard errors (MCSE) after Morris et al. [-@morris2019simulation], the rejection rate at $\alpha = 0.05$ (power, or Type I error when the effect is zero), the bias $\overline{\hat\beta_D} - \beta_D^{\infty}$ with $\beta_D^{\infty}$ the large-sample value, the empirical SD of $\hat\beta_D$, the mean model SE, the ratio $\kappa$ of the two, the coverage of the 95% interval around $\beta_D^{\infty}$ and the share of fits that failed. A Type I error is called nominal when it lies within two MCSE of 0.05, with the MCSE computed at 0.05. The band is $0.05 \pm `r f3(2 * sqrt(0.05 * 0.95 / 500))`$ at 500 replicates, $\pm `r f3(2 * sqrt(0.05 * 0.95 / 1000))`$ at 1,000 and $\pm `r f3(2 * sqrt(0.05 * 0.95 / 2000))`$ at 2,000. The MCSE of a power near 0.5 is `r f3(sqrt(0.25 / 500))` at 500 replicates and `r f3(sqrt(0.25 / 2000))` at 2,000. Bias, SEs, $\kappa$ and coverage for every cell are in `analysis/data/derived_data/sensitivity/cell-summaries.csv`, written by `16-summarize-all.R`.
-
-`r etbeta_note()`
+For each cell we report eight quantities. Each has a Monte Carlo standard error (MCSE) after Morris et al. [-@morris2019simulation]. They are the rejection rate at $\alpha = 0.05$ (power, or Type I error when the effect is zero) and the bias $\overline{\hat\beta_D} - \beta_D^{\infty}$, with $\beta_D^{\infty}$ the large-sample value. They also include the empirical SD of $\hat\beta_D$, the mean model SE, and the ratio $\kappa$ of the two. The last two are the coverage of the 95% interval around $\beta_D^{\infty}$ and the share of fits that failed. A Type I error is called nominal when it lies within two MCSE of 0.05, with the MCSE computed at 0.05. The band is $0.05 \pm `r f3(2 * sqrt(0.05 * 0.95 / 500))`$ at 500 replicates, $\pm `r f3(2 * sqrt(0.05 * 0.95 / 1000))`$ at 1,000 and $\pm `r f3(2 * sqrt(0.05 * 0.95 / 2000))`$ at 2,000. The MCSE of a power near 0.5 is `r f3(sqrt(0.25 / 500))` at 500 replicates and `r f3(sqrt(0.25 / 2000))` at 2,000. Bias, SEs, $\kappa$ and coverage for every cell are in `analysis/data/derived_data/sensitivity/cell-summaries.csv`, written by `16-summarize-all.R`.
 
 ## Feasibility of the covariance matrix
 
-A cell is feasible when its covariance matrix is positive definite. The engine checks this for every path of every cell before the cell runs. It does not repair a matrix that fails the check. It drops the cell, and the artifact records the cell, the smallest eigenvalue of the correlation matrix and the reason. The column `pd_repaired` is stored in every replicate row and is `FALSE` throughout. The 2026-05 version repaired such matrices silently. In S8 and S10, the cells that fail are therefore absent. Script `17-feasibility.R` computes the smallest eigenvalue for these two grids without simulation.
+A cell is feasible when its covariance matrix is positive definite. The engine checks this for every path of every cell before the cell runs. It does not repair a matrix that fails the check. It drops the cell, and the artifact records the cell, the smallest eigenvalue of the correlation matrix and the reason. The column `pd_repaired` is stored in every replicate row and is `FALSE` throughout. In S8 and S10, the cells that fail are therefore absent. Script `17-feasibility.R` computes the smallest eigenvalue for these two grids without simulation.
 
 `r feas_text()`
 
@@ -174,9 +188,9 @@ knitr::kable(ft_tabs$s10, booktabs = TRUE, digits = 4,
   kableExtra::kable_styling(latex_options = 'scale_down')
 ```
 
-## The twelve sweeps {#sweeps}
+## The sweeps {#sweeps}
 
-Each sweep varies one factor (S4 and S11 vary two blocks) from the baseline of Table \@ref(tab:baseline). Table \@ref(tab:sweep-table) lists the grids.
+Each sweep varies one factor (S4 and S11 vary two blocks) from the baseline of Table \@ref(tab:baseline). Table \@ref(tab:sweep-table) lists the grids. Sweeps S6 (number of periods) and S9 (period length) use the alternating design only. They are out of scope, and this paper does not report them. Their artifacts are in the repository.
 
 ```{r baseline}
 knitr::kable(
@@ -193,17 +207,15 @@ knitr::kable(
 
 ```{r sweep-table}
 sw <- data.frame(
-  Sweep = paste0('S', 1:12),
+  Sweep = paste0('S', c(1:5, 7, 8, 10:12)),
   Axis = c(
     'Mean drug response on drug',
     'Carryover half-life, by assumed half-life',
     'Decay form, by assumed half-life',
     'Heterogeneity SD $\\tau$; baseline SD',
     'Common multiplier on the three component SDs',
-    'Periods in 16 weekly visits',
     'Total N',
     'AR(1) correlation per week',
-    'Period length by half-life',
     'Biomarker correlation by encoding and half-life',
     'DGP carryover by DGP AR(1), by assumed half-life',
     'Null effect, four configurations'),
@@ -213,51 +225,47 @@ sw <- data.frame(
     'exponential, linear, Weibull k = 0.8 and 1.5, power; assumed 0, 0.2, 3/7 week',
     '$\\tau$: 0, 0.25, 0.5, 0.75, 1; baseline SD: 0.5, 1, 1.5, 2, 3',
     '0.5, 0.75, 1, 1.25, 1.5',
-    '2, 4, 8, 16 periods; parallel group',
     '16, 24, 35, 60, 80, 120',
     '0, 0.3, 0.5, 0.7, 0.9',
-    '3, 5, 7, 10, 14 days by half-life 0.5, 3, 7 days',
     '$c_{bm}$ 0, 0.2, 0.4, 0.6; half-life 0, 3 days',
     'off or 3 days by off or $\\rho = 0.7$; null and baseline effect',
     'baseline SD 1.5, 1.5, 0.75, 2; drug-response SD 1, 1, 1.5, 0.5; half-life 0, 3, 3, 3 days'),
   Designs = c(
-    'Hybrid, Compact2, Alt, XO, RCT, RCT-OL',
-    'Hybrid, Alt, XO, RCT',
-    'Hybrid, Alt, RCT',
-    'Hybrid, Alt, RCT',
-    'Hybrid, Alt, RCT',
-    'Alt with 2 to 16 periods, RCT',
-    'Hybrid, Alt, RCT',
-    'Hybrid, Alt, RCT',
-    'Alt',
-    'Hybrid, Alt, RCT',
-    'Hybrid, Alt, RCT',
-    'Hybrid, Alt, XO, RCT'),
-  Replicates = SPEC$reps,
-  Cells = SPEC$cells)
+    'Hybrid, Compact2, RCT, RCT-OL',
+    'Hybrid, RCT',
+    'Hybrid, RCT',
+    'Hybrid, RCT',
+    'Hybrid, RCT',
+    'Hybrid, RCT',
+    'Hybrid, RCT',
+    'Hybrid, RCT',
+    'Hybrid, RCT',
+    'Hybrid, RCT, Alt, XO (diagnostic)'),
+  Replicates = SPEC$reps[c(1:5, 7, 8, 10:12)],
+  Cells = SPEC$cells[c(1:5, 7, 8, 10:12)])
 knitr::kable(sw, booktabs = TRUE, escape = FALSE,
              format.args = list(big.mark = ','),
-             caption = 'Sweeps. The number of cells is the planned number before infeasible cells are dropped.') |>
+             caption = 'Sweeps. The number of cells is the planned number before infeasible cells are dropped. It includes the cells of the out-of-scope designs, which are not reported for S1 to S11.') |>
   kableExtra::column_spec(3, width = '4.2cm') |>
   kableExtra::column_spec(2, width = '3.2cm') |>
   kableExtra::kable_styling(font_size = 8)
 ```
 
-The precedents are as follows. S1 follows Blackston et al. [-@blackstonComparisonAggregatedNof12019]. S2 and S9 follow Blackston et al., Wang and Schork [-@wang2019] and Percha et al. [-@perchaDesigningRobustNof12019]. S3 extends the carryover forms of the engine, and Gärtner et al. [-@gaertnerCarryover2023] compared analysis methods under carryover but not decay forms. S4 and S5 follow the variance components of Senn [-@sennSampleSizeConsiderations2019] and Zucker et al. [-@zucker2010]. S6 follows Percha et al. S8 follows Wang and Schork and Lin et al. [-@lin2016]. S12 follows Morris et al.
+The precedents are as follows. S1 follows Blackston et al. [-@blackstonComparisonAggregatedNof12019]. S2 follows Blackston et al., Wang and Schork [-@wang2019] and Percha et al. [-@perchaDesigningRobustNof12019]. S3 extends the carryover forms of the engine. Gärtner et al. [-@gaertnerCarryover2023] compared analysis methods under carryover but not decay forms. S4 and S5 follow the variance components of Senn [-@sennSampleSizeConsiderations2019] and Zucker et al. [-@zucker2010]. S8 follows Wang and Schork and Lin et al. [-@lin2016]. S12 follows Morris et al.
 
 S3 uses the following decay families. Linear is $\max(0, 1 - t/(2t_{1/2}))$. Weibull is $\exp(-(\lambda_w t)^k)$ with $\lambda_w = (\ln 2)^{1/k}/t_{1/2}$. Power is $\max(0, 1 - t/(3t_{1/2}))^p$ with $p = 1.5$. The multiplier equals 0.5 at $t = t_{1/2}$ for the exponential, linear and Weibull forms. For the power form it equals $(2/3)^{1.5} = 0.544$.
 
-S4 has two blocks. The first varies $\tau$ at the baseline SD of the baseline score. The second varies that SD at $\tau = 0$. The baseline SD is a random intercept that enters every visit equally, so it is not treatment heterogeneity. S5 multiplies the SDs of all three components, so the within-participant SD of the outcome scales with the multiplier. S6 fixes the trial at 16 weekly visits and varies the number of equal periods. The number of switches is the number of periods minus one. The $BR$ response restarts in each period, and the asymptote is set so that $\Delta_{\mathrm{on}}$ is the same in every design.
+S4 has two blocks. The first varies $\tau$ at the baseline SD of the baseline score. The second varies that SD at $\tau = 0$. The baseline SD is a random intercept that enters every visit equally, so it is not treatment heterogeneity. S5 multiplies the SDs of all three components, so the within-participant SD of the outcome scales with the multiplier.
 
-The sample-size sweep S7 keeps the allocation rule of the engine. The null calibration S12 sets the drug-response asymptote to zero and keeps $c_{bm} = 0.3$. S12b refits the null data of the crossover and the alternating design without the serial-correlation structure. S14 is the check of the parallel-group analyses (Section \@ref(rctcheck)).
+The sample-size sweep S7 keeps the allocation rule of the engine. The null calibration S12 sets the drug-response asymptote to zero and keeps $c_{bm} = 0.3$. It includes the alternating design and the crossover as a diagnostic. S12b refits the null data of the crossover and the alternating design without the serial-correlation structure. S14 is the check of the parallel-group analyses (Section \@ref(rctcheck)).
 
 ## Software and seeds
 
-The simulation engine is the R package `nof1power` (version 0.1.0), which is part of this project. It is not an external package of Hendrickson et al. The drivers are in `analysis/scripts/nof1-design-sensitivity/`. Each driver calls `set.seed(42 + id)` once, where `id` is the sweep number. The cells then run in parallel with `furrr` and `seed = TRUE`, which gives each cell its own random-number stream derived from the master seed. Results from the container and from a local session are not draw-for-draw identical, because the linear-algebra libraries differ. Each artifact stores the engine version, the repository revision, the seed, the replicate count and the date. The sweeps were run in one job on the simulation host, from commit 6485001 with `nof1power` 0.1.0, in 2 h 45 min. The revision field of these artifacts is empty, because the host container had no git metadata. The check of Section \@ref(nullshift) was run locally from the working tree.
+The simulation engine is the R package `nof1power` (version 0.1.0), which is part of this project. It is not an external package of Hendrickson et al. The drivers are in `analysis/scripts/nof1-design-sensitivity/`. Each driver calls `set.seed(42 + id)` once, where `id` is the sweep number. The cells then run in parallel with `furrr` and `seed = TRUE`, which gives each cell its own random-number stream derived from the master seed. Results from the container and from a local session are not draw-for-draw identical, because the linear-algebra libraries differ. Each artifact stores the engine version, the repository revision, the seed, the replicate count and the date. The sweeps were run in one job on the simulation host, from commit 6485001 with `nof1power` 0.1.0, in 2 h 45 min. The revision field of these artifacts is empty, because the host container had no git metadata. The check of Section \@ref(nullshift) was run locally from the working tree. The dropout code of `nof1power` changed in commit 24f187bc6, after the commit that ran these sweeps. The sweeps have no dropout, so we expect no effect. We did not test this.
 
 # Results
 
-All numbers in this section are generated from the stored artifacts in `analysis/data/derived_data/sensitivity/`. The document reads an artifact only if it carries the run metadata of the corrected drivers. Every sweep artifact used here does. No sweep had a failed fit, and no covariance matrix was repaired. The baseline cell recurs in several sweeps with independent draws, so differences between sweeps include Monte Carlo error. Comparisons are made within a sweep.
+All numbers in this section are generated from the stored artifacts in `analysis/data/derived_data/sensitivity/`. The document reads an artifact only if it carries the run metadata of the corrected drivers. Every sweep artifact used here does. No sweep had a failed fit, and no covariance matrix was repaired. Sections S1 to S11 report the Hybrid and the parallel group. The rows of the alternating design and the crossover are removed from those sweeps. The baseline cell recurs in several sweeps with independent draws, so differences between sweeps include Monte Carlo error. Comparisons are made within a sweep.
 
 ## Parallel-group analyses under the null {#rctcheck}
 
@@ -300,9 +308,7 @@ knitr::kable(cal, booktabs = TRUE,
                              'baseline effect. Mean - estimand is the',
                              'mean estimate minus the realized estimand.',
                              'Bias and coverage are against the',
-                             'large-sample value `ETbeta`, which is',
-                             'unreliable for the alternating design',
-                             '(Section \\@ref(perf)).')) |>
+                             'large-sample value `ETbeta`.')) |>
   kableExtra::kable_styling(latex_options = 'scale_down')
 ```
 
@@ -384,16 +390,6 @@ knitr::kable(tab_s5(), booktabs = TRUE, digits = 3,
                              'design (columns).', mcse_note(sm)))
 ```
 
-## S6. Number of periods at fixed trial length
-
-`r txt_s6()`
-
-```{r s6-tab, eval = avail(6)}
-knitr::kable(tab_s6(), booktabs = TRUE, digits = 3,
-             col.names = c('Design', 'Periods', 'Power (MCSE)', 'kappa'),
-             caption = 'S6. Power by design and number of periods.')
-```
-
 ## S7. Sample size
 
 `r txt_s7()`
@@ -415,20 +411,6 @@ knitr::kable(tab_s8(), booktabs = TRUE, digits = 3,
              caption = paste('S8. Power by AR(1) correlation (rows) and',
                              'design (columns). Dropped cells are',
                              'absent.', mcse_note(sm)))
-```
-
-## S9. Period length and half-life
-
-`r txt_s9()`
-
-```{r s9-tab, eval = avail(9)}
-r9 <- load_art(9)$results
-r9$period_days <- as.numeric(sub('^Alt-(\\d+)d$', '\\1', r9$design_name))
-sm <- summarize_cells(r9, c('period_days', 'halflife_days'))
-knitr::kable(tab_s9(), booktabs = TRUE, digits = 3,
-             caption = paste('S9. Power by period length in days (rows)',
-                             'and half-life in days (columns).',
-                             mcse_note(sm)))
 ```
 
 ## S10. Biomarker correlation and encoding
@@ -462,7 +444,9 @@ knitr::kable(tab_s11(), booktabs = TRUE, digits = 3,
   kableExtra::kable_styling(font_size = 6)
 ```
 
-## S12. Null calibration
+## S12. Null calibration, with the diagnostic designs
+
+This sweep keeps the alternating design and the crossover. It shows the effect of the missing baseline-to-follow-up term.
 
 `r txt_s12()`
 
@@ -487,61 +471,55 @@ knitr::kable(tab_s12(), booktabs = TRUE, digits = 3,
 
 `r synth_text()`
 
-The ANCOVA arm contrast of the parallel group behaved as intended under the null. Its mean null estimate was within 0.013 units of zero in every null cell of S11, S12 and S14. Its $\kappa$ lay between 0.96 and 1.05. Pooled over the S12 configurations, its Type I error was 0.054 (MCSE 0.003), 1.5 MCSE above 0.05. One of the twelve S14 ANCOVA null cells, the open-label parallel group at $\rho = 0$, had 0.065 (MCSE 0.008), just above the band. The mixed-model analysis of the 2026-05 version had mean null estimates from $-0.54$ to $-0.36$ and Type I error from 0.17 to 0.40 in the same data. The correction removes the bias of the comparator that the referee found.
+The ANCOVA arm contrast of the parallel group behaved as intended under the null. Its mean null estimate was within 0.013 units of zero in every null cell of S11, S12 and S14. Its $\kappa$ lay between 0.965 and 1.020 in S12 and S14. Pooled over the S12 configurations, its Type I error was 0.054 (MCSE 0.003), 1.5 MCSE above 0.05. One of the six S14 ANCOVA null cells, the open-label parallel group at $\rho = 0$, had 0.065 (MCSE 0.008). The mixed-model analysis of the parallel group (`legacy`) had mean null estimates from $-0.544$ to $-0.358$ and Type I error from 0.169 to 0.404 in the same data. We do not use it in any comparison.
 
-The Hybrid was slightly anticonservative. Pooled over the S12 configurations, its Type I error was 0.057 (MCSE 0.003), 2.9 MCSE above 0.05. By configuration it ranged from 0.049 to 0.069. The null cell of S1 had 0.078 (MCSE 0.008). Its mean null estimate was between 0.013 and 0.019 units, and its $\kappa$ between 0.93 and 1.00. The excess of about one percentage point reported by the referee is therefore still present. By a normal approximation, model-based standard errors 3 to 7 percent too small account for most of it, and the mean shift for little.
+The Hybrid was slightly anticonservative. Pooled over the S12 configurations, its Type I error was 0.057 (MCSE 0.003), 2.9 MCSE above 0.05. By configuration it ranged from 0.049 to 0.069. The null cell of S1 had 0.078 (MCSE 0.008). Its mean null estimate in S12 was between 0.013 and 0.019 units. Its $\kappa$ was 0.934 in the S1 null cell and between 0.941 and 0.999 in S12. The model standard error was therefore up to about 7 percent below the empirical SD. A $\kappa$ of 0.965 gives a rejection rate of 0.059 by a normal approximation. We did not simulate this, and we did not test whether it accounts for the whole excess.
 
-The alternating design and the crossover were anticonservative by more. Pooled over the S12 configurations, their Type I error was 0.094 (MCSE 0.003) and 0.148 (MCSE 0.004). Their mean null estimates were about $-0.06$ and $-0.14$ units, in the direction of benefit. Removing `corCAR1` did not remove the excess (S12b). The check of Section \@ref(nullshift) located the cause in the mean model. With a follow-up indicator, without the baseline row, or with visit as a factor, the large-sample null coefficient was within 0.02 units of zero for both designs. For the crossover, $\kappa$ of 0.83 to 0.87 adds to the excess. Part of the power of these two designs at the alternative therefore comes from the analysis model. This study does not estimate how large that part is. The empirical SE of the alternating design at the baseline was 0.126, against 0.168 for the Hybrid. That suggests that its advantage would not vanish under a corrected model, but this was not tested.
+At the baseline the Hybrid and the parallel group differed in power by 0.008 in S1, with an MCSE of about 0.013 for each. Pooled over the eight sweeps that contain the baseline cell, the parallel group had 0.020 more power than the Hybrid, with an MCSE of about 0.009 for the difference. In S7 the parallel group reached 0.80 at N = 35 (power 0.834) and the Hybrid at N = 60 (power 0.946), the next grid value. The Hybrid had power 0.758 at N = 35. The grid does not locate the Hybrid's crossing point between 35 and 60.
 
-At the baseline the Hybrid and the parallel group differed in power by 0.008 in S1, with an MCSE of about 0.013 for each. Pooled over the eight sweeps that contain the baseline cell, the parallel group had 0.020 more power than the Hybrid, with an MCSE of about 0.009 for the difference. In S7 the parallel group reached 0.80 at N = 35 and the Hybrid at N = 60, the next grid value. The grid does not locate the Hybrid's crossing point between those values.
+Carryover lowered the power of the Hybrid and not of the parallel group. As the data-generating half-life rose from 0 to 14 days, Hybrid power fell from 0.840 to 0.362. Its mean estimate moved from $-0.50$ to $-0.27$, against a fixed estimand of $-0.50$. The two assumed half-lives of S2, 0 and 0.2 week, changed power by at most 0.026. At 3 days in S3, the data-generating half-life in the analysis raised Hybrid power over the binary indicator by 0.010 to 0.024 across decay forms. These are paired comparisons on the same datasets. At a fixed analysis, the decay form changed Hybrid power by up to 0.08. S2 does not include the data-generating half-life as an analysis value. The share of the loss above 3 days that a correct analysis half-life would recover is therefore not estimated.
 
-Carryover lowered the power of the within-subject designs and not of the parallel group. As the data-generating half-life rose from 0 to 14 days, Hybrid power fell from 0.840 to 0.362 and its mean estimate moved from $-0.50$ to $-0.27$, against a fixed estimand of $-0.50$. The two assumed half-lives of S2, 0 and 0.2 week, changed power by at most 0.026. At 3 days in S3, the data-generating half-life in the analysis raised Hybrid power over the binary indicator by 0.010 to 0.024 across decay forms. These are paired comparisons on the same datasets. In the same sweep the decay form changed Hybrid power by up to 0.08 at a fixed analysis. S2 does not include the data-generating half-life as an analysis value, so the share of the loss above 3 days that a correct analysis half-life would recover is not estimated. In S11 the data-generating analysis half-life raised the Type I error of the alternating design without carryover from 0.108 to 0.148 (MCSE about 0.015).
+Treatment heterogeneity lowered the power of the parallel group from 0.810 to 0.412 as $\tau$ rose from 0 to 1, with $\kappa$ near 1. The Hybrid fell from 0.766 to 0.692. At $\tau = 1$ its $\kappa$ was 0.815 and its coverage 0.888, because the model has no random slope for $D_{bc}$. The Hybrid's power under heterogeneity is therefore overstated. A test with this standard error would also reject a true null too often if heterogeneity were present. The DGP cannot show this, because it scales the heterogeneity by the drug-response curve, which is zero at the null. The scaling divides by the asymptote, and the asymptote differs by design at the matched estimand. The effective heterogeneity SD at the mean on-drug visit is $0.76\tau$ for the Hybrid and $0.89\tau$ for the parallel group. S4 therefore does not compare the designs at the same heterogeneity.
 
-Treatment heterogeneity lowered the power of the parallel group from 0.810 to 0.412 as $\tau$ rose from 0 to 1, with $\kappa$ near 1. The Hybrid fell from 0.766 to 0.692. At $\tau = 1$ its $\kappa$ was 0.815 and its coverage 0.888, because the model has no random slope for $D_{bc}$. The Hybrid's power under heterogeneity is therefore overstated. A test with this standard error would also reject a true null too often if heterogeneity were present. The DGP cannot show this, because it scales the heterogeneity by the drug-response curve, which is zero at the null. The scaling divides by the asymptote, and the asymptote differs by design at the matched estimand. The effective heterogeneity SD at the mean on-drug visit is therefore $0.38\tau$ for the alternating design, $0.76\tau$ for the Hybrid and $0.89\tau$ for the parallel group. The designs are therefore not compared at the same heterogeneity in S4.
+Serial correlation lowered parallel-group power from 0.922 at $\rho = 0$ to 0.336 at $\rho = 0.9$. Hybrid power rose from 0.764 at $\rho = 0$ to 0.910 at $\rho = 0.7$. The Hybrid was infeasible at $\rho = 0.9$. Under the mean-shift encoding the biomarker term adds participant-level variation to the drug response. Parallel-group power then fell from 0.776 to 0.592 as $c_{bm}$ rose from 0 to 0.6 at half-life 0. The $\kappa$ of the Hybrid was 0.85 at $c_{bm} = 0.6$. Under the correlation encoding, main-effect power changed by at most 0.034 between $c_{bm} = 0$ and 0.4. The MCSE of each cell is about 0.02.
 
-Serial correlation lowered parallel-group power from 0.922 at $\rho = 0$ to 0.336 at $\rho = 0.9$. Hybrid power rose from 0.764 at $\rho = 0$ to 0.910 at $\rho = 0.7$. The Hybrid and the alternating design were infeasible at $\rho = 0.9$. Under the mean-shift encoding the biomarker term adds participant-level variation to the drug response. Parallel-group power then fell from 0.776 to 0.592 as $c_{bm}$ rose from 0 to 0.6 at half-life 0, and $\kappa$ of the alternating design fell to 0.79 to 0.80. Under the correlation encoding, main-effect power changed by at most 0.036 between $c_{bm} = 0$ and 0.4, within two MCSE of the difference.
+## The alternating design and the crossover
+
+These two designs are out of scope for power. They are in the paper as a check of the engine. Pooled over the S12 configurations, their Type I error was 0.094 (MCSE 0.003) and 0.148 (MCSE 0.004). Their mean null estimates were about $-0.06$ and $-0.14$ units, in the direction of benefit. Removing `corCAR1` did not remove the excess (S12b). The check of Section \@ref(nullshift) located the cause in the mean model. With a follow-up indicator, without the baseline row, or with visit as a factor, the large-sample null coefficient was within 0.02 units of zero for both designs. For the crossover, $\kappa$ of 0.83 to 0.87 adds to the excess. The same check for the Hybrid gave coefficients from $-0.009$ to 0.024, with SEs from 0.011 to 0.015. We cannot say how much of the power of the two designs at the alternative is due to the analysis model. We therefore make no statement about their power relative to the Hybrid.
 
 ## Relation to earlier work
 
-The sample-size comparison of Blackston et al. [-@blackstonComparisonAggregatedNof12019] used a parallel group with one observation per participant. That comparator is unaffected by carryover by construction, and our parallel group has eight observations per participant, so the two are not the same comparison. Wang and Schork [-@wang2019] studied one participant with 400 observations and no parallel group. They found that serial correlation lowers the power of the within-subject design and that stacking periods mitigates the loss. Our S8 and S9 vary the correlation and the period length in a series of participants, with the effect held fixed across designs. Percha et al. [-@perchaDesigningRobustNof12019] studied the number of blocks and the sampling frequency under carryover. S6 and S9 are closest to their work, and our designs differ in that the effect is matched across designs. Chen and Chen [-@chenComparisonFourMethods2014] and Araujo et al. [-@araujoUnderstandingVariation2016] concern the error structure and the participant-by-treatment interaction. S4 adds that interaction to the DGP as $\tau$. Gärtner et al. [-@gaertnerCarryover2023] compared analysis methods under carryover. S2, S3 and S11 compare analysis half-lives under carryover and under a wrong decay form, which is a different question. Carrozzo et al. [-@carrozzoTwoArm2025] compared a two-arm crossover trial, not a parallel-group trial, with a meta-analysis of N-of-1 trials.
+The sample-size comparison of Blackston et al. [-@blackstonComparisonAggregatedNof12019] used a parallel group with one observation per participant. That comparator is unaffected by carryover by construction. Our parallel group has eight observations per participant, so the two are not the same comparison. Wang and Schork [-@wang2019] studied one participant with 400 observations and no parallel group. They found that serial correlation lowers the power of the within-subject design and that stacking periods mitigates the loss. Our S8 varies the correlation in a series of participants, with the effect held fixed across designs. Percha et al. [-@perchaDesigningRobustNof12019] studied the number of blocks and the sampling frequency under carryover. Their question overlaps with the out-of-scope sweeps S6 and S9, which we do not report. Chen and Chen [-@chenComparisonFourMethods2014] and Araujo et al. [-@araujoUnderstandingVariation2016] concern the error structure and the participant-by-treatment interaction. S4 adds that interaction to the DGP as $\tau$. Gärtner et al. [-@gaertnerCarryover2023] compared analysis methods under carryover. S2, S3 and S11 compare analysis half-lives under carryover and under a wrong decay form, which is a different question. Carrozzo et al. [-@carrozzoTwoArm2025] compared a two-arm crossover trial, not a parallel-group trial, with a meta-analysis of N-of-1 trials.
 
-The original DGP of Hendrickson et al. holds the biomarker-response correlation constant after first exposure. The interaction estimand is then zero at a positive half-life (`docs/36`, `docs/40`). Interaction power at short half-lives in that setting is therefore a property of the original rule. It is not a result about the main effect, and this paper does not compare with it. The comparison of the two encodings of the interaction belongs to paper 01 of this series.
+The original DGP of Hendrickson et al. holds the biomarker-response correlation constant after first exposure. The interaction estimand is then zero at a positive half-life (`docs/36`, `docs/40`). Interaction power at short half-lives in that setting is a property of the original rule. It is not a result about the main effect, and this paper does not compare with it. Paper 01 of this series argues that the correlation encoding and the mean-shift encoding describe the same on-drug structure (its Section 3.6). Paper 01 did not rerun the comparison at matched sample sizes, and neither does this paper. S10 reports main-effect power under both encodings and makes no claim about the interaction.
 
 The standard texts on the analysis of two-period crossover trials are Jones and Kenward [-@jonesKenward2014] and Senn [-@senn2002]. A crossover with one assessment per period gives two follow-up observations per participant, and the baseline row makes three. S12b tested whether fitting `corCAR1` to these data changes the Type I error, by refitting without it. It did not. The crossover had 0.143 (MCSE 0.008) with and without it, and the same estimates in every replicate.
 
 ## Limitations
 
-The study is a simulation at one baseline. Its conclusions apply to the parameter values simulated.
+The study is a simulation at one baseline. Its conclusions apply to the parameter values simulated. The study is exploratory.
 
-The effect is the mean drug response on drug, matched across designs. A trial planner may instead hold the drug and dose fixed, in which case the designs differ in exposure and the comparison here does not apply.
+The limits of the engine are listed in Section \@ref(enginelimits). The analysis model has no baseline-to-follow-up term. The carryover rule compounds. The cross-component correlations are 0.1 and 0.05, not 0.2. The serial correlation is 0.3 per week, not 0.7. The parameters are the unit-scale set of this paper. These are properties of the stored run. The sweeps have not been rerun, and the rerun is pending. Three reruns are planned. The first uses a corrected engine with a term for the change from baseline to follow-up, or visit as a factor. It applies to every sweep, including the Hybrid for consistency. The second adds a random slope for $D_{bc}$ or cluster-robust standard errors for the Hybrid, in S4 and S12. The third adds the data-generating half-life as an analysis option at every half-life of S2. None of these has been run. No result in this paper depends on them.
 
-The analysis model of the blinded within-subject designs has linear time and no term for the change in mean from baseline to follow-up. Under the null their estimates are shifted toward benefit, and their Type I error is 0.09 for the alternating design and 0.15 for the crossover. Their power is reported as computed. It is not a valid comparison with the Hybrid and the parallel group until the sweeps are rerun with a corrected model. The correction is a change to the engine and was not made in this version.
+The effect is the mean drug response on drug, matched across designs. A trial planner may instead hold the drug and dose fixed. The designs then differ in exposure, and the comparison here does not apply.
 
-The `lme` Wald tests at $N = 35$ use containment degrees of freedom. In the null cells of the within-subject designs $\kappa$ ranged from 0.83 to 1.00. The model has no random slope for $D_{bc}$, and under heterogeneity $\kappa$ of the Hybrid fell to 0.82. A small-sample correction such as Kenward and Roger [-@kenwardRoger1997] or cluster-robust standard errors with Satterthwaite degrees of freedom may be needed. The corrections are not applied.
+The `lme` Wald tests at $N = 35$ use containment degrees of freedom. The $\kappa$ of the Hybrid was 0.934 in the S1 null cell. The model has no random slope for $D_{bc}$, and under heterogeneity $\kappa$ of the Hybrid fell to 0.82. A small-sample correction such as Kenward and Roger [-@kenwardRoger1997] or cluster-robust standard errors with Satterthwaite degrees of freedom may be needed. The corrections are not applied.
 
-The large-sample value `ETbeta` is unreliable for the alternating design in some cells (Section \@ref(perf)). The heterogeneity of S4 is scaled by each design's asymptote, so a given $\tau$ is a different amount of heterogeneity in each design. S2 crosses the data-generating half-life with assumed half-lives of 0 and 0.2 week only. The data-generating value is an analysis option only at 3 days, in S3 and S11.
+The heterogeneity of S4 is scaled by each design's asymptote, so a given $\tau$ is a different amount of heterogeneity in each design. S2 crosses the data-generating half-life with assumed half-lives of 0 and 0.2 week only. The data-generating value is an analysis option only at 3 days, in S3 and S11.
 
 The parallel group has 17 or 18 participants per arm. Its ANCOVA uses the baseline score and the arm only.
 
-The Hybrid is the only design with open-label visits. The comparators are blinded throughout, and the contrast of `RCT` with `RCT-OL` in S1 measures the effect of that choice for the parallel group only. The effect of an open-label phase on the alternating design is not measured.
+The Hybrid is the only design with open-label visits. The parallel group is blinded throughout, and the contrast of `RCT` with `RCT-OL` in S1 measures the effect of that choice for the parallel group only.
 
-S6 and S9 use the alternating design, because the Hybrid has a fixed schedule. Their implications for the Hybrid are inferences.
-
-The carryover rule compounds across consecutive off-drug visits, so the half-life axes are nominal. A DGP in which the response does not restart from zero at re-exposure (`docs/38`) is not simulated. The study has no dropout and no missing data. The designs not evaluated are the single-participant N-of-1, the open-label-only design, multi-cycle designs with more than two periods per sequence, Latin-square designs and sequential designs [@jiangDesignAnalysis2025; @selukarFrameworkSequential2025]. The project whitepapers `docs/39` and `docs/40` report that more switches can lower the power of the interaction test under compound-symmetry correlation with carryover. This paper does not extend that result to the main effect, and it makes no claim of a bound for the unevaluated designs.
-
-## Open items {#openitems}
-
-Three decisions are open. The first is whether paper 05 should quote half-lives in weeks, to match papers 01 to 04. The second is the baseline effect of `r BASE_DELTA` outcome units, chosen because a local test with 200 replicates gave the Hybrid a power below 1.000 at this value, which the earlier baseline did not. The third is the author list on the title page.
-
-Three analyses remain to be run. The first is a rerun of the within-subject designs with a term for the change from baseline to follow-up, or with visit as a factor. It applies to every sweep that contains the alternating design or the crossover, and to the Hybrid for consistency. The second is an analysis of the Hybrid with a random slope for $D_{bc}$ or cluster-robust standard errors, in S4 and S12. The third is the data-generating half-life as an analysis option at every half-life of S2.
+The carryover rule compounds across consecutive off-drug visits, so the half-life axes are nominal. A DGP in which the response does not restart from zero at re-exposure (`docs/38`) is not simulated. The study has no dropout and no missing data. The designs not evaluated are the single-participant N-of-1, the open-label-only design, multi-cycle designs with more than two periods per sequence, Latin-square designs and sequential designs [@jiangDesignAnalysis2025; @selukarFrameworkSequential2025]. The project whitepapers `docs/39` and `docs/40` report that more switches can lower the power of the interaction test under compound-symmetry correlation with carryover. This paper does not extend that result to the main effect.
 
 # Conclusions
 
-With the designs matched on the mean drug response on drug and N = 35, the Hybrid had 0.020 less power than a parallel group analyzed by ANCOVA, with an MCSE of 0.009 for the difference. This is pooled over the eight sweeps that contain the baseline cell. The parallel group's test held its size. The Hybrid's test exceeded nominal by about one percentage point.
+With the designs matched on the mean drug response on drug and N = 35, the Hybrid had 0.020 less power than a parallel group analyzed by ANCOVA. The MCSE of the difference was 0.009. This is pooled over the eight sweeps that contain the baseline cell. The parallel group's test held its size. The Hybrid's test exceeded nominal by 0.007.
 
 The two designs responded to different factors. Carryover lowered Hybrid power from 0.840 to 0.362 between half-lives of 0 and 14 days and left the parallel group unchanged. Treatment heterogeneity and serial correlation lowered parallel-group power. The Hybrid's model-based SE understated its variability under heterogeneity.
 
-The alternating design had the highest power. The crossover had the highest Type I error. Both analyses were shifted under the null by an unmodeled change from baseline to follow-up. The ordering of these two designs against the Hybrid and the parallel group is therefore not established by this run.
+The alternating design and the crossover rejected a true null in 0.094 and 0.148 of replicates. The engine has no baseline-to-follow-up term. The stored run therefore says nothing about how these designs compare with the Hybrid. The rerun with a corrected engine is pending.
 
 Four methodological points hold regardless of the parameter values. A comparison of N-of-1 and parallel designs needs a common estimand. A comparator needs an analysis whose null behavior has been checked, and the same check applies to every within-subject design. Cells with a covariance matrix that is not positive definite need to be dropped or reported, not repaired. Heterogeneity should be defined on the scale of the estimand if designs are to be compared at the same heterogeneity. The study is exploratory, and its conclusions apply to the parameter values simulated.
 
@@ -559,36 +537,40 @@ The drivers, the engine and the stored artifacts are in the pmsimstats-ng projec
 
 # Reproducibility
 
-The manuscript is rendered with `bash tools/render.sh analysis/report/05-nof1-design-sensitivity/report.Rmd`. The sweeps are run with the commands in `README.md` of this directory after `devtools::install_local('implementations/nof1power')`. Each driver sets its seed with `set.seed(42 + id)`, checks that the parameter values stored in the artifact equal the grid, and saves an artifact with the engine version, the repository revision and the replicate count. If a check fails the artifact is saved under a name ending in `-UNCHECKED.rds`, and this document ignores it. No such file exists for the stored run. The check of Section \@ref(nullshift) is `18-null-shift-check.R`, which fits one large null dataset per design and takes about two minutes. Rendering this document does not run any simulation.
+The manuscript is rendered with `bash tools/render.sh analysis/report/05-nof1-design-sensitivity/report.Rmd`. The sweeps are run with the commands in `README.md` of this directory after `devtools::install_local('implementations/nof1power')`. Each driver sets its seed with `set.seed(42 + id)`. It checks that the parameter values stored in the artifact equal the grid. It saves an artifact with the engine version, the repository revision and the replicate count. If a check fails the artifact is saved under a name ending in `-UNCHECKED.rds`, and this document ignores it. No such file exists for the stored run. The check of Section \@ref(nullshift) is `18-null-shift-check.R`, which fits one large null dataset per design and takes about two minutes. Rendering this document does not run any simulation.
 
 The principal packages are `nlme` for the analysis, `corpcor` for the positive-definiteness check, `furrr` and `future` for parallel execution, and `dplyr` and `tidyr` for summaries. The package set is recorded in `renv.lock`. The R version used for this render is `r R.version.string`.
 
 # Glossary
 
-- **Alt.** The alternating design: two paths that switch drug state at every visit.
+- **Alt.** The alternating design: two paths that switch drug state at every visit. A diagnostic design only.
 - **Analysis half-life.** The half-life $t^a_{1/2}$ used to build the exposure indicator $D_{bc}$ in the analysis. It need not equal the data-generating half-life.
 - **ANCOVA arm contrast.** The analysis of the parallel group: follow-up mean regressed on arm and baseline score.
-- **`br_max`, `br_sd`, `bl_sd`, `pb_max`, `tv_max`.** Stored values of the drug-response asymptote and SD, the baseline-score SD, and the placebo-response and natural-history asymptotes.
+- **`br_max`, `br_sd`, `bl_sd`, `pb_max`, `tv_max`.** Stored values of the drug-response asymptote and SD, the baseline-score SD, and the placebo-response and time-varying asymptotes.
 - **`c.bm`, $c_{bm}$.** The correlation between the biomarker and the drug response at on-drug visits in the correlation encoding.
-- **Compact2.** The two-path schedule of eight weekly visits used in the 2026-05 version. It is not the published Hybrid.
+- **Compact2.** A two-path schedule of eight weekly visits, used in S1 only. It is not the published Hybrid.
+- **`corCAR1`.** The continuous-time first-order autoregressive residual correlation of `nlme`.
 - **`delta_on`, $\Delta_{\mathrm{on}}$.** The realized estimand: the mean drug response over the on-drug follow-up visits of a design.
 - **`Dbc`, $D_{bc}$.** The exposure indicator of the analysis: 1 on drug, decaying off drug after exposure, 0 before exposure.
 - **`ETbeta`.** The large-sample value of the estimated coefficient: the coefficient of a fit to all simulated participants of a cell.
 - **Feasibility.** A cell is feasible when its covariance matrix is positive definite. The engine drops a cell that is not.
 - **Hybrid.** The design of Hendrickson et al.: open-label titration, blinded discontinuation, then a brief blinded crossover. Four paths, eight visits at weeks 4, 8, 9, 10, 11, 12, 16 and 20.
 - **$\kappa$.** The mean model-based standard error divided by the empirical SD of the estimates. A value of 1 means calibrated.
-- **`legacy`.** The mixed-model analysis of the parallel group used in the 2026-05 version.
+- **Expectancy, $\eta_t$.** The probability that the participant is on drug at visit $t$ by design. It is 1 at open-label visits and 0.5 at blinded visits.
+- **`legacy`.** The mixed-model analysis of the parallel group, kept to reproduce stored runs.
+- **Original carryover rule.** The carryover rule of the engine: the mean at an off-drug visit is the decayed mean of the previous visit, so the decay compounds.
 - **`mean_moderation`.** The mean-shift encoding of the biomarker-by-drug interaction.
 - **`mvn`.** The correlation encoding of the interaction: the interaction is a correlation between the biomarker and the drug response that is present on drug and absent off drug.
 - **MCSE.** Monte Carlo standard error.
 - **`pd_repaired`.** Stored flag, `TRUE` if a covariance matrix was repaired. It is `FALSE` for every stored replicate.
 - **RCT, RCT-OL.** The parallel group with blinded expectancy 0.5, and with open-label expectancy 1.
 - **$\tau$.** The SD of participant-level heterogeneity of the drug effect.
-- **XO.** The two-period crossover with one assessment per period.
+- **S1 to S12.** The sweeps of Table \@ref(tab:sweep-table). Labels are local to this paper.
+- **XO.** The two-period crossover with one assessment per period. A diagnostic design only.
 
 # Abbreviations
 
-ADEMP, aims, data-generating mechanisms, estimands, methods and performance measures; ANCOVA, analysis of covariance; AR(1), first-order autoregressive; BR, drug-response component; DGP, data-generating process; MCSE, Monte Carlo standard error; PB, placebo-response component; RCT, randomized controlled trial; SD, standard deviation; SE, standard error; TV, natural-history component.
+ADEMP, aims, data-generating mechanisms, estimands, methods and performance measures; ANCOVA, analysis of covariance; AR(1), first-order autoregressive; BR, drug-response component; DGP, data-generating process; MCSE, Monte Carlo standard error; PB, placebo-response component; RCT, randomized controlled trial; SD, standard deviation; SE, standard error; TV, time-varying component.
 
 # References
 

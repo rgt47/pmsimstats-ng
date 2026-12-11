@@ -7,7 +7,7 @@ fontsize: 11pt
 geometry: "left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm"
 ---
 
-# Three-Component Decomposition of Treatment Response in Aggregated N-of-1 Trials: Pharmacological, Expectation-Driven, and Natural-History Components
+# Three-Component Decomposition of Treatment Response in Aggregated N-of-1 Trials: Drug, Placebo and Time-Varying Components
 
 **Authors.** Temperance Persons, on behalf of the pmsimstats team.
 
@@ -33,16 +33,17 @@ recorded prior to submission.
 \bigskip
 
 **Keywords.** N-of-1 trials; treatment-response decomposition;
-biological response; placebo-belief response; natural-history
-component; modGompertz; predictive biomarker; identifiability;
+drug-response component; placebo-response component; time-varying
+component; modified Gompertz; predictive biomarker; identifiability;
 clinical trial simulation.
 
 \bigskip
 
-**Word count.** 12,520 (as of 2026-05-08; PDF total including
-references and reproducibility appendix). Manuscript body
-estimated 9,800-10,300 words. Note: SIM encourages methodology
-papers under 8,000 words; substantial trimming required.
+**Word count.** About 8,100 words from the Abstract to the end of
+the Conclusions and declarations (script count on the source of
+2026-12-10, which counts each inline result as several tokens and so
+slightly overstates the body; the rendered count is to be recorded).
+The Abstract has about 265 words including section labels [verify against the journal limit].
 
 \bigskip
 
@@ -58,13 +59,10 @@ papers under 8,000 words; substantial trimming required.
 
 \bigskip
 
-**Data availability statement.** Prototype Monte Carlo outputs
-(100 reps × 6 cells), ADEMP cell-level summaries, the working
-ADEMP protocol, and driver scripts are openly available in
-the pmsimstats-ng project repository at https://github.com/[organisation]/pmsimstats-ng (public-release organisation pending).
-The full production simulation programme is specified in §6 and
-will be archived to `analysis/scripts/component-decomposition/`
-upon execution. Specific paths are documented in the
+**Data availability statement.** Per-replicate Monte Carlo outputs,
+cell-level summaries, the working ADEMP protocol and the driver
+scripts are in the pmsimstats-ng project repository. A public
+repository address has not been assigned. Paths are given in the
 Reproducibility section of the manuscript.
 
 \bigskip
@@ -73,4 +71,4 @@ Reproducibility section of the manuscript.
 
 \bigskip
 
-**Acknowledgements.** Acknowledgements are deferred; collaborators with substantive contributions will be named in the final submission version.
+**Acknowledgments.** Acknowledgments are deferred; collaborators with substantive contributions will be named in the final submission version.

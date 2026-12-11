@@ -67,15 +67,32 @@ art_file <- function(id, name) {
 
 .cache <- new.env()
 
-#' Load a schema-2 artifact, or NULL.
-load_art <- function(id, name = SPEC$name[SPEC$id == id]) {
-  key <- sprintf('%d', id)
+# The alternating design and the crossover are out of scope: the engine
+# has no baseline-to-follow-up term, so their power is not comparable
+# with the Hybrid and the parallel group. Sweeps 1 to 11 are reported
+# for the in-scope designs only. Sweep 12 and the follow-up checks keep
+# both designs, as a disclosed diagnostic of the engine.
+OUT_OF_SCOPE <- '^(Alt|XO)'
+SCOPED_SWEEPS <- 1:11
+
+#' Load a schema-2 artifact, or NULL. Rows of out-of-scope designs are
+#' removed from sweeps 1 to 11 unless `in_scope` is FALSE.
+load_art <- function(id, name = SPEC$name[SPEC$id == id],
+                     in_scope = TRUE) {
+  key <- sprintf('%d%s', id, if (in_scope) '' else 'all')
   if (!is.null(.cache[[key]])) return(.cache[[key]])
   path <- art_file(id, name)
   if (!file.exists(path)) return(NULL)
   obj <- readRDS(path)
   if (!identical(obj$run_meta$schema, 2L)) return(NULL)
   r <- obj$results
+  if (in_scope && id %in% SCOPED_SWEEPS && identical(name, SPEC$name[SPEC$id == id])) {
+    r <- r[!grepl(OUT_OF_SCOPE, r$design_name), , drop = FALSE]
+    if (!is.null(obj$infeasible) && 'design_name' %in% names(obj$infeasible)) {
+      obj$infeasible <- obj$infeasible[
+        !grepl(OUT_OF_SCOPE, obj$infeasible$design_name), , drop = FALSE]
+    }
+  }
   r$halflife_days <- round(r$carryover_t1half * 7, 4)
   for (col in c('delta_on', 'c.bm', 'c.br', 'tau', 'br_sd', 'bl_sd',
                 'analysis_t1half')) {
@@ -285,9 +302,9 @@ txt_s1 <- function() {
     ' replicates per cell. The asymptote of the drug-response curve was set for ',
     'each design so that every design had the same value. ',
     'At the null, Type I error was ', t1, '. ',
-    'Of ', inband[['total']], ' designs, ', inband[['above']],
-    ' were above and ', inband[['below']], ' below the band of two ',
-    'MCSE around 0.05. At the null the estimand is zero. The mean ',
+    'Among the ', inband[['total']], ' designs, ', inband[['above']],
+    ' had Type I error above the band of two MCSE around 0.05 and ',
+    inband[['below']], ' below it. At the null the estimand is zero. The mean ',
     'estimate was ', bias, '. The ratio of model to ',
     'empirical SE ($\\kappa$) at the null was ', kap, '. ',
     'The smallest grid effect with power of at least 0.80 was ',
@@ -525,15 +542,15 @@ txt_s8 <- function() {
   paste0(
     'We varied the AR(1) correlation per week over ',
     paste(c(0, 0.3, 0.5, 0.7, 0.9), collapse = ', '), '. ',
-    nrow(inf), ' of ', SPEC$cells[8],
-    ' cells had a covariance matrix that was not positive definite ',
-    'and were dropped, not repaired',
+    nrow(inf), ' of ', length(unique(sm$design_name)) * 5,
+    ' cells had a covariance matrix that was not positive definite. ',
+    'The engine dropped them and did not repair them',
     if (nrow(inf) > 0) paste0(
       ' (', join_txt(sprintf('%s at %s, smallest eigenvalue %s',
                              inf$design_name,
                              c(0, 0.3, 0.5, 0.7, 0.9)[inf$modelparamset],
                              f3(inf$min_eig))), ')') else '',
-    '. Power at the smallest and largest run correlation was ',
+    '. Power at the smallest and largest correlation that ran was ',
     join_txt(vapply(unique(sm$design_name), function(d) {
       z <- sm[sm$design_name == d, ]
       z <- z[order(z$c.br), ]
@@ -586,7 +603,8 @@ txt_s10 <- function() {
   inf <- art$infeasible
   inf_tab <- if (nrow(inf) > 0) {
     cb <- c(0, 0.2, 0.4, 0.6)
-    paste0(nrow(inf), ' of ', SPEC$cells[10], ' cells were not ',
+    paste0(nrow(inf), ' of ', SPEC$cells[10] * 2 / 3,
+           ' cells were not ',
            'positive definite and were dropped: ',
            join_txt(unique(sprintf(
              '$c_{bm}$ = %s under the %s encoding',
@@ -887,16 +905,14 @@ abs_results <- function() {
     'At a mean drug response on drug of ', f2(BASE_DELTA),
     ' units and N = 35, power was ', b('Hybrid'), ' for the Hybrid and ',
     b('RCT'), ' for the parallel group. ',
-    'It was ', b('Alt'), ' for the alternating design and ', b('XO'),
-    ' for the crossover. ',
     'Pooled over four null configurations, Type I error was ',
     t1('RCT'), ' for the parallel group and ', t1('Hybrid'),
     ' for the Hybrid. ',
-    'It was ', t1('Alt'), ' for the alternating design and ', t1('XO'),
-    ' for the crossover. ',
-    'Their mean null estimates were ', mb('Alt'), ' and ', mb('XO'),
-    ' units. A linear time term did not capture their change in mean ',
-    'from baseline to follow-up. ')
+    'The engine has no baseline-to-follow-up term. As a diagnostic, ',
+    'the alternating design and the crossover had Type I error ',
+    t1('Alt'), ' and ', t1('XO'), ', with mean null estimates of ',
+    mb('Alt'), ' and ', mb('XO'),
+    ' units. Their power is not reported. ')
   if (avail(2)) {
     s2 <- smry(2, c('design_name', 'halflife_days', 'analysis_t1half'))
     s2 <- s2[abs(s2$analysis_t1half - 0.2) < 1e-9, ]
@@ -945,7 +961,7 @@ synth_text <- function() {
               x$carryover_form == 'exponential' &
               abs(x$analysis_t1half - 0.2) < 1e-6 &
               x$dgp_architecture == 'mvn' & x$n_visits == 8 &
-              x$design_name %in% c('Hybrid', 'RCT', 'Alt'), ]
+              x$design_name %in% c('Hybrid', 'RCT'), ]
     pl <- bx |>
       group_by(design_name) |>
       summarise(k = n(), lo = min(power), hi = max(power),
@@ -984,7 +1000,7 @@ load_feas <- function() {
   if (!file.exists(p)) return(NULL)
   obj <- readRDS(p)
   if (!identical(obj$run_meta$schema, 2L)) return(NULL)
-  obj$table
+  obj$table[!grepl(OUT_OF_SCOPE, obj$table$design), , drop = FALSE]
 }
 
 feas_text <- function() {

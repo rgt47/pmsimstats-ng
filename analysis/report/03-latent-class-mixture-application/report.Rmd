@@ -2,7 +2,7 @@
 title: "Latent-class and mixture-model formulations for
   biomarker-treatment interaction in N-of-1 trials"
 author: 'pmsimstats team'
-date: 'October 28, 2026'
+date: 'December 10, 2026'
 output:
   bookdown::pdf_document2:
     latex_engine: xelatex
@@ -119,54 +119,76 @@ bic6_any <- pil_lc[conv == 1, any(delta_bic > 6)]
 gated_pil <- pil_lc[conv == 1, rate(delta_bic > 0 & p < 0.05), by = gating_slope]
 ```
 
+```{r hybrid-data, include = FALSE}
+rr_root <- file.path('..', '..', 'data', 'latent-class-mixture-application',
+                     'published')
+rr_read <- function(block, file) {
+  readRDS(file.path(rr_root, paste0('referee-rerun-', block), file))
+}
+rr_all <- as.data.frame(rbind(as.data.table(rr_read('null', 'summary.rds')),
+                              as.data.table(rr_read('alt', 'summary.rds')),
+                              fill = TRUE))
+rr_cal <- as.data.frame(rr_read('alt', 'calibration.rds'))
+rr_row <- function(cid, tst) rr_all[rr_all$cell_id == cid & rr_all$test == tst, ]
+f3 <- function(x) sprintf('%.3f', x + 1e-9)
+lst <- function(v) {
+  paste0(paste(v[-length(v)], collapse = ', '), ' and ', v[length(v)])
+}
+rN <- sprintf('null-N%d', c(35, 70, 140))
+rate_null <- function(tst) lst(f3(sapply(rN, function(cid) rr_row(cid, tst)$reject)))
+diag_null <- function(tst, col, digits = 3) {
+  lst(sprintf(paste0('%.', digits, 'f'),
+              sapply(rN, function(cid) rr_row(cid, tst)[[col]])))
+}
+alt_cells <- c('cs-gs1.0', 'cs-gs1.5', 'rs-gs1.0', 'rs-gs1.5', 'mvn-cbm0.334')
+rate_alt <- function(tst, n) {
+  lst(f3(sapply(alt_cells, function(d)
+    rr_row(sprintf('%s-N%d', d, n), tst)$reject)))
+}
+rate_cell <- function(d, tst) {
+  lst(f3(sapply(c(35, 70, 140), function(n)
+    rr_row(sprintf('%s-N%d', d, n), tst)$reject)))
+}
+r70 <- function(d, tst) f3(rr_row(sprintf('%s-N70', d), tst)$reject)
+alt_only <- rr_all[rr_all$block == 'alt', ]
+cal_row <- function(id) rr_cal[rr_cal$dgp_id == id, ]
+```
+
 # Abstract {-}
 
 **Background.** Aggregated N-of-1 trials can test whether a baseline
-biomarker predicts the response to a drug. Simulation studies of that
-test encode the biomarker interaction as a continuous effect. The
-interaction can instead be a latent-class structure, in which the
-biomarker predicts membership in a responder class. We ask whether a
-class-aware analysis has any advantage over a linear mixed model when
-the class structure is real.
+biomarker predicts drug response. The interaction can be continuous
+or a latent-class structure, in which the biomarker predicts
+membership in a responder class. We asked whether class-aware tests
+outperform a linear mixed model.
 
-**Methods.** We define the continuous and latent-class encodings and
-give the marginal correlation induced by a two-class mixture. We
-report a 240-replicate pilot and two 2,000-replicate null cells at
-$N = 35$ and $N = 70$, all on an open-label design. We describe a
-corrected study on the Hybrid design at $N \in \{35, 70, 140\}$ that
-compares a linear mixed model with class-aware tests under identical
-fixed effects. The class-aware tests include a single-resample
-parametric-bootstrap likelihood-ratio test of two classes against
-one. The study is exploratory.
+**Methods.** We simulated the Hybrid design at total sample sizes of
+35, 70 and 140. We compared a linear mixed model, with model-based and CR2 standard errors, with
+four tests from a two-class mixture model. One was a single-resample
+bootstrap likelihood-ratio test of two classes against one. Null cells
+had 2,000 replicates and alternative cells 1,000. The study is
+exploratory.
 
-**Results.** The pilot's open-label design had no off-drug visit. Its
-linear mixed model therefore fitted a biomarker-by-time term, not the
-biomarker-by-drug interaction. That test rejected 0 of 240 null
-replicates and `r prod_counts[N == 35, rej]` of 2,000 and
-`r prod_counts[N == 70, rej]` of 2,000 in the production null cells.
-Its model standard error exceeded the empirical standard deviation by
-a factor of `r sprintf('%.2f', lme_null_se / lme_null_sd)`. The
-unconditional Wald test on the gating slope of a two-class mixed model
-rejected `r sprintf('%.3f', gate_null['p'])` of null replicates in the
-pilot (MCSE `r sprintf('%.3f', sqrt(gate_null['p'] * (1 - gate_null['p']) / gate_null['n']))`).
-It rejected `r stored[4, sub(' .*', '', gate)]` and
-`r stored[5, sub(' .*', '', gate)]` in the production cells. The
-gating slope exists only when two classes exist, so the Wald statistic
-has no chi-square limit under one class. BIC selected two classes in
-`r sprintf('%.1f', min(bic2_pct$V1))` to
-`r sprintf('%.1f', max(bic2_pct$V1))` percent of pilot fits. The
-corrected study's results will be inserted when the run completes.
+**Results.** Under the null, the linear mixed model with CR2 rejected
+`r rate_null('lme_cr2')` of replicates. The
+within-class Wald test rejected `r rate_null('hlme_within')`. The
+unconditional gating Wald test rejected `r rate_null('hlme_gating')`.
+The bootstrap test rejected `r rate_null('blrt')`, and its rate rose
+with sample size. At $N = 70$ the bootstrap-gated gating test was the
+only class-aware test with near-nominal size. Under class scaling with
+gating slope 1.5 its power was `r r70('cs-gs1.5', 'blrt_gated_gating')`.
+The linear mixed model with CR2 had `r r70('cs-gs1.5', 'lme_cr2')`.
 
-**Conclusions.** The pilot and the production null cells do not answer
-the question. They show that an unconditional gating Wald test is
-anti-conservative at every sample size examined, and that a BIC gate
-turns it into a near-never-reject rule. The corrected study tests
-calibrated procedures on a design with an off-drug contrast.
+**Conclusions.** No class-aware test held its size at these sample
+sizes. At $N = 70$ the one class-aware test with near-nominal size had
+less power than the linear mixed model in every alternative cell. The
+linear mixed model is the safer primary analysis. We did not analyze
+the prazosin data or test a per-replicate bootstrap.
 
 **Trial registration.** Not applicable.
 
 **Keywords:** N-of-1 trials; predictive biomarker; latent class;
-finite mixture; growth mixture model; simulation; Type I error.
+growth mixture model; simulation; Type I error.
 
 # Background
 
@@ -199,13 +221,10 @@ the correlation encoding. The alternative in the trial literature
 shifts the drug-response mean by the centered biomarker, so the
 interaction is a coefficient $\beta_{bm}$ in the conditional mean. We
 call this the mean-shift encoding. The companion paper
-[@pmsimstats-paper01] compares the two. At a matched total
-$N = 70$ in the Hybrid design, carryover with a half-life of one week
-reduced power by 15.4 percent under the correlation encoding and by
-6.9 percent under the mean-shift encoding. Conditional on the
-biomarker, the correlation encoding is a mean shift with a smaller
-residual variance, so the two differ in the exposure profile of the
-interaction, not in kind.
+[@pmsimstats-paper01] specifies the correlation encoding. Conditional
+on the biomarker, the correlation encoding is a mean shift with a
+smaller residual variance. The two encodings therefore differ in the
+exposure profile of the interaction, not in kind.
 
 ## The latent-class encoding
 
@@ -239,7 +258,7 @@ and that apparent responder classes are often artifacts of
 within-patient variation. Araujo, Julious and Senn [@araujo2016]
 extended this by simulation. These papers address treatment-effect
 heterogeneity. They do not encode a biomarker-predicted class
-structure in a simulation DGP, which is the gap this paper addresses.
+structure in a simulation DGP. This paper does.
 
 The finite-mixture machinery comes from psychometrics and
 econometrics. Latent structure analysis [@lazarsfeldhenry1968;
@@ -266,15 +285,13 @@ for mixture studies exist [@vandeschoot2017; @nylundgibson2018].
 This paper has three aims. The first is to state the continuous and
 latent-class encodings of the biomarker interaction in one notation
 and to give the marginal correlation induced by a two-class mixture.
-The second is to report, for the record, a pilot and two production
-null cells on an open-label design, and to state what they do and do
-not show. The third is to describe and receive a corrected simulation
-on the Hybrid design that compares a linear mixed model with
-class-aware tests under identical fixed effects and with calibrated
-tests of class count. The paper does not derive identifiability
-conditions. It examines by simulation whether the gating slope of a
-two-class model is testable at $N \in \{35, 70, 140\}$. The study is
-exploratory.
+The second is to compare a linear mixed model with class-aware tests
+by simulation on the Hybrid design. The tests have identical fixed
+effects, and the sample sizes are $N \in \{35, 70, 140\}$. The third
+is to report the size of a single-resample bootstrap test of class
+count. The paper also reports, for the record, a pilot on an
+open-label design. It does not derive identifiability conditions. The
+study is exploratory.
 
 # Methods
 
@@ -283,15 +300,16 @@ exploratory.
 $B_i$ is the pre-treatment biomarker of participant $i$ and
 $b_i = (B_i - \bar B)/s_B$ its standardized value. $BR_{it}$ is the
 drug-response component of the symptom score $Y_{it}$ at visit $t$.
-The original DGP adds a natural-history component $TV_{it}$ and a
+The original DGP adds a time-varying component $TV_{it}$ and a
 placebo-response component $PB_{it}$. $D_{it}$ is the binary drug
 state. $D_{bc,it}$ is the exposure-decayed drug indicator of the
 analysis model: 1 on drug, $\exp(-\lambda t_{sd,it})$ off drug after
 the first exposure, and 0 at off-drug visits before the first
 exposure. Here $t_{sd,it}$ is the time since discontinuation and
 $\lambda = \ln 2 / t_{1/2}$ with $t_{1/2}$ the carryover half-life.
-$D_{e,t}$, written `De` in code, is the design expectancy $\eta_t$: 1
-in the open-label phase, 0.5 when blinded and 0 at baseline. $Z_i$ is
+$D_{e,t}$, written `De` in code, is the design expectancy $\eta_t$,
+the probability of being on drug by design: 1 in the open-label phase,
+0.5 when blinded and 0 at baseline. $Z_i$ is
 the unobserved class label. $\omega$ is a mixing proportion and
 $\omega(B_i) = \Pr(Z_i = 1 \mid B_i)$ the class-membership
 probability. $\psi_g$ is the gating slope, the steepness of
@@ -366,9 +384,8 @@ $\beta_{bm:D}$ in a linear mixed model then rests on those moments.
 The approximation can mislead in three regimes. Under well separated
 classes the marginal distribution of $BR$ is bimodal and no
 multivariate normal matches its tails. A mixture analysis might then
-exceed the power of a linear mixed model. We do not assert that it
-does. The pilot below shows the opposite at $N = 70$ on an open-label
-design, and the corrected study examines it on the Hybrid design.
+exceed the power of a linear mixed model. The Hybrid-design study
+below examines this.
 Under a steep gate the biomarker behaves as a class label and a
 thresholded mean-shift specification is the better approximation.
 Under class-varying covariance, if the residual variance or the
@@ -378,30 +395,25 @@ class-scaling DGP below is in this regime.
 
 ## The class-scaling DGP and the random-slopes DGP
 
-The pilot used the DGP of
-`02-heterogeneous-slopes-dgp.R`, which we call the class-scaling
-DGP. It draws one trial from the original DGP at $c_{bm} = 0$,
-assigns each participant a class by the logistic gate, and
-multiplies the drug-response component at on-drug visits by 1 in
-class 1 and by 0 in class 0. The non-responder class therefore loses
-the drug-response mean and the drug-response variance alike. The
-class-conditional variances differ: the drug-response variance
+The pilot used the DGP of `02-heterogeneous-slopes-dgp.R`, which we
+call the class-scaling DGP. It draws one trial from the original DGP
+at $c_{bm} = 0$ and assigns each participant a class by the logistic
+gate. It then multiplies the drug-response component at on-drug visits
+by 1 in class 1 and by 0 in class 0. The non-responder class therefore
+loses the drug-response mean and the drug-response variance alike. The
+class-conditional variances differ. The drug-response variance
 $\sigma_{BR}^2$ is present in class 1 and absent in class 0 at every
-on-drug visit. The class-scaling DGP contains no random slope. The
-pilot's earlier label, "heterogeneous-random-slopes DGP", was wrong.
+on-drug visit. The class-scaling DGP contains no random slope.
 
-The random-slopes DGP of `07-true-heterogeneous-slopes-dgp.R` is the
-Study 3 DGP of the working protocol. Each participant's drug-effect
-slope is drawn from a class-conditional normal distribution,
-$\beta_R \sim \mathcal N(\mu_R, \sigma_R^2)$ in the responder class
-and $\beta_{NR} \sim \mathcal N(0, \sigma_{NR}^2)$ in the
-non-responder class, with class membership from the same gate. This
-is the Verbeke-Lesaffre heterogeneous random-effects form
-[@verbekelesaffre1996]. The corrected study runs both DGPs as
-distinct cells at the same gating slopes. In the working protocol the
-gating-slope cells belong to Study 3 and the single-component null
-cells to Study 5. The pilot's gating-slope cells were labeled Study 5
-in the earlier draft; that label was wrong.
+The random-slopes DGP of `07-true-heterogeneous-slopes-dgp.R` draws
+each participant's drug-effect slope from a class-conditional normal
+distribution. The slope is $\beta_R \sim \mathcal N(\mu_R,
+\sigma_R^2)$ in the responder class and $\beta_{NR} \sim
+\mathcal N(0, \sigma_{NR}^2)$ in the non-responder class. Class
+membership comes from the same gate. This is the Verbeke-Lesaffre
+heterogeneous random-effects form [@verbekelesaffre1996]. The
+Hybrid-design study runs both DGPs as distinct cells at the same
+gating slopes.
 
 ## Testing for a second class
 
@@ -413,10 +425,11 @@ has no $\chi^2_1$ limit at any sample size [@davies1977;
 @davies1987; @hansen1996]. The same problem affects the naive
 likelihood-ratio test of two classes against one, whose null
 distribution is not $\chi^2$ on the parameter-count difference
-[@mclachlanpeel2000]. The calibrated tests are the parametric
-bootstrap likelihood-ratio test [@mclachlan1987; @nylund2007], the
-Lo-Mendell-Rubin test [@lo2001], and the modified likelihood-ratio
-test of Chen, Chen and Kalbfleisch [@chen2001modified]. Dziak, Lanza
+[@mclachlanpeel2000]. Three tests of class count are designed for
+this problem. They are the parametric bootstrap likelihood-ratio test
+[@mclachlan1987; @nylund2007], the Lo-Mendell-Rubin test [@lo2001],
+and the modified likelihood-ratio test of Chen, Chen and Kalbfleisch
+[@chen2001modified]. Dziak, Lanza
 and Tan [@dziak2014] give the power of the bootstrap test as a
 function of $N$ and class separation at sample sizes that include the
 N-of-1 range. Local solutions are common when the multi-start budget
@@ -426,25 +439,24 @@ the standard approach, and its alternatives are the three-step
 methods of Vermunt [@vermunt2010] and Asparouhov and Muthén
 [@asparouhov2014].
 
-The earlier draft attributed the inflation of the gating Wald test to
-the overextraction mechanism of Bauer and Curran [@bauercurran2003].
-That mechanism concerns spurious classes extracted from a single
-non-normal population. The null DGP here is a single multivariate
-normal, so the pilot does not test that mechanism. The inflation is
-the non-regular testing problem above.
+The inflation of the gating Wald test does not come from the
+overextraction mechanism of Bauer and Curran [@bauercurran2003]. That
+mechanism concerns spurious classes extracted from a single non-normal
+population. The null DGP here is a single multivariate normal. The
+inflation is the non-regular testing problem above.
 
-The corrected study separates the two questions. It tests two classes
-against one with a single-resample parametric-bootstrap
-likelihood-ratio test. Under the null, one bootstrap sample from the
-one-class fit is drawn per replicate and the two fits are repeated on
-it. Across replicates the bootstrap statistics estimate the null
-distribution of the likelihood ratio, and each replicate's observed
+The Hybrid-design study separates the two questions. It tests two
+classes against one with a single-resample parametric-bootstrap
+likelihood-ratio test. In each replicate, one bootstrap sample is
+drawn from the one-class fit, and both fits are repeated on it. Across
+the replicates of a cell, the bootstrap statistics estimate the null
+distribution of the likelihood ratio. Each replicate's observed
 statistic is compared with that distribution. This is the
 single-resample form of the bootstrap test. Conditional on two
 classes, the test of whether the biomarker predicts class membership
-is a regular problem and the Wald test on $\psi_g$ applies. The
+is a regular problem, and the Wald test on $\psi_g$ applies. The
 BLRT-gated gating test rejects when both the bootstrap test and the
-gating Wald reject.
+gating Wald test reject.
 
 ## Analyses and test forms
 
@@ -453,7 +465,7 @@ The linear mixed model is $Y_{it} = \beta_0 + \beta_B B_i +
 u_i + \varepsilon_{it}$, with a random intercept and a
 continuous-time AR(1) residual correlation, fitted by `nlme::lme`.
 The test of $\beta_{bm:D}$ is the Wald test on `bm:Dbc`, with
-model-based standard errors and, in the corrected study, also with
+model-based standard errors and also with
 CR2 cluster-robust standard errors and Satterthwaite degrees of
 freedom. The class-aware model is `lcmm::hlme` with the same fixed
 effects, a random intercept, class-specific coefficients on
@@ -462,11 +474,13 @@ class-membership model (`classmb = ~bm`). The one-class fit anchors
 the starting values of a `gridsearch` with five starts and 30
 iterations for the two-class fit, followed by a final fit with 100
 iterations. The class-aware test forms are the unconditional Wald on
-$\psi_g$, the within-class Wald on `bm:Dbc` from the two-class fit,
-the BIC-gated gating test, which rejects when BIC prefers two classes
-and the gating Wald rejects, and, in the corrected study, the
-BLRT-gated gating test. BIC selection of two classes is reported as
-an estimand in its own right.
+$\psi_g$ and the within-class Wald on `bm:Dbc` from the two-class
+fit. The BIC-gated gating test rejects when BIC prefers two classes
+and the gating Wald rejects. The BLRT-gated gating test is defined
+below. The Hybrid-design study adds the single-resample bootstrap test and the
+naive chi-square likelihood-ratio test of two classes against one.
+BIC selection of two classes is reported as an estimand in its own
+right.
 
 On the open-label design of the pilot and of the production null
 cells, every post-baseline visit is on drug, so $D_{bc,it}$ equals 1
@@ -482,16 +496,20 @@ because $t_{sd,it} = 0$ at every visit.
 
 ## Performance measures
 
-For each cell we report the number of replicates, the fraction of
-two-class fits that converged (`conv = 1`), the rejection rate at
-$\alpha = 0.05$ with its MCSE for each test form over converged fits,
-the fraction of fits in which BIC preferred two classes, $\kappa$ for
-the linear mixed model and for the gating coefficient, and the
-dispersion of the gating estimate as the median $|\hat\psi_g|$ and
-the fraction with $|\hat\psi_g| > 10$. Non-convergence is reported as
-an outcome. A test whose realized size is far below $\alpha$ is
-reported as conservative, not as controlled, because its power is not
-comparable with the power of a test at nominal size.
+For each cell we report the number of replicates. We report the
+fraction of two-class fits that converged (`conv = 1`). We report the
+rejection rate at $\alpha = 0.05$ with its MCSE for each test form.
+We report the fraction of fits in which BIC preferred two classes. We
+report $\kappa$ for the linear mixed model and for the gating
+coefficient. We report the dispersion of the gating estimate as the
+median $|\hat\psi_g|$ and the fraction with $|\hat\psi_g| > 10$.
+Non-convergence is reported as an outcome. A test whose realized size is far below $\alpha$ is
+reported as conservative, not as controlled. A test whose realized
+size is above $\alpha$ is reported as anti-conservative. The power of
+either kind of test is not comparable with the power of a test at
+nominal size. We did not size-adjust power. Rejection rates of the
+class-aware tests are computed over converged two-class fits, and
+those of the linear mixed model over all replicates.
 
 ## The pilot and the production null cells
 
@@ -502,32 +520,55 @@ sample size was $N = 70$. Three cells were run at gating slopes
 $\psi_g \in \{0, 1.0, 1.5\}$ under the class-scaling DGP, with 240
 replicates each. The production null cells used the same design under
 the original DGP at $c_{bm} = 0$, at $N = 35$ and $N = 70$, with
-2,000 replicates each. The 100-replicate pre-flight of the earlier
-draft used the same design at $N = 70$ under the null.
+2,000 replicates each. A 100-replicate pre-flight used the same design at $N = 70$
+under the null.
 
-## The corrected study
+## The Hybrid-design study
 
-The corrected study uses the Hybrid design: open-label titration,
-blinded discontinuation, then a brief crossover, with a baseline visit
-and visits at weeks 4, 8, 9, 10, 11, 12, 16 and 20, and four
-randomization paths. The total sample size is $N \in \{35, 70, 140\}$
-across paths, so $N = 140$ allocates about 35 per path. The DGP cells
-are the single-Gaussian null (the original DGP at $c_{bm} = 0$), the
-class-scaling DGP at $\psi_g \in \{1.0, 1.5\}$, the random-slopes DGP
-at the same gating slopes, and a correlation-encoding cell with
-$c_{bm}$ matched to the marginal on-drug $\mathrm{Cor}(B, BR)$ of the
-mixture cells. The analyses have identical fixed effects: the linear
-mixed model with model-based and with CR2 inference, `hlme` with one
-and two classes, the unconditional gating Wald, the within-class
-`bm:Dbc` Wald, BIC selection, and the single-resample bootstrap
-likelihood-ratio test with the BLRT-gated gating test. The driver is
+The Hybrid design is open-label titration, blinded discontinuation,
+then a brief crossover. It has a baseline visit and visits at weeks 4,
+8, 9, 10, 11, 12, 16 and 20, and four randomization paths. The total
+sample size is $N \in \{35, 70, 140\}$ across paths, so $N = 140$
+allocates 35 per path. Path allocation uses fixed numbers and is not
+randomized.
+
+The study used the published parameter set, recorded as
+`param_set = 'published'` in the stored run. The Gompertz response
+curves have maxima of 6.51, 6.51 and 10.99 for the time-varying,
+placebo-response and drug-response components. Their rates are 0.35,
+0.35 and 0.42, their displacements are 5, and their standard
+deviations are 10, 10 and 8. The biomarker has mean 124.3 and standard
+deviation 15.4. Baseline severity has mean 83.1 and standard deviation
+18.5. Each component has a separable AR(1) correlation with
+$\rho = 0.7$, and the cross-component correlation is $c_1 = 0.2$. The
+carryover half-life of the DGP is 0.5 week. The analysis half-life is
+0.2 week. The biomarker-response correlation decays at the carryover
+rate, and a covariance matrix that is not positive definite is
+refused. The smallest eigenvalue of every cell's matrix was positive.
+
+The DGP cells are the single-Gaussian null, which is the original DGP
+at $c_{bm} = 0$, and four mixture cells. The mixture cells are the
+class-scaling DGP and the random-slopes DGP at
+$\psi_g \in \{1.0, 1.5\}$. A fifth cell uses the correlation encoding. It uses
+$c_{bm} = 0.334$, matched to the marginal on-drug
+$\mathrm{Cor}(B, BR)$ of the class-scaling cell at gating slope 1.5.
+We computed that correlation from a 20,000-participant draw for every
+cell. The null block has three cells with 2,000 replicates each. The
+alternative block has fifteen cells with 1,000 replicates each.
+
+The analyses have identical fixed effects. They are the linear mixed
+model with model-based and with CR2 inference and `hlme` with one and
+two classes. From the two-class fit we compute the unconditional
+gating Wald test, the within-class `bm:Dbc` Wald test and BIC
+selection. We add the single-resample bootstrap likelihood-ratio test
+and the BLRT-gated gating test. The naive
+chi-square likelihood-ratio test is reported to document the size of
+that error. The driver is
 `analysis/scripts/latent-class-mixture-application/12-referee-rerun.R`.
-It writes `summary.rds`, `calibration.rds` and `all.rds` to
-`analysis/data/latent-class-mixture-application/referee-rerun/`. The
-seed scheme follows the production driver: a fixed seed base plus the
-replicate index plus a cell offset, with `mc.set.seed = FALSE`. The
-seed base and the replicate count per cell are recorded in the driver
-and in `summary.rds`.
+Each replicate seeds from a label built from the cell and the
+replicate index, with `mc.set.seed = FALSE`, so no stream is shared
+between cells. The stored run records the seed scheme, the package
+versions and the elapsed time.
 
 ## Reproducibility
 
@@ -546,20 +587,196 @@ rows). The 100-replicate pre-flight was produced by
 null cells were produced by `10-study5-production.R` with seed
 `20260509 + rep_idx + 1e6 * cell_id` and `mc.set.seed = FALSE`, and
 are stored at `analysis/data/study5/study5-progress.rds`, dated
-`r prod_date`. Every number in the Results is computed from these
-files when the manuscript is rendered. The working protocol is
+`r prod_date`. The Hybrid-design study was run on 2026-11-03 (null block) and
+2026-11-04 (alternative block) with the driver above, and its
+summaries are stored in
+`analysis/data/latent-class-mixture-application/published/`, in the
+subdirectories `referee-rerun-null` and `referee-rerun-alt`. Every
+number in the Results is computed from these files when the manuscript
+is rendered. The working protocol is
 `00-ademp-protocol.md` and its deviations log `02-deviations-log.md`
 in the scripts directory.
 
 # Results
 
-## The pilot and the production null cells
+## The Hybrid-design study
+
+We ran 2,000 null replicates at each of $N = 35$, 70 and 140. We ran
+1,000 replicates in each alternative cell. Table \@ref(tab:rr-size)
+gives the rejection rate of each test under the null. Table
+\@ref(tab:rr-diag) gives the convergence and selection diagnostics.
+Table \@ref(tab:rr-power) gives the rejection rates under the
+alternative cells. Table \@ref(tab:rr-cal) gives the effect-size
+calibration of the cells.
+
+```{r rr-size}
+test_lab <- c(lme_model = 'LMM, model-based', lme_cr2 = 'LMM, CR2',
+              hlme_gating = 'Gating Wald', hlme_within = 'Within-class Wald',
+              blrt = 'Bootstrap LRT', blrt_gated_gating = 'BLRT-gated gating',
+              lrt_naive_chisq = 'Naive chi-square LRT')
+size_tab <- do.call(rbind, lapply(names(test_lab), function(tst) {
+  c(Test = unname(test_lab[tst]), sapply(rN, function(cid) {
+    r <- rr_row(cid, tst)
+    sprintf('%.3f (%.3f)', r$reject, r$mcse)
+  }))
+}))
+colnames(size_tab) <- c('Test', 'N = 35', 'N = 70', 'N = 140')
+knitr::kable(size_tab, booktabs = TRUE, align = c('l', 'r', 'r', 'r'),
+  row.names = FALSE,
+  caption = 'Type I error under the single-Gaussian null in the Hybrid design: rejection rate at $\\alpha = 0.05$ (MCSE in parentheses), 2,000 replicates per cell. Class-aware tests are computed over converged two-class fits; the linear mixed model (LMM) over all replicates.',
+  escape = FALSE) |>
+  kableExtra::kable_styling(font_size = 9, latex_options = 'hold_position')
+```
+
+```{r rr-diag}
+diag_tab <- do.call(rbind, lapply(rN, function(cid) {
+  a <- rr_row(cid, 'lme_model')
+  b <- rr_row(cid, 'lme_cr2')
+  h <- rr_row(cid, 'hlme_gating')
+  c(N = sub('.*-N', '', cid), Converged = sprintf('%d', h$n),
+    NonConv = f3(h$nonconv), BICtwo = f3(h$bic_select2_rate),
+    Cap = f3(h$hit_cap_frac), BootFail = f3(h$boot_nonconv),
+    KappaM = sprintf('%.2f', a$kappa), KappaCR2 = sprintf('%.2f', b$kappa))
+}))
+colnames(diag_tab) <- c('$N$', 'Converged', 'Non-conv.', 'BIC two',
+  'At cap', 'Bootstrap failed', '$\\kappa$, model', '$\\kappa$, CR2')
+knitr::kable(diag_tab, booktabs = TRUE, align = 'r', row.names = FALSE,
+  escape = FALSE,
+  caption = 'Diagnostics of the null cells. Converged is the number of two-class fits that converged out of 2,000. Non-conv. is the fraction that did not. BIC two is the fraction of converged fits in which BIC preferred two classes. At cap is the fraction of two-class fits that reached the iteration limit. Bootstrap failed is the fraction of bootstrap resamples whose likelihood-ratio statistic was not finite. $\\kappa$ is the mean model standard error divided by the empirical standard deviation of the estimates, for the linear mixed model with model-based and with CR2 standard errors.') |>
+  kableExtra::kable_styling(font_size = 9, latex_options = c('hold_position', 'scale_down'))
+```
+
+### Size under the null
+
+The linear mixed model rejected close to 5 percent of null
+replicates. The test with model-based standard errors rejected
+`r rate_null('lme_model')` at $N = 35$, 70 and 140. The rate at
+$N = 140$ is slightly below 0.05. The test with CR2 standard errors
+rejected `r rate_null('lme_cr2')`. The calibration ratio $\kappa$ was
+`r diag_null('lme_model', 'kappa', 2)` for the model-based test and
+`r diag_null('lme_cr2', 'kappa', 2)` for CR2.
+
+No class-aware test held its size. The unconditional gating Wald test
+rejected `r rate_null('hlme_gating')`. Its rate rose with $N$. The
+within-class Wald test rejected `r rate_null('hlme_within')`. Both rates
+are far above 0.05 at every sample size.
+
+The single-resample bootstrap test of two classes against one rejected
+`r rate_null('blrt')`. The rate rose with $N$. The naive chi-square
+likelihood-ratio test rejected `r rate_null('lrt_naive_chisq')`. The
+BLRT-gated gating test rejected `r rate_null('blrt_gated_gating')`. It
+was conservative at $N = 35$, near 0.05 at $N = 70$, and
+anti-conservative at $N = 140$.
+
+Two-class fits failed to converge in
+`r diag_null('hlme_gating', 'nonconv')` of replicates. BIC preferred
+two classes in `r diag_null('hlme_gating', 'bic_select2_rate')`, and
+the fraction fell as $N$ rose. Bootstrap resamples failed in
+`r diag_null('hlme_gating', 'boot_nonconv')`. We did not diagnose the
+cause of the rising bootstrap rate. One untested explanation is that
+`hlme` fits independent residuals, while the simulated components are
+autocorrelated. A two-class model may absorb that misfit, and a
+resample from the one-class fit does not reproduce it.
+
+### Power
+
+Table \@ref(tab:rr-power) gives the rejection rate of every test in the
+alternative cells. The rates of the tests that rejected too often under
+the null are not comparable with the rates of the linear mixed model.
+
+```{r rr-power}
+cell_lab <- c('cs-gs1.0' = 'Class scaling, 1.0', 'cs-gs1.5' = 'Class scaling, 1.5',
+              'rs-gs1.0' = 'Random slopes, 1.0', 'rs-gs1.5' = 'Random slopes, 1.5',
+              'mvn-cbm0.334' = 'Correlation encoding')
+tests_pw <- c('lme_model', 'lme_cr2', 'hlme_gating', 'hlme_within', 'blrt',
+              'blrt_gated_gating')
+pw_tab <- do.call(rbind, lapply(names(cell_lab), function(d) {
+  do.call(rbind, lapply(c(35, 70, 140), function(n) {
+    c(Cell = unname(cell_lab[d]), N = as.character(n),
+      sapply(tests_pw, function(tst)
+        f3(rr_row(sprintf('%s-N%d', d, n), tst)$reject)))
+  }))
+}))
+colnames(pw_tab) <- c('Cell', '$N$', 'LMM model', 'LMM CR2', 'Gating Wald',
+  'Within-class', 'Bootstrap LRT', 'BLRT-gated')
+knitr::kable(pw_tab, booktabs = TRUE, align = c('l', rep('r', 7)),
+  row.names = FALSE, escape = FALSE, longtable = TRUE,
+  caption = 'Rejection rate at $\\alpha = 0.05$ in the alternative cells of the Hybrid design, 1,000 replicates per cell. The label gives the DGP and the gating slope. The correlation-encoding cell has $c_{bm} = 0.334$. The bootstrap LRT tests the class count, not the interaction. Rates are not size-adjusted.') |>
+  kableExtra::kable_styling(font_size = 8,
+    latex_options = c('repeat_header', 'scale_down'))
+```
+
+The linear mixed model with CR2 standard errors rejected
+`r rate_cell('cs-gs1.0', 'lme_cr2')` of replicates at $N = 35$, 70 and
+140 under class scaling with gating slope 1.0. In the
+correlation-encoding cell it rejected
+`r rate_cell('mvn-cbm0.334', 'lme_cr2')`.
+
+At $N = 70$ the BLRT-gated gating test was the only class-aware test
+with size near 0.05. It rejected `r rate_alt('blrt_gated_gating', 70)`
+in the class-scaling cells at gating slopes 1.0 and 1.5, the
+random-slopes cells at the same slopes, and the correlation-encoding
+cell. The linear mixed model with CR2 standard errors rejected
+`r rate_alt('lme_cr2', 70)` in the same cells. The model-based version
+rejected `r rate_alt('lme_model', 70)`.
+
+
+
+
+Some tests with inflated size rejected more often than the linear mixed
+model. At $N = 70$ under class scaling with gating slope 1.0, the
+within-class Wald test rejected `r r70('cs-gs1.0', 'hlme_within')`. The
+linear mixed model rejected `r r70('cs-gs1.0', 'lme_model')` with
+model-based and `r r70('cs-gs1.0', 'lme_cr2')` with CR2 standard errors.
+The within-class test rejected `r r70('null', 'hlme_within')` of null
+replicates at that $N$. The excess is therefore not evidence of power.
+The unconditional gating Wald test rejected between
+`r f3(min(alt_only$reject[alt_only$test == 'hlme_gating']))` and
+`r f3(max(alt_only$reject[alt_only$test == 'hlme_gating']))` in every
+alternative cell, and its rate rose slowly with $N$.
+
+BIC preferred two classes in `r f3(min(alt_only$bic_select2_rate))` to
+`r f3(max(alt_only$bic_select2_rate))` of replicates across the
+alternative cells. The rate was highest in the random-slopes cells at
+$N = 140$ and lowest in the correlation-encoding cell.
+
+### Effect-size calibration
+
+Table \@ref(tab:rr-cal) gives the marginal on-drug correlation of the
+biomarker with the drug-response component at week 8, from a
+20,000-participant draw for each DGP. The class-scaling cell at gating
+slope 1.5 gave `r f3(cal_row('cs-gs1.5')$cor_bm_br)`. The
+correlation-encoding cell, with $c_{bm} = 0.334$, gave
+`r f3(cal_row('mvn-cbm0.334')$cor_bm_br)`. The other mixture cells gave
+`r f3(cal_row('cs-gs1.0')$cor_bm_br)` (class scaling, 1.0),
+`r f3(cal_row('rs-gs1.0')$cor_bm_br)` (random slopes, 1.0) and
+`r f3(cal_row('rs-gs1.5')$cor_bm_br)` (random slopes, 1.5).
+
+```{r rr-cal}
+cal_tab <- rr_cal[, c('dgp', 'gating_slope', 'c_bm', 'cor_bm_br', 'f2',
+                      'prop_class1')]
+cal_tab$gating_slope <- ifelse(is.na(cal_tab$gating_slope), '',
+                               sprintf('%.1f', cal_tab$gating_slope))
+cal_tab$prop_class1 <- ifelse(is.na(cal_tab$prop_class1), '',
+                              sprintf('%.3f', cal_tab$prop_class1))
+cal_tab$c_bm <- sprintf('%.3f', cal_tab$c_bm)
+cal_tab$cor_bm_br <- sprintf('%.3f', cal_tab$cor_bm_br)
+cal_tab$f2 <- sprintf('%.3f', cal_tab$f2)
+knitr::kable(cal_tab, booktabs = TRUE, align = c('l', rep('r', 5)),
+  row.names = FALSE, escape = FALSE,
+  col.names = c('DGP', 'Gating slope', '$c_{bm}$', 'Cor$(B, BR)$',
+                '$f^2$', 'Class 1'),
+  caption = 'Effect-size calibration from a 20,000-participant draw per DGP: the marginal on-drug correlation of the biomarker with the drug-response component at week 8, Cohen\'s $f^2$, and the proportion in class 1.') |>
+  kableExtra::kable_styling(font_size = 9, latex_options = 'hold_position')
+```
+
+## The open-label pilot and the production null cells
 
 We computed every entry of Tables \@ref(tab:stored-rates) and
 \@ref(tab:stored-diag) from the stored replicate files. These results
-are reported for the record. They are superseded by the corrected
-study, because the open-label design supplies no off-drug contrast
-and the two analysis arms fitted different fixed effects.
+are reported for the record. They do not answer the question, because
+the open-label design supplies no off-drug contrast and the two
+analysis arms fitted different fixed effects.
 
 ```{r stored-rates}
 knitr::kable(
@@ -600,16 +817,15 @@ smallest of the 240 null $p$-values was
 at $N = 35$ and `r prod_counts[N == 70, rej]` of
 `r format(prod_counts[N == 70, n], big.mark = ',')` at $N = 70$. The
 test is severely conservative. Its power at gating slopes 1.0 and 1.5
-is not comparable with the power of any test at nominal size, and the
-earlier draft's statement that it "holds nominal Type I" was wrong.
-The conservatism is a property of the `bm:t` specification with a
-CAR(1) residual on a Gompertz trajectory and is not diagnosed here.
+is not comparable with the power of any test at nominal size. The
+conservatism is a property of the `bm:t` specification with a CAR(1)
+residual on a Gompertz trajectory and is not diagnosed here.
 
 The unconditional gating Wald rejected
 `r sprintf('%.3f', gate_null['p'])` of `r n_conv_null` converged
 null fits in the pilot and `r stored[4, gate]` and `r stored[5, gate]`
 in the production cells at $N = 35$ and $N = 70$. The inflation did
-not shrink with sample size. The gating estimates were dispersed: the
+not shrink with sample size. The gating estimates were dispersed. The
 median $|\hat\psi_g|$ was `r stored[1, med_abs]` under the null and
 `r stored[1, frac10]` of the estimates exceeded 10 in absolute value.
 These are boundary solutions with a near-empty class, the pattern that
@@ -618,112 +834,96 @@ the non-regular testing problem predicts.
 BIC preferred two classes in `r sprintf('%.1f', bic2_pct[gating_slope == 0, V1])`,
 `r sprintf('%.1f', bic2_pct[gating_slope == 1.0, V1])` and
 `r sprintf('%.1f', bic2_pct[gating_slope == 1.5, V1])` percent of
-converged pilot fits at gating slopes 0, 1.0 and 1.5, and a BIC
+converged pilot fits at gating slopes 0, 1.0 and 1.5. A BIC
 difference above 6 `r if (bic6_any) 'occurred' else 'never occurred'`.
 The BIC-gated gating test cannot reject more often than BIC selects
-two classes, so its rejection rates of `r stored[1, gated]`,
-`r stored[2, gated]` and `r stored[3, gated]` are bounded by the
-selection rate. The difference between the two non-null cells is
+two classes. Its rejection rates of `r stored[1, gated]`,
+`r stored[2, gated]` and `r stored[3, gated]` are therefore bounded by
+the selection rate. The difference between the two non-null cells is
 within two MCSE and is not interpreted.
 
-The within-class `bm:Dbc` Wald, the fourth recorded test form,
-rejected `r stored[1, within]` of null fits in the pilot and
-`r stored[4, within]` and `r stored[5, within]` in the production
-cells. At gating slope 1.5 it rejected `r stored[3, within]`, within
-one MCSE of the linear mixed model's `r stored[3, lme]`. A test with a
-realized size of zero is uninformative about calibration, so this
-comparison does not rank the two tests.
+The within-class `bm:Dbc` Wald rejected `r stored[1, within]` of null
+fits in the pilot and `r stored[4, within]` and `r stored[5, within]`
+in the production cells. At gating slope 1.5 it rejected
+`r stored[3, within]`, within one MCSE of the linear mixed model's
+`r stored[3, lme]`. A test with a realized size of zero is
+uninformative about calibration, so this comparison does not rank the
+two tests.
 
-The production file contradicts the earlier draft's statement that
-the production driver had not been run. The file is dated
-`r prod_date` and holds `r format(nrow(prod), big.mark = ',')`
-replicates in two cells, both under the single-Gaussian null, at
-$N = 35$ and $N = 70$. The driver's non-Gaussian and two-class cells
-are absent from it, so the run was incomplete.
-
-## The corrected study: Hybrid design, matched models, calibrated tests
-
-```{r corrected-summary, results = 'asis'}
-rr_dir <- file.path('..', '..', 'data', 'latent-class-mixture-application',
-                    'referee-rerun')
-rr_summary <- file.path(rr_dir, 'summary.rds')
-if (file.exists(rr_summary)) {
-  rr <- as.data.frame(readRDS(rr_summary))
-  print(knitr::kable(rr, booktabs = TRUE, longtable = TRUE, digits = 3,
-    caption = 'Corrected study: cell-level summary, all stored columns.') |>
-    kableExtra::kable_styling(font_size = 7,
-      latex_options = c('repeat_header')))
-} else {
-  cat('The corrected study has not completed; its results will be',
-      'inserted here when `summary.rds` is present.\n')
-}
-```
-
-```{r corrected-calibration, results = 'asis'}
-rr_cal <- file.path(rr_dir, 'calibration.rds')
-if (file.exists(rr_cal)) {
-  cal <- as.data.frame(readRDS(rr_cal))
-  print(knitr::kable(cal, booktabs = TRUE, longtable = TRUE, digits = 3,
-    caption = 'Corrected study: effect-size calibration of the DGP cells, all stored columns.') |>
-    kableExtra::kable_styling(font_size = 7,
-      latex_options = c('repeat_header')))
-} else {
-  cat('The calibration table of the corrected study will be inserted',
-      'here when `calibration.rds` is present.\n')
-}
-```
-
-<!-- RESULTS-PENDING: corrected study -->
+The production file is dated `r prod_date` and holds
+`r format(nrow(prod), big.mark = ',')` replicates in two cells. Both
+cells are under the single-Gaussian null, at $N = 35$ and $N = 70$.
+The driver's non-Gaussian and two-class cells are not in the file, so
+the run was incomplete.
 
 # Discussion
 
-The pilot and the production null cells establish two facts. An
-unconditional Wald test on the gating slope of a two-class mixed model
-is anti-conservative at $N = 35$ and $N = 70$, and the inflation does
-not decline with $N$. This is the expected behavior of a Wald test on
-a parameter that exists only under the alternative. A BIC gate removes
-the inflation by rarely firing. Neither fact bears on whether a
-class-aware analysis can compete with a linear mixed model when the
-class structure is real, because the open-label design supplies no
-off-drug contrast and the linear mixed model of the pilot tested a
-different term. The corrected study answers that question with
-matched fixed effects on the Hybrid design and with a bootstrap test
-of class count.
+No class-aware test held its size in the Hybrid design at $N = 35$, 70
+or 140. The unconditional gating Wald test and the within-class Wald
+test rejected far more than 5 percent of null replicates at every
+sample size (Table \@ref(tab:rr-size)). This is the expected behavior
+of a Wald test on a parameter that exists only under the alternative.
 
-Three questions remain for the corrected study. The first is whether
-a class-aware test is usable as a primary analysis at any N-of-1
-sample size, or only as a sensitivity analysis. The second is how the
-analysis half-life should be chosen when the DGP is a mixture, since
-class-conditional carryover may differ. The third is whether a design
-that maximizes the per-participant contrast gains power under a
-latent-class DGP that the Hybrid design surrenders.
+The single-resample bootstrap test did not repair the problem. Its
+rejection rate under the null rose from `r rate_null('blrt')` with $N$.
+The BLRT-gated gating test was near nominal at one sample size only.
+We conclude that the single-resample bootstrap is not a valid test of
+class count in this design. A per-replicate bootstrap, the
+Lo-Mendell-Rubin test or the modified likelihood-ratio test may behave
+differently. We did not run them.
+
+The linear mixed model rejected close to 5 percent of null
+replicates with model-based and with CR2 standard errors. At $N = 70$ it had more power than the BLRT-gated
+gating test in every alternative cell (Table \@ref(tab:rr-power)).
+The within-class Wald and bootstrap tests sometimes rejected more
+often, but they rejected too often under the null. We did not size-adjust
+their power. The result does not show that no class-aware analysis can
+compete with a linear mixed model. It shows that the tests we
+implemented did not at these sample sizes.
+
+For a trial of N-of-1 size, a class-aware analysis should not be the
+primary analysis. It could serve as a sensitivity analysis if its
+test of class count is validated for the trial design by simulation.
+The open-label pilot could not address the question, because its
+design has no off-drug contrast and its two arms tested different
+terms.
 
 ## Limitations
 
-The stored results come from one design that carries no interaction
-information. The linear mixed model's conservatism on that design is
-reported but not diagnosed. The production run was incomplete, and
-its non-Gaussian and two-class cells were never produced. The
-corrected study uses a single-resample bootstrap test, which estimates
-the null distribution across replicates rather than within each
-replicate. The two-class `hlme` fits use a multi-start budget of five
-starts and 30 iterations, and the fraction of fits at the iteration
-cap is not stored. The application to the prazosin-PTSD data of the
-original study has not been carried out.
+The study used one parameter set, one DGP half-life of 0.5 week, one
+analysis half-life of 0.2 week, $\rho = 0.7$ and $c_1 = 0.2$. It used
+two gating slopes. The random-slopes DGP used the driver defaults for
+the slope means and standard deviations. Power is not size-adjusted.
+A size-adjusted comparison would need the stored per-replicate
+statistics, and we did not compute it. The alternative cells have 1,000
+replicates, and their largest MCSE is
+`r f3(max(alt_only$mcse))`. The bootstrap test is a single-resample
+form, which estimates the null distribution across replicates and not
+within each replicate. The two-class `hlme` fits use a random
+intercept, independent residuals, and a multi-start budget of five
+starts and 30 iterations. The pilot design carries no interaction
+information, and the conservatism of its linear mixed model is not
+diagnosed. The production run was incomplete, and its non-Gaussian and
+two-class cells were never produced. The application to the
+prazosin-PTSD data of the original study has not been carried out.
 
 # Conclusions
 
 The latent-class encoding of a biomarker interaction is a growth
 mixture model with the biomarker as a class-membership covariate. Its
 marginal correlation equals the geometric mean of the between-class
-variance fractions of the biomarker and the drug response, so a
-single multivariate normal reproduces its second moments when the
-biomarker and the drug response are independent given class. Testing
-the gating slope without first establishing two classes is a
-non-regular problem, and the pilot's unconditional Wald test was
-anti-conservative at every sample size examined. The corrected study
-on the Hybrid design, with matched fixed effects and a bootstrap test
-of class count, is the comparison this paper set out to make.
+variance fractions of the biomarker and the drug response. A single
+multivariate normal reproduces its second moments when the biomarker
+and the drug response are independent given class. Testing the gating
+slope without first establishing two classes is a non-regular problem.
+
+In the Hybrid design at $N = 35$, 70 and 140, no class-aware test held
+its size under the null. The single-resample bootstrap test of class
+count rejected `r rate_null('blrt')` of null replicates. The linear
+mixed model with CR2 standard errors rejected close to 5 percent of null replicates. At $N = 70$ it had
+more power than the only class-aware test with near-nominal size. We
+therefore recommend the linear mixed model as the primary analysis. A
+valid test of class count at N-of-1 sample sizes remains to be found.
 
 # Glossary {-}
 
@@ -767,9 +967,9 @@ of class count, is the comparison this paper set out to make.
   responder class and by 0 in the non-responder class, with class
   membership from the logistic gate.
 - **Random-slopes DGP** (`07-true-heterogeneous-slopes-dgp.R`): the
-  Study 3 DGP, in which each participant's drug-effect slope is drawn
-  from a class-conditional normal distribution, with class membership
-  from the logistic gate.
+  DGP in which each participant's drug-effect slope is drawn from a
+  class-conditional normal distribution, with class membership from
+  the logistic gate.
 - **Correlation encoding** (`mvn`): the interaction is a correlation
   $c_{bm}$ between the biomarker and the drug response that is present
   on drug and absent off drug.
@@ -780,6 +980,20 @@ of class count, is the comparison this paper set out to make.
   (2020), with the correlation encoding.
 - **Within-class Wald**: the Wald test on `bm:Dbc` from the two-class
   `hlme` fit, in which the coefficient is common to the classes.
+- **Naive chi-square LRT**: the likelihood-ratio test of two classes
+  against one, referred to a chi-square distribution on the difference
+  in parameter count. Its null distribution is not chi-square.
+- **Published parameter set**: the response, baseline and biomarker
+  parameters recorded as `param_set = 'published'` in the stored run
+  and listed in Methods.
+- **LMM**: the linear mixed model of the analysis, fitted by
+  `nlme::lme`, with model-based or CR2 standard errors.
+- **CR2**: the bias-reduced cluster-robust variance estimator, used
+  with Satterthwaite degrees of freedom.
+- **Type I error**: the rejection rate of a test under the null,
+  here at $\alpha = 0.05$.
+- **`classmb`**: the `lcmm::hlme` argument that sets the covariates of
+  the class-membership model; here `classmb = ~bm`.
 - **Calibration ratio** ($\kappa$): the mean model standard error
   divided by the empirical standard deviation of the estimates;
   $\kappa > 1$ means a conservative test.
@@ -794,10 +1008,10 @@ information criterion; BLRT: bootstrap likelihood-ratio test; BR:
 drug-response component; CAR(1): continuous-time first-order
 autoregressive correlation; CR2: bias-reduced cluster-robust variance
 estimator; DGP: data-generating process; GMM: growth mixture model;
-LMM: linear mixed model; MCSE: Monte Carlo standard error; MVN:
+LMM: linear mixed model; LRT: likelihood-ratio test; MCSE: Monte Carlo standard error; MVN:
 multivariate normal; OL: open label; OL+BDC: open label followed by
 blinded discontinuation; PB: placebo-response component; PTSD:
-post-traumatic stress disorder; TV: natural-history component.
+post-traumatic stress disorder; TV: time-varying component.
 
 # Declarations {-}
 

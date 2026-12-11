@@ -26,7 +26,11 @@ alternating design and the crossover have a shifted mean under the
 null (Type I 0.09 and 0.15). `18-null-shift-check.R` (run locally)
 traces it to the missing term for the change from baseline to
 follow-up in the analysis model. The fix is an engine change and has
-not been made. See the manuscript's Open items.
+not been made. The manuscript (2026-12-10) is narrowed to the Hybrid
+versus the parallel group. The alternating design and the crossover
+appear only as a null-calibration diagnostic, S6 and S9 (alternating
+design only) are not reported, and the rerun of the sweeps with a
+corrected engine is stated as a limitation.
 
 ## What changed from the 2026-05 version
 

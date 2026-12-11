@@ -11,18 +11,22 @@ Hendrickson and colleagues (2020) for the treatment main effect. The
 Hybrid combines open-label titration, blinded discontinuation and a
 brief crossover.
 
-The study simulates the Hybrid and three comparators, an alternating
-N-of-1 design, a two-period crossover and a parallel-group trial,
-on a common estimand, the mean drug response on drug. It varies
-effect size, carryover half-life and decay form, treatment
-heterogeneity, within-participant variability, the number of periods,
-sample size, serial correlation, period length and biomarker
-correlation. The analysis half-life is crossed with the
+The study simulates the Hybrid and a parallel-group trial on a
+common estimand, the mean drug response on drug. It varies effect
+size, carryover half-life and decay form, treatment heterogeneity,
+within-participant variability, sample size, serial correlation and
+biomarker correlation. The analysis half-life is crossed with the
 data-generating half-life, so the cost of unmodeled carryover is
 separate from the cost of carryover. Covariance matrices that are
 not positive definite are dropped, not repaired. We report bias,
 standard-error calibration, coverage and Monte Carlo standard errors
 for every cell.
+
+The simulation engine has no baseline-to-follow-up term. An
+alternating design and a two-period crossover therefore reject a true
+null too often. We use them only to check null calibration and do not
+compare their power. The sweeps have not been rerun with a corrected
+engine, and the manuscript states this as a limitation.
 
 The manuscript is original, has not been published elsewhere and is
 not under consideration by another journal. The study is exploratory.

@@ -115,7 +115,8 @@ if (old_ok) {
                    by = .(family, architecture)]
 }
 
-arch_lab <- c(mvn = 'Covariance', mean_moderation = 'Mean', both = 'Both')
+arch_lab <- c(mvn = 'Correlation', mean_moderation = 'Mean shift',
+              both = 'Both')
 fmt <- function(x, d = 3) formatC(x, format = 'f', digits = d)
 pm  <- function(x, s, d = 3) paste0(fmt(x, d), ' $\\pm$ ', fmt(s, d))
 
@@ -141,11 +142,17 @@ if (crn_ok) {
   nd_mm <- discord[architecture == 'mean_moderation']$n_discordant
   nd_cv <- discord[architecture == 'mvn']$n_discordant
   nul   <- summ[c.bm == 0]
+  # The four families share each null seed, so the 8,000 pooled fits carry
+  # information from 2,000 seeds. The MCSE and z use the seed count.
   nul_pool <- rep_crn[c.bm == 0 & converged == TRUE,
-                      .(n = .N, rate = mean(reject),
+                      .(n_fits = .N, n = uniqueN(seed),
+                        rate = mean(reject),
                         mean_beta = mean(beta_bmDbc))]
   nul_pool[, mcse := sqrt(rate * (1 - rate) / n)]
   nul_pool[, z := (rate - 0.05) / sqrt(0.05 * 0.95 / n)]
+  nul_seed_rate <- rep_crn[c.bm == 0 & converged == TRUE,
+                           .(r = mean(reject)), by = seed]
+  nul_pool[, mcse_seed := sd(nul_seed_rate$r) / sqrt(n)]
   alt <- summ[c.bm == 0.45]
   conv_all <- mean(rep_crn$converged)
   n_fits <- nrow(rep_crn)
@@ -169,15 +176,15 @@ piecewise-linear breakpoint model. Each was matched to the Gompertz
 curve at the asymptote and at a week-5 anchor. We simulated the
 two-path open-label plus blinded-discontinuation design with
 $N = 70$ participants, no carryover and the prazosin reference
-parameters. The interaction was encoded by mean moderation and,
-separately, by covariance moderation. The four families used common
+parameters. We encoded the interaction in two ways, as a shift in the
+mean drug response and as a biomarker-response correlation. The four families used common
 random numbers. We report paired differences in the rejection rate of
 the biomarker-by-treatment interaction test with paired Monte Carlo
 standard errors. We report Type I error from `r if (crn_ok) format(meta$n_null, big.mark = ',') else 'RESULTS-PENDING'`
 null replicates per family and bias against the closed-form value
 $-c_{bm}\sigma_{BR}/\sigma_{bm} = `r fmt(beta_ref, 4)`$.
 
-**Results.** `r if (crn_ok) sprintf('At the sampled visits the calibrated logistic curve departs from the Gompertz curve by at most %.2f points. The two families returned the same decision in all %s seeds under both encodings. The piecewise-linear family differed from Gompertz in %d seed under mean moderation and %d under covariance moderation. The hyperbolic tangent is the logistic curve at twice the rate. It had lower power by %.3f (paired MCSE %.3f) under mean moderation and by %.3f (paired MCSE %.3f) under covariance moderation. The covariance encoding was nearly but not exactly inert: the families disagreed on the decision in %d of %s seeds. Type I error was %.3f (MCSE %.3f), %.0f percent of the nominal 0.05. Bias against the closed-form value was within %.4f points per biomarker unit in every cell.', max(abs(dev_tab[, "logistic"])), format(meta$n_alt, big.mark = ","), lg_mm$discordant_up + lg_mm$discordant_down + pl_mm$discordant_up + pl_mm$discordant_down, pl_cv$discordant_up + pl_cv$discordant_down, -th_mm$power_diff, th_mm$paired_se, -th_cv$power_diff, th_cv$paired_se, nd_cv, format(meta$n_alt, big.mark = ","), nul_pool$rate, nul_pool$mcse, 100 * nul_pool$rate / 0.05, max(abs(alt$bias))) else 'RESULTS-PENDING: run the driver listed in the Reproducibility section.'`
+**Results.** `r if (crn_ok) sprintf('At the sampled visits the calibrated logistic curve departs from the Gompertz curve by at most %.2f points. The two families returned the same decision in all %s seeds under both encodings. The piecewise-linear family differed from Gompertz in %d seed under the mean-shift encoding and %d under the correlation encoding. The hyperbolic tangent is the logistic curve at twice the rate. It had lower power by %.3f (paired MCSE %.3f) under the mean-shift encoding and by %.3f (paired MCSE %.3f) under the correlation encoding. The covariance encoding was nearly but not exactly inert: the families disagreed on the decision in %d of %s seeds. Type I error was %.3f (MCSE %.3f), %.0f percent of the nominal 0.05. Bias against the closed-form value was within %.4f points per biomarker unit in every cell.', max(abs(dev_tab[, "logistic"])), format(meta$n_alt, big.mark = ","), lg_mm$discordant_up + lg_mm$discordant_down + pl_mm$discordant_up + pl_mm$discordant_down, pl_cv$discordant_up + pl_cv$discordant_down, -th_mm$power_diff, th_mm$paired_se, -th_cv$power_diff, th_cv$paired_se, nd_cv, format(meta$n_alt, big.mark = ","), nul_pool$rate, nul_pool$mcse, 100 * nul_pool$rate / 0.05, max(abs(alt$bias))) else 'RESULTS-PENDING: run the driver listed in the Reproducibility section.'`
 
 **Conclusions.** Families that coincide at the sampled visits give the
 same decisions. The only detectable family effect is about one
@@ -222,17 +229,18 @@ framework's published results.
 
 A power simulation for an aggregated N-of-1 trial turns a design into
 a distribution. The design is a visit schedule with a drug state and
-an expectancy at each visit. The schedule carries no magnitudes. The
+a design expectancy at each visit. The schedule carries no
+magnitudes. The
 trajectory template maps elapsed time onto an expected symptom
 reduction. It is the only place in the data-generating process (DGP)
 where the size and time course of the treatment response are set.
 
 The template is applied once per latent component, and each
-application reads a different clock. The drug-response component BR
+application reads a different clock. The drug-response component (BR)
 is evaluated at cumulative time on drug, $t_{od}$. The
-placebo-response component PB is evaluated at accumulated time under
-nonzero expectancy and is scaled by the visit expectancy $\eta_t$.
-The natural-history component TV is evaluated at calendar time. The
+placebo-response component (PB) is evaluated at accumulated time under
+nonzero expectancy. It is scaled by the design expectancy $\eta_t$.
+The time-varying component (TV) is evaluated at calendar time. The
 observed score is their sum plus a correlated error. A
 blinded-discontinuation block advances calendar time and belief time
 while freezing time on drug, so the three components are separable by
@@ -308,8 +316,8 @@ plausibly reproduce the authors' prazosin-PTSD randomized trial
 [@raskind2013]. The drug-response component has
 $m_{BR} = `r sprintf('%.2f', maxr_v)`$ CAPS-IV points,
 $d_{BR} = `r br_disp`$ and $r_{BR} = `r br_rate`$ per week. The
-natural-history and placebo-response components share one parameter
-set, because the documentation declines to assume a difference between
+time-varying and placebo-response components share one parameter
+set. The documentation declines to assume a difference between
 them. Published sensitivity analyses sweep the parameters of the
 Gompertz family. The family itself is held fixed. The sweeps explore
 the interior of the family and never test its boundary.
@@ -324,12 +332,13 @@ the companion manuscript at
 
 The template governs the treatment effect: it sets the BR mean curve,
 which is the $D_{bc}$ channel. Whether the template can reach the
-interaction depends on how the biomarker moderation is attached to the
-trajectory. That attachment is the architecture choice, not a property
-of the template. Under the covariance-moderation architecture of
-Hendrickson et al. the moderation is a biomarker-response correlation
-in the covariance matrix, and the template populates only the mean
-vector. Under the mean-moderation architecture the moderation
+interaction depends on how the biomarker effect is attached to the
+trajectory. That attachment is the choice of encoding, not a property
+of the template. Under the correlation encoding of
+Hendrickson et al. the interaction is a biomarker-response correlation
+in the covariance matrix. It is present on drug and absent off drug.
+The template populates only the mean vector. Under the mean-shift
+encoding the biomarker shifts the drug-response mean, and the shift
 multiplies the trajectory. We simulate both.
 
 ## Why the question matters
@@ -439,7 +448,7 @@ The prazosin reference cell uses the `extracted_rp` set:
 $m_{BR} = `r sprintf('%.2f', maxr_v)`$ CAPS-IV points,
 $d_{BR} = `r br_disp`$, $r_{BR} = `r br_rate`$ per week, and a
 within-visit residual standard deviation of `r br_sd` points. The
-placebo-response and natural-history components share
+placebo-response and time-varying components share
 $m = `r sprintf('%.2f', as.list(extracted_rp[cat == 'tv'])$max)`$,
 $d = 5$ and $r = 0.35$. The full set is documented with the
 `extracted_rp` data object.
@@ -560,8 +569,8 @@ replicate mean.
 
 **Sign convention.** The components are non-negative reductions in
 symptom severity, so an increase in any component lowers $Y$. The
-interaction coefficient is therefore negative, and the moderation
-parameter is positive.
+interaction coefficient is therefore negative, and the biomarker
+effect parameter $c_{bm}$ is positive.
 
 **Reference value.** With the analysis on the raw biomarker and
 $D_{bc,it}$ binary at $t_{1/2} = 0$, the population slope of the
@@ -569,53 +578,60 @@ on-drug drug response on the biomarker is
 $-c_{bm}\,\sigma_{BR}/\sigma_{bm} = -0.45 \times `r br_sd` /
 `r sprintf('%.2f', bm_sd)` = `r fmt(beta_ref, 4)`$ points per
 biomarker unit. This is the conditional mean of $BR$ given $B_i$ under
-covariance moderation and the shift under constant-scaled mean
-moderation. Under trajectory-scaled mean moderation the per-visit
-multiplier is normalized so that its on-drug mean is $\sigma_{BR}$, so
-the same value is the visit-averaged target; the LME's weighting across
-visits is the only reason it is approximate. We report bias against
-this value in every alternative cell.
+the correlation encoding. It is also the shift under the mean-shift
+encoding with a constant scale. Under the mean-shift encoding with a
+trajectory scale, the per-visit multiplier is normalized so that its
+on-drug mean is $\sigma_{BR}$. The same value is then the
+visit-averaged target. The LME weights visits unequally, so the
+match is approximate. We report bias against this value in every
+alternative cell.
 
 **Design and parameters.** The trial design is the two-path open-label
 plus blinded-discontinuation (OL+BDC) design: visits at weeks 4, 8, 12,
-16, 17, 18, 19 and 20; open label at the first four visits; blinded
-discontinuation at week 18 (path A) or week 19 (path B); no crossover.
-This is not the four-path Hybrid design of the companion manuscripts.
+16, 17, 18, 19 and 20. The first four visits are open label, with
+design expectancy 1. The last four visits are blinded, with design
+expectancy 0.5. Path A stays on drug through week 18 and is off drug
+at weeks 19 and 20. Path B stays on drug through week 17 and is off
+drug at weeks 18, 19 and 20. There is no crossover. This is not the
+four-path Hybrid design of the companion manuscripts.
 $N = 70$ is the total across the two paths, 35 per path. Carryover is
 absent ($t_{1/2} = 0$) to isolate trajectory shape. The within-component
 AR(1) correlation is 0.7 and the cross-component correlations are 0.2
 at the same visit and 0.1 across visits. The response and biomarker
 parameters are the prazosin reference sets `extracted_rp` and
-`extracted_bp`.
+`extracted_bp`. The driver sets `stopOnNonPD = TRUE`, so a
+covariance matrix that is not positive definite stops the run and is
+never repaired.
 
-**Factors.** Four families crossed with two architectures at
+**Factors.** Four families crossed with two encodings at
 $c_{bm} = 0.45$, and four families at $c_{bm} = 0$. At $c_{bm} = 0$ the
-two architectures build the same covariance matrix and apply no mean
+two encodings build the same covariance matrix and apply no mean
 shift, so the null DGP is the same under both. We run it once per
-family. The driver confirms on 20 seeds that the two architectures
+family. The driver confirms on 20 seeds that the two encodings
 return identical fits at the null.
 
-**Notation for the moderation parameter.** $c_{bm}$ is used as a
-common label for the moderation strength at a matched numeric value.
-Strictly, it is the biomarker-response correlation under covariance
-moderation and the multiplier $\beta_{bm}$ under mean moderation. The
+**Notation for the biomarker effect parameter.** $c_{bm}$ is used as
+a common label for the biomarker effect at a matched numeric value.
+Strictly, it is the biomarker-response correlation under the
+correlation encoding. It is the multiplier $\beta_{bm}$ under the
+mean-shift encoding. The
 two are on a common scale because the mean shift is
 $\beta_{bm}\,b_i\,\sigma_{BR}$ on the standardized biomarker $b_i$.
 
 **Family encoding.** The family sets the BR mean curve inside the
 covariance construction via the `br_family` argument of `buildSigma`.
-Under mean moderation the interaction is the multiplicative form of
-the companion manuscript at
-`analysis/report/01-dgp-mean-moderation-vs-mvn/`,
-$Y_{it} = \mu_0 + \beta_1 D_{it}(1 + \beta_{bm} b_i) + \varepsilon_{it}$,
-so the biomarker-dependent part of the treatment effect follows the
+Under the mean-shift encoding the interaction has the
+multiplicative form
+$Y_{it} = \mu_0 + \beta_1 D_{it}(1 + \beta_{bm} b_i) + \varepsilon_{it}$.
+The biomarker-dependent part of the treatment effect then follows the
 response trajectory (`moderation_scaling = 'trajectory'`). The
-per-visit moderation is normalized so its on-drug mean equals
-$\sigma_{BR}$. Under covariance moderation the interaction is the
+per-visit multiplier is normalized so its on-drug mean equals
+$\sigma_{BR}$. The `moderation_scaling` argument of `generateData`
+implements this form. Under the correlation encoding the interaction is the
 biomarker-response correlation in the BM-BR block, and the family
 enters only through the mean curve.
 
-**Common random numbers.** Every family and both architectures use
+**Common random numbers.** Every family and both encodings use
 the same seed for the same replicate index. The seed is set immediately
 before the multivariate-normal draw, and the covariance matrix has the
 same dimension in every cell, so the standard-normal matrix $Z$ is
@@ -629,7 +645,7 @@ design for comparing methods on the same data sets. The same logic
 applies to comparing DGPs that differ only in a nuisance input.
 
 **Replicates.** `r if (crn_ok) format(meta$n_alt, big.mark = ',') else 'RESULTS-PENDING'`
-seeds per family and architecture at the alternative, and
+seeds per family and encoding at the alternative, and
 `r if (crn_ok) format(meta$n_null, big.mark = ',') else 'RESULTS-PENDING'`
 seeds per family at the null. Fits are run by `parallel::mclapply` on
 `r if (crn_ok) meta$workers else 8` workers.
@@ -665,11 +681,11 @@ if (crn_ok) {
   ms <- dcast(a, fam ~ arch, value.var = 'mcse_power')
   pt <- data.table(
     Family = pw$fam,
-    `Mean moderation` = pm(pw$Mean, ms$Mean),
-    `Covariance moderation` = pm(pw$Covariance, ms$Covariance))
+    `Mean-shift encoding` = pm(pw$`Mean shift`, ms$`Mean shift`),
+    `Correlation encoding` = pm(pw$Correlation, ms$Correlation))
   pt <- pt[match(unname(fam_lab), Family)]
   kable(pt, booktabs = TRUE, align = 'lrr', escape = FALSE,
-        caption = sprintf('Power at $c_{bm} = 0.45$ by family and architecture, $\\pm$ binomial MCSE, from %s common seeds per cell. Two-path OL+BDC design, $N = 70$, $t_{1/2} = 0$.', format(meta$n_alt, big.mark = ',')))
+        caption = sprintf('Power at $c_{bm} = 0.45$ by family and encoding, $\\pm$ binomial MCSE, from %s common seeds per cell. Two-path OL+BDC design, $N = 70$, $t_{1/2} = 0$.', format(meta$n_alt, big.mark = ',')))
 }
 ```
 
@@ -681,7 +697,7 @@ if (crn_ok) {
   p[, disc := paste0(discordant_up, ' / ', discordant_down)]
   setorder(p, -architecture)
   pt <- data.table(
-    Architecture = p$arch,
+    Encoding = p$arch,
     `Family minus Gompertz` = p$fam,
     `Power difference` = pm(p$power_diff, p$paired_se),
     `Discordant seeds (up / down)` = p$disc,
@@ -698,20 +714,45 @@ each family with Gompertz seed by seed. Table \@ref(tab:tab-power)
 gives the marginal powers and Table \@ref(tab:tab-paired) the paired
 contrasts.
 
-`r if (crn_ok) sprintf('Under mean moderation the Gompertz and logistic families returned the same decision in all %s seeds, and the piecewise-linear family differed from Gompertz in %d seed. The hyperbolic tangent had lower power by %.3f (paired MCSE %.3f, $z = %.1f$), with %d seeds rejecting under Gompertz and not under tanh and %d the reverse. Under covariance moderation the pattern was the same: Gompertz and logistic identical in every seed, piecewise-linear different in %d seed, and the hyperbolic tangent lower by %.3f (paired MCSE %.3f, $z = %.1f$). The number of seeds on which any family disagreed with any other was %d under mean moderation and %d under covariance moderation. The largest absolute change in the interaction $p$-value against Gompertz was %.3f under mean moderation and %.3f under covariance moderation, both for the hyperbolic tangent.', format(meta$n_alt, big.mark = ','), pl_mm$discordant_up + pl_mm$discordant_down, -th_mm$power_diff, th_mm$paired_se, th_mm$z, th_mm$discordant_down, th_mm$discordant_up, pl_cv$discordant_up + pl_cv$discordant_down, -th_cv$power_diff, th_cv$paired_se, th_cv$z, nd_mm, nd_cv, th_mm$max_abs_p_diff, th_cv$max_abs_p_diff) else ''`
+`r if (crn_ok) sprintf('Under the mean-shift encoding the Gompertz and logistic families returned the same decision in all %s seeds, and the piecewise-linear family differed from Gompertz in %d seed. The hyperbolic tangent had lower power by %.3f (paired MCSE %.3f, $z = %.1f$), with %d seeds rejecting under Gompertz and not under tanh and %d the reverse. Under the correlation encoding the pattern was the same: Gompertz and logistic identical in every seed, piecewise-linear different in %d seed, and the hyperbolic tangent lower by %.3f (paired MCSE %.3f, $z = %.1f$). The number of seeds on which any family disagreed with any other was %d under the mean-shift encoding and %d under the correlation encoding. The largest absolute change in the interaction $p$-value against Gompertz was %.3f under the mean-shift encoding and %.3f under the correlation encoding, both for the hyperbolic tangent.', format(meta$n_alt, big.mark = ','), pl_mm$discordant_up + pl_mm$discordant_down, -th_mm$power_diff, th_mm$paired_se, th_mm$z, th_mm$discordant_down, th_mm$discordant_up, pl_cv$discordant_up + pl_cv$discordant_down, -th_cv$power_diff, th_cv$paired_se, th_cv$z, nd_mm, nd_cv, th_mm$max_abs_p_diff, th_cv$max_abs_p_diff) else ''`
 
 The family effect is therefore about one percentage point of power,
 confined to the hyperbolic tangent, and present under both
-architectures. It matches Section 3.4: the hyperbolic tangent is the
+encodings. It matches Section 3.4: the hyperbolic tangent is the
 only family that differs from Gompertz by more than one point at any
 sampled visit, and it is the only family that moves the test.
 
-`r if (crn_ok) sprintf('The covariance architecture gave higher power than the mean architecture within every family, by %.3f to %.3f (paired MCSE %.3f to %.3f).', min(archp$power_diff), max(archp$power_diff), min(archp$paired_se), max(archp$paired_se)) else ''`
+`r if (crn_ok) sprintf('The correlation encoding gave higher power than the mean-shift encoding within every family, by %.3f to %.3f (paired MCSE %.3f to %.3f).', min(archp$power_diff), max(archp$power_diff), min(archp$paired_se), max(archp$paired_se)) else ''`
+
+**Comparison with papers 08 and 09.** Papers 08 and 09 report power for
+the same two-path OL+BDC design at $N = 70$ and an interaction strength
+of 0.45. All three papers use the same response and baseline
+parameters. Here the Gompertz curve gave power
+`r if (crn_ok) fmt(g('mean_moderation', 'gompertz')$power, 3) else 'RESULTS-PENDING'`
+under the mean-shift encoding and
+`r if (crn_ok) fmt(g('mvn', 'gompertz')$power, 3) else 'RESULTS-PENDING'`
+under the correlation encoding, with model-based inference. Paper 08
+reports 0.852 for the model-based LME (`08-test-summary.txt`). Paper 09
+reports 0.831 with the model-based test, without dropout
+(`paired-cells.csv`). The settings differ in four ways.
+
+- Shift scaling. This paper scales the mean shift by the response
+  trajectory. Papers 08 and 09 use a constant shift.
+- Cross-component correlations. This paper uses 0.2 at the same visit
+  and 0.1 across visits. Papers 08 and 09 use 0.1 and 0.05.
+- Carryover. This paper and paper 08 have none. Paper 09 gives the
+  mean drug response a half-life of 0.5 week.
+- Analysis model. This paper fits no design expectancy term. Papers 08
+  and 09 include one.
+
+No run varies these settings one at a time. We do not attribute the
+differences in power to any one of them. The three values are not
+estimates of one quantity.
 
 **Comparison with the unpaired run.** An earlier version of this study
 (driver `02-faithful-trajectory-sweep.R`, run 2026-09-06) gave each of
 its 16 cells its own seed stream.
-`r if (old_ok) sprintf('Its mean-moderation powers at $c_{bm} = 0.45$ were %s for Gompertz, logistic, hyperbolic tangent and piecewise-linear, a spread of %.3f, and its covariance-moderation powers were %s.', paste(fmt(old_s[architecture == "mean_moderation"][match(names(fam_lab), family)]$power), collapse = ", "), diff(range(old_s[architecture == "mean_moderation"]$power)), paste(fmt(old_s[architecture == "mvn"][match(names(fam_lab), family)]$power), collapse = ", ")) else ''`
+`r if (old_ok) sprintf('Its mean-shift powers at $c_{bm} = 0.45$ were %s for Gompertz, logistic, hyperbolic tangent and piecewise-linear, a spread of %.3f, and its correlation-encoding powers were %s.', paste(fmt(old_s[architecture == "mean_moderation"][match(names(fam_lab), family)]$power), collapse = ", "), diff(range(old_s[architecture == "mean_moderation"]$power)), paste(fmt(old_s[architecture == "mvn"][match(names(fam_lab), family)]$power), collapse = ", ")) else ''`
 A difference of two independent proportions near 0.78 at 1,000
 replicates has standard error 0.019, so that spread was within Monte
 Carlo noise. The earlier manuscript interpreted it as a family effect
@@ -735,12 +776,12 @@ if (crn_ok) {
   nt <- nt[match(unname(fam_lab), Family)]
   nt <- rbind(nt, data.table(
     Family = 'Pooled',
-    Replicates = format(nul_pool$n, big.mark = ','),
+    Replicates = paste0(format(nul_pool$n, big.mark = ','), ' seeds'),
     `Rejection rate` = pm(nul_pool$rate, nul_pool$mcse),
     `$z$ against 0.05` = fmt(nul_pool$z, 1),
     `Mean $\\hat\\beta_{bm:D}$` = fmt(nul_pool$mean_beta, 4)))
   kable(nt, booktabs = TRUE, align = 'lrrrr', escape = FALSE,
-        caption = sprintf('Empirical Type I error at $c_{bm} = 0$ by family, $\\pm$ binomial MCSE, from %s common seeds per family. The null DGP is the same under both architectures, so each family is run once. The $z$ statistic uses the binomial standard error at the nominal 0.05.', format(meta$n_null, big.mark = ',')))
+        caption = sprintf('Empirical Type I error at $c_{bm} = 0$ by family, $\\pm$ binomial MCSE, from %s common seeds per family. The null DGP is the same under both encodings, so each family is run once. The $z$ statistic uses the binomial standard error at the nominal 0.05. The pooled row counts each shared seed once, so its MCSE and $z$ use %s seeds and not %s fits.', format(meta$n_null, big.mark = ','), format(nul_pool$n, big.mark = ','), format(nul_pool$n_fits, big.mark = ',')))
 }
 ```
 
@@ -748,7 +789,7 @@ We simulated the four null cells on
 `r if (crn_ok) format(meta$n_null, big.mark = ',') else 'RESULTS-PENDING'`
 common seeds each. Table \@ref(tab:tab-null) gives the rejection
 rates.
-`r if (crn_ok) sprintf('The rejection rate ranged from %.3f to %.3f across families and was %.3f (MCSE %.3f) pooled over %s replicates, %.1f standard errors below the nominal 0.05. The families did not differ: at the null no moderation is applied, so the family enters only the BR mean curve, and the families disagreed on the decision in %d of %s seeds.', min(nul$power), max(nul$power), nul_pool$rate, nul_pool$mcse, format(nul_pool$n, big.mark = ','), -nul_pool$z, discord[c.bm == 0]$n_discordant, format(meta$n_null, big.mark = ',')) else ''`
+`r if (crn_ok) sprintf('The rejection rate ranged from %.3f to %.3f across families and was %.3f pooled over %s fits. The four families share each seed, so the %s fits carry the information of %s seeds. The MCSE is %.4f on that basis, and the rate was %.1f standard errors below the nominal 0.05. The standard deviation of the seed-level rejection rate gives the same MCSE, %.4f. The families did not differ: at the null no biomarker effect is applied, so the family enters only the BR mean curve, and the families disagreed on the decision in %d of %s seeds.', min(nul$power), max(nul$power), nul_pool$rate, format(nul_pool$n_fits, big.mark = ','), format(nul_pool$n_fits, big.mark = ','), format(nul_pool$n, big.mark = ','), nul_pool$mcse, -nul_pool$z, nul_pool$mcse_seed, discord[c.bm == 0]$n_discordant, format(meta$n_null, big.mark = ',')) else ''`
 The test runs below its nominal size, at
 `r if (crn_ok) sprintf('%.0f', 100 * nul_pool$rate / 0.05) else 'RESULTS-PENDING'`
 percent of 0.05. The power figures in Section 5.1 are therefore made
@@ -757,29 +798,27 @@ at an effective $\alpha$ near
 would be higher under a test that held its size. The earlier unpaired
 run gave a pooled rate of
 `r if (old_ok) fmt(mean(rep_old[c.bm == 0]$p_bmDbc < 0.05), 3) else 'RESULTS-PENDING'`
-over its 8,000 null fits on different seeds; the two runs differ by
-about `r if (crn_ok && old_ok) sprintf('%.1f', abs(nul_pool$rate - mean(rep_old[c.bm == 0]$p_bmDbc < 0.05)) / sqrt(2) / nul_pool$mcse) else ''`
-standard errors, which we note without explanation.
+over its 8,000 null fits on different seeds. The two runs differ by
+about `r if (crn_ok && old_ok) sprintf('%.1f', abs(nul_pool$rate - mean(rep_old[c.bm == 0]$p_bmDbc < 0.05)) / sqrt(nul_pool$mcse^2 + mean(rep_old[c.bm == 0]$p_bmDbc < 0.05) * (1 - mean(rep_old[c.bm == 0]$p_bmDbc < 0.05)) / nrow(rep_old[c.bm == 0]))) else ''`
+standard errors. We note this without explanation.
 
 The earlier version of this study ran eight null cells, four families
-by two architectures, without noticing that the two architectures
+by two encodings, without noticing that the two encodings
 coincide at $c_{bm} = 0$. Its eight rates were four DGPs run twice on
 different seeds, and the same-DGP pairs differed by up to 0.016. The
 present design runs each null DGP once on twice as many seeds.
 
 We do not establish the cause of the size deficit. The `nlme` Wald
 test uses containment degrees of freedom and makes no small-sample
-correction, so a degrees-of-freedom adjustment of the Kenward-Roger
+correction. A degrees-of-freedom adjustment of the Kenward-Roger
 type [@kenward1997small] would make the test more conservative, not
 less. The deficit must come from elsewhere. Section 5.3 shows that the
 model-based standard error exceeds the empirical standard deviation of
-the estimate in every cell, so the Wald statistic is deflated. A
-plausible cause of that inflation is the mismatch between the working
-model, a random intercept plus a CAR(1) residual, and the DGP, which
-has three AR(1) components with a placebo-response variance that
-scales with expectancy. We have not tested this conjecture. The companion manuscript at
-`analysis/report/10-interaction-test-calibration/` studies the
-calibration of this test directly.
+the estimate in every cell. The Wald statistic is therefore deflated.
+We did not test why the standard error is too large. The calibration
+of this test is under study in paper 10
+(`analysis/report/10-interaction-test-calibration/`). We make no
+claim about the cause here.
 
 ## Bias and sampling distribution of the interaction estimate
 
@@ -790,7 +829,7 @@ if (crn_ok) {
   a[, arch := arch_lab[architecture]]
   setorder(a, -architecture)
   bt <- data.table(
-    Architecture = a$arch,
+    Encoding = a$arch,
     Family = a$fam,
     `Mean $\\hat\\beta_{bm:D}$` = fmt(a$mean_beta, 4),
     `Bias` = pm(a$bias, a$mcse_bias, 4),
@@ -804,7 +843,7 @@ if (crn_ok) {
 We computed the mean of $\hat\beta_{bm:D}$ in every alternative cell
 and differenced it against the reference value
 $`r fmt(beta_ref, 4)`$. Table \@ref(tab:tab-bias) gives the result.
-`r if (crn_ok) sprintf('Bias ranged from %.4f to %.4f points per biomarker unit, with MCSE %.4f to %.4f; no cell was more than %.1f standard errors from zero. The mean estimate did not depend on family: the largest paired difference against Gompertz was %.4f (Table \\@ref(tab:tab-paired)). The empirical standard deviation was %.3f to %.3f under mean moderation and %.3f to %.3f under covariance moderation; the covariance cells are uniformly tighter, which is why their power is higher. The mean model-based standard error was %.3f to %.3f, above the empirical standard deviation in every cell; the ratio of the two ranged from %.2f to %.2f at the alternative and was %.2f at the null. A model standard error that overstates the sampling variability deflates the Wald statistic, which is consistent with the size deficit in Section 5.2. At the null the mean estimate was within %.4f of zero in every family (Table \\@ref(tab:tab-null)).', min(a$bias), max(a$bias), min(a$mcse_bias), max(a$mcse_bias), max(abs(a$bias / a$mcse_bias)), max(abs(paired[c.bm == 0.45]$beta_diff)), min(a[architecture == "mean_moderation"]$sd_beta), max(a[architecture == "mean_moderation"]$sd_beta), min(a[architecture == "mvn"]$sd_beta), max(a[architecture == "mvn"]$sd_beta), min(a$mean_se), max(a$mean_se), min(a$mean_se / a$sd_beta), max(a$mean_se / a$sd_beta), mean(nul$mean_se / nul$sd_beta), max(abs(nul$mean_beta))) else ''`
+`r if (crn_ok) sprintf('Bias ranged from %.4f to %.4f points per biomarker unit, with MCSE %.4f to %.4f; no cell was more than %.1f standard errors from zero. The mean estimate did not depend on family: the largest paired difference against Gompertz was %.4f (Table \\@ref(tab:tab-paired)). The empirical standard deviation was %.3f to %.3f under the mean-shift encoding and %.3f to %.3f under the correlation encoding; the covariance cells are uniformly tighter, which is why their power is higher. The mean model-based standard error was %.3f to %.3f, above the empirical standard deviation in every cell; the ratio of the two ranged from %.2f to %.2f at the alternative and was %.2f at the null. A model standard error that overstates the sampling variability deflates the Wald statistic, which is consistent with the size deficit in Section 5.2. At the null the mean estimate was within %.4f of zero in every family (Table \\@ref(tab:tab-null)).', min(a$bias), max(a$bias), min(a$mcse_bias), max(a$mcse_bias), max(abs(a$bias / a$mcse_bias)), max(abs(paired[c.bm == 0.45]$beta_diff)), min(a[architecture == "mean_moderation"]$sd_beta), max(a[architecture == "mean_moderation"]$sd_beta), min(a[architecture == "mvn"]$sd_beta), max(a[architecture == "mvn"]$sd_beta), min(a$mean_se), max(a$mean_se), min(a$mean_se / a$sd_beta), max(a$mean_se / a$sd_beta), mean(nul$mean_se / nul$sd_beta), max(abs(nul$mean_beta))) else ''`
 
 # Discussion
 
@@ -814,28 +853,29 @@ Families that coincide at the sampled visits give the same decisions.
 The calibrated logistic curve equals the Gompertz curve to within
 `r sprintf('%.2f', max(abs(dev_tab[, 'logistic'])))` points at every
 visit the design samples, and the two families returned the same
-decision in every seed under both architectures. The piecewise-linear
+decision in every seed under both encodings. The piecewise-linear
 curve is within
 `r sprintf('%.2f', max(abs(dev_tab[, 'piecewise_linear_breakpoint'])))`
 points and differed in one seed. The hyperbolic tangent, which is the
 logistic curve at twice the rate, differs by about one point at weeks
-4 and 8 and lowers power by about 0.01 under both architectures. That
+4 and 8 and lowers power by about 0.01 under both encodings. That
 is the whole family effect at this design. It does not depend on the
 interaction encoding, and its direction is the same under both.
 
 The earlier version of this manuscript reported a 0.039 spread under
-mean moderation, with Gompertz the lowest-power family, and an exactly
-inert covariance architecture. Both claims were wrong. The spread was
+the mean-shift encoding, with Gompertz the lowest-power family, and an
+exactly inert correlation encoding. Both claims were wrong. The spread was
 the noise of independent seeding at 1,000 replicates per cell. The
-covariance architecture is nearly but not exactly inert (Section
+correlation encoding is nearly but not exactly inert (Section
 \@ref(inert)). The method that exposed the error, common random
 numbers with paired contrasts, is the one that between-DGP comparisons
 should use.
 
-## Why the covariance architecture is nearly inert {#inert}
+## Why the correlation encoding is nearly inert {#inert}
 
-Under covariance moderation the interaction is the biomarker-response
-correlation in the BM-BR block. The family enters only the BR mean
+Under the correlation encoding the interaction is the
+biomarker-response correlation in the biomarker-BR block of the
+covariance matrix. The family enters only the BR mean
 curve. If the mean curve were in the column space of the fixed
 effects, the interaction test would be exactly invariant to it. It is
 not. The fixed effects are an intercept, the biomarker, linear time,
@@ -845,29 +885,30 @@ they do not span enters the residuals. It therefore enters the REML
 estimates of the random-intercept variance, the residual variance and
 the working CAR(1) parameter, and through them the generalized
 least-squares weights and the test statistic. The effect is small
-because the unspanned part is small: at most
-`r sprintf('%.2f', max(abs(dev_tab[, 'hyperbolic_tangent'])))` points
-against a residual standard deviation of `r br_sd`.
-`r if (crn_ok) sprintf('It is not zero: the families disagreed on the decision in %d of %s seeds under covariance moderation, and the largest change in the $p$-value against Gompertz was %.3f.', nd_cv, format(meta$n_alt, big.mark = ','), max(paired[architecture == "mvn" & c.bm == 0.45]$max_abs_p_diff)) else ''`
+because the unspanned part is small. It is at most
+`r sprintf('%.2f', max(abs(dev_tab[, 'hyperbolic_tangent'])))` points,
+against a residual standard deviation of `r br_sd` points.
+`r if (crn_ok) sprintf('It is not zero: the families disagreed on the decision in %d of %s seeds under the correlation encoding, and the largest change in the $p$-value against Gompertz was %.3f.', nd_cv, format(meta$n_alt, big.mark = ','), max(paired[architecture == "mvn" & c.bm == 0.45]$max_abs_p_diff)) else ''`
 
-Under mean moderation the family enters twice: through the BR mean
+Under the mean-shift encoding the family enters twice: through the BR mean
 curve, as above, and through the per-visit multiplier on the
-biomarker-dependent shift. The second channel is where a family effect
-was expected. It is small for the same reason: the multipliers are
-normalized to a common on-drug mean, and the families differ in their
-visit profile by amounts that the Wald test, which averages over
-visits, mostly removes.
+biomarker-dependent shift. We expected a family effect through the
+second channel. The effect is small for the same reason. The
+multipliers share an on-drug mean, and the families differ only in
+their visit profile. The Wald test averages over visits and removes
+most of that difference.
 
 ## Design conditionality
 
-The result is a property of a visit schedule with three on-drug visits
-at or beyond saturation. The design samples on-drug durations of 4, 8,
-12, 16, 17 and 18 weeks. The Gompertz curve has reached
+The result is a property of a visit schedule with four on-drug
+durations at or beyond saturation. The design samples on-drug
+durations of 4, 8, 12, 16, 17 and 18 weeks. The last four are at or
+beyond saturation. The Gompertz curve has reached
 `r sprintf('%.0f', 100 * vis_tab[1, 'gompertz'] / maxr_v)`,
 `r sprintf('%.0f', 100 * vis_tab[2, 'gompertz'] / maxr_v)` and
 `r sprintf('%.0f', 100 * vis_tab[3, 'gompertz'] / maxr_v)` percent of
-its asymptote at the first three. The families differ only at the
-first two. A design with weekly visits in weeks 1 to 8 would sample the
+its asymptote at 4, 8 and 12 weeks. The families differ only at 4
+and 8 weeks. A design with weekly visits in weeks 1 to 8 would sample the
 rising phase where the curves differ and could give a different
 answer. So could a calibration that matched the asymptote and the time
 to half-maximum but let the early slope differ. We have not run either.
@@ -882,8 +923,8 @@ test is most sensitive to small shifts in the noncentrality parameter,
 so the hyperbolic-tangent difference could be larger in absolute terms.
 We have no cell at another $c_{bm}$ and do not estimate the size.
 Third, carryover: with $t_{1/2} > 0$ the off-drug mean decays from the
-last on-drug value, which differs by family at week 18 by at most
-`r sprintf('%.2f', max(abs(dev_tab[6, ])))` points, so we expect
+last on-drug value. That value differs by family at week 18 by at
+most `r sprintf('%.2f', max(abs(dev_tab[6, ])))` points. We expect
 little change at this design. Fourth, non-monotone shapes: a family
 that peaks and declines within the trial window would produce a
 different on-minus-off contrast and would move the test. The four
@@ -894,15 +935,13 @@ it.
 
 ## The prazosin reference cell
 
-For the prazosin-PTSD application that motivates the framework, the
-present result implies that sensitivity to the Gompertz assumption is
-small relative to sensitivity to the carryover specification (the
-subject of `analysis/report/02-carryover-sensitivity/`) and to the
-interaction encoding (the subject of
-`analysis/report/01-dgp-mean-moderation-vs-mvn/`). At the reference
-parameters and this design, trajectory family changes power by about
-0.01 at most. Sensitivity-analysis effort should go to the carryover
-and encoding axes.
+For the prazosin-PTSD application that motivates the framework,
+trajectory family changed power by about 0.01 at most. This is at the
+reference parameters and this design. We did not measure the effect
+of the carryover specification or of the interaction encoding on
+power in this study. Paper 02 (`analysis/report/02-carryover-sensitivity/`)
+studies carryover. Sensitivity-analysis effort should go to those
+axes.
 
 # Conclusions
 
@@ -915,7 +954,7 @@ curve at twice the calibrated rate, lowers power by about 0.01 under
 both interaction encodings. The modified Gompertz default can be
 retained.
 
-Second, the covariance-moderation architecture is nearly but not
+Second, the correlation encoding is nearly but not
 exactly inert to the family. The family-specific mean curve is not
 spanned by the fixed effects, so it reaches the REML variance
 components and the test statistic. At this design the effect is a
@@ -925,8 +964,8 @@ Third, the test runs below its nominal size at this design, at
 `r if (crn_ok) fmt(nul_pool$rate, 3) else 'RESULTS-PENDING'` against
 0.05. The cause is not the degrees-of-freedom rule, which makes no
 small-sample correction. The model-based standard error exceeds the
-empirical standard deviation of the estimate; we conjecture a
-working-model mismatch as the cause and have not tested it.
+empirical standard deviation of the estimate. We did not test the
+cause. Paper 10 studies it.
 
 Fourth, comparisons between data-generating processes that differ in
 a nuisance input must be paired by common random numbers. An unpaired
@@ -948,28 +987,39 @@ code, data files and table headings.
 - **Trajectory template** (`br_family`): the parametric curve that
   maps elapsed time onto the expected symptom reduction of a latent
   response component.
+- **Latent components** (BR, PB, TV): the drug-response component
+  (BR), the placebo-response component (PB) and the time-varying
+  component (TV). The observed score is their sum plus a correlated
+  error.
+- **Design expectancy** ($\eta_t$): the participant's probability of
+  being on drug by design at visit $t$. It is 1 at open-label visits
+  and 0.5 at blinded visits in this design. It scales the
+  placebo-response component. It is not a measured expectation.
 - **Modified Gompertz curve** ($G(t; m, d, r)$, `gompertz`): Equation
   \@ref(eq:gompertz), with asymptote $m$, displacement $d$ and rate
   $r$; the framework's default.
-- **Mean-moderation architecture** (`mean_moderation`, "Mean" in
-  tables): the biomarker scales the treatment effect in the
-  conditional mean.
-- **Covariance-moderation architecture** (`mvn`, "Covariance" in
-  tables): the biomarker-response correlation is present on drug and
-  absent off drug; the interaction is in the covariance matrix.
-- **Moderation strength** ($c_{bm}$, `c.bm`): under covariance
-  moderation, the on-drug correlation between the biomarker and the
-  drug response; under mean moderation, the multiplier $\beta_{bm}$ on
-  the standardized biomarker; the two are on a common scale.
+- **Mean-shift encoding** (`mean_moderation`, 'Mean shift' in
+  tables): the biomarker shifts the mean of the drug response,
+  and the shift is proportional to the standardized biomarker.
+- **Correlation encoding** (`mvn`, 'Correlation' in tables): the
+  interaction is a correlation between the biomarker and the drug
+  response. It is present on drug and absent off drug, and it sits in
+  the covariance matrix.
+- **Biomarker effect parameter** ($c_{bm}$, `c.bm`): under the
+  correlation encoding, the on-drug correlation between the biomarker
+  and the drug response. Under the mean-shift encoding, the
+  multiplier $\beta_{bm}$ on the standardized biomarker. The two are
+  on a common scale.
 - **Anchor**: the week-5 value of the Gompertz curve to which every
   alternative family is matched.
-- **Trajectory-scaled moderation** (`moderation_scaling =
-  'trajectory'`): under mean moderation, the per-visit shift follows
-  the drug-response mean curve, normalized so its on-drug mean is
-  $\sigma_{BR}$.
+- **Trajectory-scaled shift** (`moderation_scaling =
+  'trajectory'`): under the mean-shift encoding, the per-visit shift
+  follows the drug-response mean curve, normalized so its on-drug mean
+  is $\sigma_{BR}$.
 - **Two-path OL+BDC design**: open-label titration at weeks 4 to 16,
-  then blinded discontinuation at week 18 or week 19; two
-  randomization paths; no crossover.
+  then blinded discontinuation. Path A is on drug through week 18 and
+  path B through week 17. There are two randomization paths and no
+  crossover.
 - **Interaction coefficient** ($\beta_{bm:D}$, `bm:Dbc`): the
   biomarker-by-treatment interaction in the analysis model; the
   estimand.
@@ -979,7 +1029,7 @@ code, data files and table headings.
 - **Reference value**: the closed-form interaction slope
   $-c_{bm}\sigma_{BR}/\sigma_{bm}$ against which bias is reported.
 - **Common random numbers**: the same seed for the same replicate
-  index in every family and architecture, so that contrasts are paired.
+  index in every family and encoding, so that contrasts are paired.
 - **Discordant seeds**: seeds on which two families reach different
   rejection decisions; the paired MCSE of a power difference is
   $\sqrt{b + c}/n$ with $b$ and $c$ the discordant counts in each
@@ -995,7 +1045,7 @@ autoregressive correlation; DGP: data-generating process; LME: linear
 mixed-effects model; MCSE: Monte Carlo standard error; OL: open label;
 OL+BDC: open label followed by blinded discontinuation; PB:
 placebo-response component; PTSD: post-traumatic stress disorder;
-REML: restricted maximum likelihood; TV: natural-history component.
+REML: restricted maximum likelihood; TV: time-varying component.
 
 # Conflict of interest
 
@@ -1031,12 +1081,12 @@ run from the repository root with `Rscript`.
 `r if (crn_ok) sprintf('The stored run was generated %s in %.1f minutes on %d workers (%s fits), on %s with BLAS %s.', meta$generated, elapsed_min, meta$workers, format(meta$total_fits, big.mark = ','), meta$platform, basename(meta$blas)) else 'No stored run is present.'`
 It sets the seed to `810001 + i - 1` for alternative replicate $i$ and
 `820001 + i - 1` for null replicate $i$, immediately before each
-multivariate-normal draw, in every family and architecture. The family
+multivariate-normal draw, in every family and encoding. The family
 is routed through the `br_family` argument of `buildSigma`, and the
-mean-moderation shift is trajectory-scaled by the
-`moderation_scaling = 'trajectory'` argument of `generateData`; both
-default to the original behavior, so other pmsimstats runs are
-unchanged. Outputs are
+mean shift is trajectory-scaled by the
+`moderation_scaling = 'trajectory'` argument of `generateData`. Both
+arguments default to the original behavior, so other pmsimstats runs
+are unchanged. Outputs are
 `analysis/data/quick-sim/07-gompertz-crn-replicates.rds`,
 `07-gompertz-crn-paired.rds`, `07-gompertz-crn-meta.rds` and
 `07-gompertz-crn-summary.txt`. A run on another platform is

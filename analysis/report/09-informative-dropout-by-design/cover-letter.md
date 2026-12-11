@@ -1,5 +1,5 @@
 # Cover letter
-*2026-05-09 09:55 PDT; revised 2026-11-05 PST*
+*2026-05-09 09:55 PDT; revised 2026-11-05 PST and 2026-12-10 PST*
 
 To the Editor,
 Statistics in Medicine
@@ -59,9 +59,7 @@ and the working ADEMP protocol is
 **Suggested reviewers** (to be confirmed by the corresponding
 author):
 
-- [TODO: name 1, affiliation, email]
-- [TODO: name 2, affiliation, email]
-- [TODO: name 3, affiliation, email]
+To be supplied by the authors. No reviewers are named in this draft.
 
 Thank you for considering our submission.
 

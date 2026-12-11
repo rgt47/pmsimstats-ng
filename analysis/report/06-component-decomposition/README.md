@@ -1,52 +1,64 @@
 # 06-component-decomposition
 
-*2026-10-28 18:10 PDT* (supersedes the 2026-05-07 note)
+*2026-12-10* (supersedes the 2026-10-28 note)
 
 ## Working title
 
 Three-component decomposition of treatment response in
-aggregated N-of-1 trials: pharmacological, expectation-driven,
-and natural-history components.
+aggregated N-of-1 trials: drug, placebo and time-varying components.
 
 ## What the paper now says
 
-The paper formalizes the BR, PB, TV decomposition, maps its
-identifiability onto the phase contrasts of the hybrid design, and
-derives the omitted-variable identity for the one-component treatment
-effect and biomarker slope. A corollary of the identity gives the
-displacement of the one-component biomarker slope under a biomarker
-correlated with the placebo response as
-$-c_{bm,PB}\,\sigma_{PB}\,(\bar\eta_{on} - \bar\eta_{off})$, whose sign
-is set by the design. Four exploratory simulation studies test it:
+The paper formalizes the drug, placebo and time-varying decomposition
+(BR, PB, TV), maps its identifiability onto the phase contrasts of the
+hybrid design, and derives the omitted-variable identity for the
+one-component treatment effect and biomarker slope. A corollary of the
+identity gives the displacement of the one-component biomarker slope
+under a biomarker correlated with the placebo response as
+$-c_{bm,PB}\,\sigma_{PB}\,(\bar\eta_{on} - \bar\eta_{off})$, whose sign is
+set by the design. Four exploratory simulation studies test it. The
+manuscript was shortened on 2026-12-10 to about 8,100 words (script
+count to the Glossary). It states that the stored results come from the
+fixture parameter set, which `docs/70` judged unfounded.
 
 | Study | Design | What it shows | Stored as |
 |---|---|---|---|
 | 1 | eight-visit (N 35, 70), sixteen-visit (N 200, 300) | no bias with a biomarker correlated with BR alone; phase-augmented analysis dominated | `study-a-alt1000-null5000` |
-| 2 | eight-visit N 70, sixteen-visit N 300 (100 reps) | displacement in the predicted direction on the feasible eight-visit cells; sixteen-visit cells at $c_{bm,PB} \ge 0.15$ are repair-artifact exhibits | `study-contam-alt100-null100` |
-| 3 | sixteen-visit (1,000 reps) | F1 and three other analyses unbiased at $c_{bm,PB} = 0$; contaminated cells are exhibits | `study-b-recovery-pilot` |
-| 4 | balanced-placebo (1,000 reps) | one-component slope displaced upward as predicted; F1 recovers the pharmacological slope at every feasible level | `study-b-balanced` |
+| 2 | eight-visit N 35, 70; sixteen-visit N 140, 300; balanced-placebo N 70, 150 (22 alternative cells at 1,000 reps, 6 null cells at 2,000; job 49) | displacement has the predicted sign in every contaminated cell; F1 bias within 2 MCSE in 21 of 22 cells | `study-2-feasible` |
+| 3 | sixteen-visit (1,000 reps), $c_{bm,PB} = 0$ cells only | four analyses show small bias | `study-b-recovery-pilot` |
+| 4 | balanced-placebo (1,000 reps) | one-component slope displaced upward as predicted; F1 recovers the pharmacological slope | `study-b-balanced` |
 
-Feasibility bounds, the repaired-process population values for the
-exhibit cells, and the identity predictions are computed by
+The June contamination run (`study-contam-alt100-null100`) is
+superseded and is not reported.
+
+Feasibility bounds and the identity predictions are computed by
 `analysis/scripts/component-decomposition/05-feasibility-bounds.R` into
 `feasibility-bounds.rds`. All data directories are under
 `analysis/data/derived_data/component-decomposition/`.
 
-## Pending
+## Published-set reruns (not used by the manuscript)
 
-`run-study-2-feasible.R` is the corrected contamination study: feasible
-cells only, `stopOnNonPD = TRUE` (the default), seed 2061, 22
-alternative cells at 1,000 replicates and 6 null cells at 2,000, with a
-pre-flight eigenvalue check. A 3-replicate smoke test passed on
-2026-10-28. Estimated cost about 45 core-hours. Not yet run; the
-manuscript's section 7.7 renders a RESULTS PENDING notice until
-`study-2-feasible/study-2-summary.rds` exists.
+Reruns on the published parameter set were run on 2026-11-04 and are
+tracked since commit e726715c9 (2026-11-23). The manuscript does not
+read them. They are `study-a-alt1000-null5000-published` (Study 1),
+`study-2-feasible-published` (Study 2), `study-b-balanced-published`
+(Study 4) and `feasibility-bounds-published`. Study 3 and the June
+contamination run have no published-set rerun.
 
-Not run and listed as such in section 7.8: the full nonlinear fit
-(protocol Study A method 3 and Study B), protocol Study C
-(subadditivity), the eta-mismatch, TV and dropout grids, a prognostic
-$c_{bm,TV}$ cell, Study 1 at N 200 and 300 on the eight-visit design, a
-distributed-lag arm.
+## Not run
+
+Listed in the manuscript section 'What was specified but not run': the
+full nonlinear fit (protocol Study A method 3 and Study B), protocol
+Study C (subadditivity), the eta-mismatch, time-varying and dropout
+grids, a prognostic $c_{bm,TV}$ cell, Study 1 at N 200 and 300 on the
+eight-visit design, and a distributed-lag arm.
+
+## Files
+
+`report.Rmd` is the manuscript. `report-slim.Rmd` is an earlier,
+shorter variant (last committed 2026-10-09) that still carries a
+withdrawn headline and should not be used. `bullets*.Rmd` and
+`claudecode.tex` are inert leftovers.
 
 ## Revision history
 

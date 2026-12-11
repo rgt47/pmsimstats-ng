@@ -11,7 +11,7 @@ built. It does not summarize the findings; the Abstract of
 
 Title in `report.Rmd`: 'Type I calibration of a mixed-model
 interaction test in an aggregated N-of-1 simulation: mean-model
-misfit absorbed by REML and a cluster-robust remedy'.
+misfit, working covariance and a cluster-robust remedy'.
 
 Last render in this directory: `report.pdf`, 23 pages, created
 2026-10-29 22:40 PDT (`pdfinfo`).
@@ -43,20 +43,21 @@ There is no `cover-letter.md`.
 All inputs are under `analysis/scripts/carryover-sensitivity/output/`
 (paths relative to the repository root):
 
-- `paper10-refined/`: runs under the extended DGP, written by
-  `run-paper10-refined.sh`. A table uses a file here when it exists
-  with its full replicate count.
-- `diag-*.rds`: the pre-correction run of 2026-05-20, used as the
-  fallback; each table caption states which source it used.
-- `paper10-refined/diag-kappa-analytic.rds`: the analytic file,
-  always used.
+- `paper10-published/`: runs under the extended DGP with the published
+  parameter set, written by `run-paper10-refined.sh` with
+  `PMSIM_PARAMS=published`. The manuscript reads every table from this
+  folder.
+- `paper10-refined/diag-kappa-analytic.rds`: the analytic file of an
+  earlier project parameter set, read only for the Limitations
+  paragraph.
 
 ## Rebuilding
 
 From the repository root:
 
 ```
-bash analysis/scripts/carryover-sensitivity/run-paper10-refined.sh
+PMSIM_PARAMS=published \
+  bash analysis/scripts/carryover-sensitivity/run-paper10-refined.sh
 bash tools/render.sh \
   analysis/report/10-interaction-test-calibration/report.Rmd
 ```

@@ -1,5 +1,5 @@
 # Cover letter
-*2026-10-28 18:30 PDT; revised 2026-11-05 PST*
+*2026-10-28 18:30 PDT; revised 2026-11-05 PST and 2026-12-10 PST*
 
 To the Editor,
 Statistics in Medicine
@@ -25,11 +25,13 @@ design and show that it is a two-sample $t$-test on
 within-participant phase differences, exact for any
 within-participant covariance once each phase is averaged. Second,
 we report a Monte Carlo study under the ADEMP framework (Morris,
-White, and Crowther 2019) that compares five procedures: strict
+White, and Crowther 2019) that compares six procedures: strict
 RM-ANOVA on a median-split biomarker, a within-participant contrast
 on the continuous biomarker, a linear mixed model with
-continuous-time AR(1) residuals, GEE with the Liang-Zeger sandwich,
-and GEE with the Mancl-DeRouen bias-corrected sandwich. The contrast
+continuous-time AR(1) residuals and model-based inference, the same
+mixed model with CR2 cluster-robust inference, GEE with the
+Liang-Zeger sandwich, and GEE with the Mancl-DeRouen bias-corrected
+sandwich. The contrast
 differs from RM-ANOVA only in keeping the biomarker continuous. The
 study crosses the procedures with $\beta_{bm} \in \{0, 0.45\}$ and
 $N \in \{25, 35, 70, 100\}$ at a two-path open-label plus blinded
@@ -49,10 +51,11 @@ Mancl-DeRouen sandwich restores nominal size only when paired with a
 $t$ reference on $K - p$ degrees of freedom (5.1 to 6.0 percent), at a
 power cost of 11 to 14 points relative to the uncorrected GEE at
 $N \le 35$. The linear mixed model with model-based inference is
-conservative (size 2.8 to 3.6 percent) because its working covariance
-over-estimates the standard error by 7 to 11 percent; a
-degrees-of-freedom correction cannot repair this, and a cluster-robust
-standard error can. The mixed model with CR2 standard errors holds
+conservative (size 2.8 to 3.6 percent), and its standard error
+exceeds the empirical standard error by 7 to 11 percent. A
+degrees-of-freedom correction cannot repair this. A cluster-robust
+standard error can. The cause of the conservatism is under study in a
+companion paper and is not settled here. The mixed model with CR2 standard errors holds
 nominal size (4.5 to 5.8 percent) and is the most powerful arm with
 nominal size, although at $N = 25$ it is slightly less powerful than
 the conservative model-based test. No procedure reaches 80 percent
@@ -60,8 +63,8 @@ power at $N \le 35$.
 
 The paper's scope is the test-procedure axis at a fixed design. A
 cycle-by-period design grid is recorded as future work. The paper
-complements companion manuscripts on the data-generating-process
-architecture, on carryover and the recommended analysis, and on the
+complements companion manuscripts on the data-generating process,
+on carryover and the recommended analysis, and on the
 Type I calibration of the mixed-model interaction test.
 
 This manuscript is original, has not been published elsewhere, and

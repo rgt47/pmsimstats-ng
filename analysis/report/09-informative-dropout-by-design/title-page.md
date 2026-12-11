@@ -58,7 +58,7 @@ before submission (the 2026-05-08 count no longer applies).
 **Data availability statement.** Per-replicate Monte Carlo outputs
 of the paired study (three designs, seven dropout conditions, two
 analysis half-lives, model-based and CR2 inference, 1,000
-replicates per design under the alternative and 500 under the
+replicates per design under the alternative and 1,000 under the
 null), the summary files, the working ADEMP protocol and the driver
 scripts are in the pmsimstats-ng project repository
 (public location to be recorded before submission). The dropout

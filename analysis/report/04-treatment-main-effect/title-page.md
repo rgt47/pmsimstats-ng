@@ -32,20 +32,22 @@ recorded prior to submission.
 
 \bigskip
 
-**Keywords.** N-of-1 trials; aggregated N-of-1; parallel-group
-randomised controlled trial; statistical power; carryover
-effects; precision medicine; PTSD; prazosin; clinical trial
+**Keywords.** N-of-1 trials; randomized controlled trials;
+statistical power; carryover; crossover design; Monte Carlo
 simulation.
 
 \bigskip
 
-**Word count.** 12,866 (as of 2026-05-08; PDF total including
-references and reproducibility appendix). Manuscript body
-estimated 10,000-10,500 words. Note: SIM encourages methodology
-papers under 8,000 words; substantial trimming required, or
-consider venue alternatives such as Trials or Clinical Trials
-where the trialist audience may better match the manuscript's
-applied focus.
+**Target journal.** Statistics in Medicine or Trials (undecided).
+
+\bigskip
+
+**Word count.** Abstract, 230 words. Main text from the
+Introduction to the Conclusions, about 3,740 words. Counted from
+`report.Rmd` on 2026-12-10, excluding code, tables, display
+equations, the Glossary, the Abbreviations, the Declarations, the
+Reproducibility section and the references. Inline values are
+counted as one word each.
 
 \bigskip
 
@@ -61,12 +63,13 @@ applied focus.
 
 \bigskip
 
-**Data availability statement.** The simulation workspace
-(`sim_workspace.RData`), per-replicate Monte Carlo outputs,
-ADEMP cell-level summaries, and driver scripts are openly
-available in the pmsimstats-ng project repository at
-https://github.com/[organisation]/pmsimstats-ng (public-release organisation pending). Specific paths are documented in the
-Reproducibility section of the manuscript.
+**Data availability statement.** The replicate-level simulation
+output (one file per cell, 2,000 replicates each), the cell summary
+`04-mainfx-pilot-summary.rds` and the driver scripts are in the
+pmsimstats-ng project repository at
+https://github.com/[organization]/pmsimstats-ng (public-release
+organization pending). The paths are given in the Declarations of the
+manuscript.
 
 \bigskip
 

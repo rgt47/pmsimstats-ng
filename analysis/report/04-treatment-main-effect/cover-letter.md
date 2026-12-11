@@ -1,67 +1,57 @@
 # Cover letter
-*2026-05-09 09:55 PDT*
+*2026-12-10 22:55 PST*
 
 To the Editor,
 Statistics in Medicine
 
 Dear Editor:
 
-We are pleased to submit our manuscript titled 'Comparative
-Statistical Power of Aggregated N-of-1 and Parallel-Group Trial
-Designs for Detecting Treatment Main Effects' for consideration
-as a research article in Statistics in Medicine.
+We submit our manuscript, 'Power of a Multi-Crossover N-of-1 Design
+Versus a Parallel-Group Trial for a Treatment Main Effect: A
+Linear-DGP Pilot Simulation', for consideration as a research article.
 
-Aggregated N-of-1 trial designs and parallel-group randomised
-controlled trials are the two principal methodological
-alternatives for evaluating treatment effects under substantial
-individual heterogeneity. The variance-component foundations of
-each design have been characterised separately in the literature
-(notably by Senn and colleagues), but a comprehensive
-sample-size and power comparison across clinically realistic
-effect-size and carryover regimes that admits Monte Carlo
-standard-error reporting in the @morris2019using ADEMP
-framework has not previously been reported. The absence of such
-a comparison has limited the field's ability to make defensible
-joint recommendations about design selection in
-precision-medicine settings.
+Aggregated N-of-1 trials are proposed as an efficient alternative to
+parallel-group trials. Published simulations compare the two designs
+at matched numbers of participants. An N-of-1 participant contributes
+several observations, and a parallel-group participant often
+contributes one. The comparison therefore mixes the effect of the
+design with the effect of the number of observations. Carryover
+handling is also rarely compared across rules that a trial can apply.
 
-This manuscript reports an ADEMP-compliant Monte Carlo
-simulation study comparing the aggregated N-of-1 hybrid design
-to a parallel-group RCT at matched sample size $N = 35$, across
-a grid of true-effect sizes ($0$, $-0.5$, $-1.0$, $-2.0$
-nightmares per week), calibrated to the prazosin/PTSD reference
-application. Each cell is run at 1{,}500 replicates;
-performance measures (power, bias, empirical SE, 95% Wald
-coverage) are reported with Monte Carlo standard errors. The
-principal finding is that the N-of-1 hybrid dominates the
-parallel-group RCT across the entire effect-size range
-examined. At true effect $-2$, N-of-1 power was
-$0.989 \pm 0.003$ versus parallel-group $0.189 \pm 0.010$. The
-relative N-of-1-to-RCT power ratio peaked at approximately
-$4.5\times$ at the moderate-effect cell, where parallel-group
-RCTs are essentially powerless.
+The manuscript is a pilot. It uses a linear data-generating process
+for prazosin and nightmares in post-traumatic stress disorder. The
+N-of-1 arm is a randomized 4 + 4 multi-crossover of one-week periods
+in 35 participants. Five analysis rules handle carryover. Three
+parallel-group comparators use the same 35 participants. We derived
+power in closed form and checked it with 2,000 simulated replicates
+per cell, in the framework of Morris and colleagues.
 
-The paper aligns with Statistics in Medicine's editorial focus
-on methodological developments for clinical trials and
-contributes a quantitative basis for design selection in
-personalised-medicine settings. It complements companion
-submissions on the data-generating-process architecture for
-biomarker-by-treatment interactions, on carryover-mitigation
-analysis strategies, and on the hybrid N-of-1 design's
-parameter sensitivity; we anticipate submitting those papers
-separately.
+At an effect of -1 nightmare per week, the closed-form power was 0.84
+for the schedule-exclusion rule and 0.24 for a one-visit
+parallel-group trial. A parallel-group trial with eight visits and a
+noisy baseline covariate reached 0.63. The simulated powers were
+0.83, 0.23, and 0.64, with Monte Carlo standard errors of at most
+0.011. Null rejection rates ranged from 0.043 to 0.054. Ignoring
+carryover biased the estimate toward zero by 0.17. Under a true
+half-life of one week, the schedule-exclusion rule had simulated bias
+0.19 and coverage 0.90.
 
-This manuscript is original, has not been published elsewhere,
-and is not under consideration by another journal. All authors
-have approved the submission.
+We conclude that most of the apparent N-of-1 advantage reflects the
+number of observations per participant. The remaining advantage
+depends on the carryover rule. The pilot does not simulate the hybrid
+design, treatment-effect heterogeneity, or a placebo response. The
+parameters are assumed and are not estimated from trial data. The
+study is exploratory.
 
-We confirm that the work received no specific funding and that
-the pmsimstats team declares no conflicts of interest. The data
-and code that support the findings are openly available; the
-simulation workspace
-(`analysis/data/derived_data/sim_workspace.RData`) and ADEMP
-working protocol (`analysis/scripts/treatment-main-effect/00-ademp-protocol.md`)
-are committed alongside the manuscript.
+This manuscript is original, has not been published elsewhere, and is
+not under consideration by another journal. All authors have approved
+the submission.
+
+The work received no specific funding, and the pmsimstats team
+declares no competing interests. The code, the replicate-level
+simulation output and the cell summary are in the pmsimstats-ng
+repository. The paths are given in the Declarations of the
+manuscript. The repository URL will be added at submission.
 
 **Suggested reviewers** (to be confirmed by the corresponding
 author):

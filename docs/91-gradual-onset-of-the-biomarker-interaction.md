@@ -226,8 +226,17 @@ The form is now implemented in gxn1 (section 8). Four points were examined.
    comparable with the constant rule or with the mean form, which averages
    to $c_{bm}$. Normalizing by the on-drug mean would restore comparability,
    but the profile could then exceed one at the peak. The paper must state
-   which normalization it uses. The size of the effect on power was not
-   measured. Unverified.
+   which normalization it uses. The size of the effect on power was measured
+   with script 89 (2026-12-10, closed form, $c_{bm} = 0.25$, $N = 70$,
+   separable AR(1) for the sample sizes, compound symmetry for the power). The
+   design-wide maximum lowers the Hybrid power at a half-life of 1 week from
+   0.373 (mean-shift form, on-drug average) to 0.217 (covariance form), and
+   the total sample size for 80% power under separable AR(1) from 524 to 1,028.
+   The relative shortfall of the expected value is the same in both forms to
+   within 0.1 percentage point (33.2% and 33.3% in the Hybrid design). The
+   normalization therefore sets the absolute power and not the shape of the
+   loss. Verified (`gradual-onset-tables/table1-gradual.csv`,
+   `table4-gradual.csv`, rule `gradual_cov`).
 3. *Positive definiteness.* A bound of one on each entry does not by itself
    guarantee a valid matrix, so we computed the ceiling on $c_{bm}$ with
    `coupling_ceiling()` (Schur complement; CS kernel). The ceiling under the

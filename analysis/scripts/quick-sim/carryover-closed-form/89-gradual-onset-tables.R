@@ -2,7 +2,8 @@
 ##
 ## Closed-form power, shortfall and total sample size for 80% power under the
 ## constant rule, the decaying rule, the mean shift on drug and the gradual
-## onset rule (gxn1 rule 'mean_gradual', docs/91), for the designs and
+## onset rule (gxn1 rule 'mean_gradual', docs/91) and its covariance form
+## ('cov_gradual', normalized by the design-wide maximum, docs/91 section 5.3), for the designs and
 ## correlation structures of Tables 1 and 4 of paper 01. Half-lives are the
 ## grid of referee item 21 (0, 0.2, 0.5, 1, 2) and 0.1 for comparison.
 ## Run from the repository root with gxn1 (mean_rule 'carryover') loaded:
@@ -12,7 +13,8 @@ out_dir <- 'analysis/data/quick-sim/carryover-closed-form/gradual-onset-tables'
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 CBM <- 0.25
 HALF <- c(0, 0.1, 0.2, 0.5, 1, 2)
-RULES <- c(constant = 'step', decaying = 'graded', mean_on_drug = 'mean', gradual = 'mean_gradual')
+RULES <- c(constant = 'step', decaying = 'graded', mean_on_drug = 'mean', gradual = 'mean_gradual',
+          gradual_cov = 'cov_gradual')
 des <- sapply(c('CO', '2-cycle', 'Hybrid'), design_paper01, simplify = FALSE)
 est <- estimand('interaction', variant = 'E9')
 t1 <- rbindlist(lapply(names(RULES), function(rn) rbindlist(lapply(names(des), function(dn) {

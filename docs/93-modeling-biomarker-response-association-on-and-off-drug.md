@@ -144,6 +144,10 @@ that do not exceed $c$, but it does not by itself guarantee a valid matrix.
 The largest feasible $c_{bm}$ must be computed. We computed it for the
 decaying rule and for the gradual rule normalized by the design-wide maximum,
 under compound symmetry (verified with `coupling_ceiling()` in gxn1).
+The power consequence of the design-wide maximum is in docs/91, section 5.3:
+at a half-life of 1 week in the Hybrid design the power is 0.217 for the
+covariance form against 0.373 for the mean-shift form normalized by the
+on-drug average, with the same relative shortfall (verified, script 89).
 
 | Design | $t_{1/2}$ (weeks) | Decaying | Gradual |
 |---|---|---|---|

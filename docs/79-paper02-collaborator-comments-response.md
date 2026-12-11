@@ -29,8 +29,8 @@ and values in our responses refer to the revised manuscript.
 changed*: part of it is in, and we say what remains. *Noted*: the
 comment was a remark, and we say what we kept.
 
-**What remains.** Item 24 asks whether the two-path
-multiple crossover is acceptable or whether you want the four-path version.
+**What remains.** Item 24 asks whether the four-path multiple crossover,
+which we have now run, should replace the two-path version in the main text.
 
 ## Summary of responses
 
@@ -564,8 +564,15 @@ has 8 occasions 2.5 weeks apart, blinding throughout and expectancy weights of
 one half. It has two fixed paths: drug on occasions 1, 2, 5 and 6 (path A),
 and on occasions 3, 4, 7 and 8 (path B). The order of drug and placebo is
 therefore not randomized independently within each cycle, as you described.
-That version has four paths and we did not run it. Would you accept the
-two-path design, or should we add the four-path version?
+That version has four paths. We have now run it on the same cells (500 trials
+each, baseline row, 2026-12-10). The null rejection rates of A1b to A4b range
+from 0.042 to 0.070. At a half-life of 1 week and $c_{bm} = 0.45$, A4b exceeds
+A2b by +0.004 (SE 0.007) at $N = 70$ and by -0.002 (0.009) at $N = 35$. At
+half-lives of 0 and 0.5 week the difference ranges from -0.010 to +0.010. The
+gain from the carryover adjustment is therefore not distinguishable from zero
+in the four-path design, and is smaller than in the two-path design
+(+0.022 and +0.028). We now report both in the paper. Do you want the
+four-path design to replace the two-path one in the main text?
 
 With the baseline row (10 cells of 500 trials), the null rejection rates of
 A1b to A4b range from 0.038 to 0.056. At a half-life of 1 week and $c_{bm} =

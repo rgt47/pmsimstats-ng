@@ -155,8 +155,8 @@
   \renewcommand{\headrulewidth}{0pt}%
   \renewcommand{\footrulewidth}{0.4pt}}
 \renewcommand{\stampsource}{\textasciitilde{}/\allowbreak{}prj/\allowbreak{}res/\allowbreak{}36-pmsimstats-ng/\allowbreak{}pmsimstats-ng/\allowbreak{}analysis/\allowbreak{}report/\allowbreak{}16-missing-data-process/\allowbreak{}report.Rmd}
-\renewcommand{\stamptime}{2026-12-10 13:08 PST}
-\renewcommand{\stampversion}{\detokenize{6bf226659-wip}}
+\renewcommand{\stamptime}{2026-12-10 17:11 PST}
+\renewcommand{\stampversion}{\detokenize{7160d50c2-wip}}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{booktabs}
@@ -367,12 +367,8 @@ The specification has four parts.
 \def\labelenumi{\arabic{enumi}.}
 \tightlist
 \item
-  The form of the hazard. The logistic form gives
-  \(\text{logit}\,h_t = a + \mathbf{c}^\top \mathbf{z}_t\), where \(a\) is an
-  intercept and \(\mathbf{z}_t\) holds standardized predictors. The rank form
-  scales a base hazard by the rank of a predictor. The Hendrickson form
-  follows the process of the original code, with a part that is the same
-  for all participants and a part that follows the outcome.
+  The form of the hazard: logistic, rank or Hendrickson. The equations of the
+  three forms follow the list.
 \item
   The coefficients \(\mathbf{c}\) on the predictors. The available predictors
   are the baseline score, the biomarker, the previous outcome, the current
@@ -386,6 +382,79 @@ The specification has four parts.
 \item
   The first eligible visit. The default is the first post-baseline visit.
 \end{enumerate}
+
+\textbf{The three forms.} Let \(i\) index participants and \(t\) the eligible visits.
+
+The logistic form is
+\[\text{logit}\,h_{it} = a + \sum_{j} c_j\, z_{ijt},\]
+where \(z_{ijt}\) is predictor \(j\) at visit \(t\), standardized with the mean and
+standard deviation of a reference draw. The intercept \(a\) is solved for the
+target rate, as described in the next section.
+
+The rank form scales a base hazard \(h\) by a rank fraction \(r_{it}\):
+\[h_{it} = h \quad \text{(no rank)}, \qquad
+h_{it} = \min(2\,h\,r_{it},\, 1) \quad \text{(rank of the baseline or of the previous worsening)}.\]
+The rank fraction is taken among the participants of the reference draw. The
+worsening at the previous visit is \(y_{i,t-1} - BL_i\), and the first eligible
+visit keeps \(h\). With the occasion unit \(h\) is the rate. With the patient unit
+\(h = 1 - (1 - \text{rate})^{1/n_e}\), where \(n_e\) is the number of eligible
+visits.
+
+The Hendrickson form combines a flat part and a part that follows the outcome:
+\[h_{it} = 1 - (1 - h_{1t})(1 - h_{2it}), \qquad
+h_{1t} = \beta_0 (1 - \beta_1)\,\frac{w_t}{\bar w}, \qquad
+h_{2it} = \beta_0 \beta_1\,\frac{p_{it}}{\bar p},\]
+\[p_{it} = w_t\,(100 + D_{it})^{e}, \qquad D_{it} = BL_i - Y_{it}.\]
+Here \(w_t\) is the number of weeks since the previous visit, and \(D_{it}\) is the
+improvement from baseline. The exponent is \(e = 2\) in every preset. The mean
+\(\bar w\) is taken over the visits, and \(\bar p\) over the participants and visits
+of the reference draw. Both parts are capped at 1. Because \(D_{it}\) is the
+current outcome, the second part is MNAR. The parameter \(\beta_0\) is not a
+calibrated target, so the realized rate depends on the design and the outcomes.
+
+Table \ref{tab:fields} states which fields of the specification apply to each
+form. Table \ref{tab:hend-params} gives the values of the five Hendrickson
+presets. Both tables are read from the code.
+
+\begin{table}
+
+\caption{\label{tab:fields}Fields of the specification by form. A dash means that the field does not apply to the form.}
+\centering
+\begin{tabular}[t]{lp{3.6cm}p{3.6cm}p{4cm}}
+\toprule
+Field & Logistic & Rank & Hendrickson\\
+\midrule
+\texttt{rate} & target rate, calibrated & base hazard h, not recalibrated & beta0, a parameter of the formula\\
+\texttt{unit} & occasion or patient & occasion or patient & occasion only\\
+\texttt{start} & any visit & any visit & 1 only\\
+\texttt{coef} & eight coefficients & - & -\\
+\texttt{latent} & with a nonzero latent coefficient & - & -\\
+\addlinespace
+\texttt{rank} & - & none, baseline or prev & -\\
+\texttt{beta1} & - & - & fraction of beta0 that follows the outcome\\
+\texttt{eb1} & - & - & exponent of the outcome part\\
+\texttt{pattern} & monotone & monotone & monotone\\
+\texttt{calibration} & intercept and standardization & rank distributions & mean of the outcome part\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}
+
+\caption{\label{tab:hend-params}Parameters of the five Hendrickson presets.}
+\centering
+\begin{tabular}[t]{lrrr}
+\toprule
+Preset & $\beta_0$ & $\beta_1$ & $e$\\
+\midrule
+hendrickson\_none & 0.00 & 0.5 & 2\\
+hendrickson\_balanced & 0.05 & 0.5 & 2\\
+hendrickson\_flat & 0.05 & 0.2 & 2\\
+hendrickson\_biased & 0.05 & 0.8 & 2\\
+hendrickson\_high & 0.15 & 0.5 & 2\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Calibration}\label{calibration}
 
@@ -427,6 +496,89 @@ hendrickson\_* & Mixture & flat part and a part in the current change from basel
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{A common parameterization}\label{sec-common}
+
+The logistic, rank and Hendrickson forms differ in code but share a structure.
+We describe that structure because the planned extensions fit into it. It is a
+proposal. The code of \texttt{gxn1} does not yet use it, and no result in this paper
+depends on it.
+
+The structure has three parts and a separate analysis step.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Occurrence. The hazard at visit \(t\) is
+  \(h_t = 1 - \prod_c (1 - h_{ct})\), with one term for each cause \(c\).
+  Each cause has a link, a set of predictors with coefficients, and a rule
+  that sets its overall rate.
+\item
+  Pattern. A participant is either observed or missing at each visit. Two
+  hazards move a participant between the states, one for leaving and one for
+  returning. Monotone dropout is the case in which the return hazard is zero.
+\item
+  After the event. This part states what the unobserved outcomes look like.
+  The outcome can continue as drawn, return to the reference arm, shift by an
+  amount \(\delta\), or follow a reference-based rule.
+\item
+  Analysis. This step is separate from the process. An augmented estimator
+  takes a weight model and an outcome model. A null outcome model gives
+  inverse-probability weighting. Weights fixed at one give regression. Both
+  together give a doubly robust analysis.
+\end{enumerate}
+
+\begin{table}
+
+\caption{\label{tab:common}How the forms and the planned items fit the common parameterization. The first version of the doubly robust analysis is described in Section \\ref{sec-dr}. The hazard part of cause-specific discontinuation is implemented as a composition of specifications. The other planned items are not implemented.}
+\centering
+\begin{tabular}[t]{llll}
+\toprule
+Item & Part & Reading & Status\\
+\midrule
+Logistic presets & Occurrence & One cause with a logit link and the predictors of Section 4.1 & Implemented\\
+Rank presets & Occurrence & One cause with a probability link on the percentile of a predictor & Implemented\\
+Hendrickson presets & Occurrence & Two causes, one flat and one that follows the current outcome & Implemented\\
+Cause-specific discontinuation & Occurrence & Any number of causes, each with its own hazard & Hazard part implemented\\
+Potential-outcome hazard & Occurrence & A new predictor, the outcome under the other arm & Planned\\
+\addlinespace
+Intermittent missingness & Pattern & A positive return hazard & Planned\\
+Delta adjustment and tipping point & After the event & A shift $\delta$ applied after the event, with $\delta$ as the grid & Planned\\
+Doubly robust analysis & Analysis & The augmented estimator with both models & First version\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Hendrickson hazard already has two causes. The first is flat and is MCAR.
+The second is proportional to \((D_{it} + 100)^{2}\), where \(D_{it}\) is the
+improvement from baseline. It follows the current outcome, so it is MNAR.
+The log of the second hazard is linear in \(2\log(D_{it} + 100)\). It differs
+from the logistic form in its link and in how its rate is set, and not in kind.
+
+We expect a further relation but have not verified it. Take a one-visit design
+and a roughly Gaussian outcome. The coefficient on the current outcome and the
+shift \(\delta\) then describe the same departure from MAR. The shift is close to
+the coefficient times the variance of the outcome. A test with a known answer
+will check this when the shift is implemented.
+
+One step toward this structure is implemented. A function combines complete
+specifications as competing causes. A participant leaves at the first visit at
+which any cause fires, so the hazard is \(1 - \prod_c (1 - h_c)\). Each cause
+keeps its own form, predictors, rate and calibration, and the draws record
+which cause fired first. Tests check that one cause reproduces the single
+specification draw for draw. They also check that two patient-level causes with
+rates \(p_1\) and \(p_2\) give an incomplete fraction near \(1 - (1 - p_1)(1 - p_2)\).
+This allows mixtures that no single form expresses, such as an MCAR cause with
+an MNAR cause, or a rank cause with a Hendrickson cause. We have not yet used
+these mixtures in a study. The rate of the composite is not a target, because
+each cause has its own rate.
+
+The remaining step is one constructor with a link for each cause. It would make
+the 15 presets named instances of that constructor. The Hendrickson masks would
+have to stay identical, draw for draw, as a condition of the change. The
+direction is to generalize the filter as far as the tests allow. The decision on
+the constructor is open.
 
 \section{Results}\label{results}
 
@@ -622,6 +774,132 @@ We deviated from a separate hazard fit at each visit. A separate fit has about t
 
 The tests in the package check the weights directly. Under MCAR the within-visit coefficient of variation of the estimated weights is below 0.03. Under dependence on the previous outcome, the estimated weights correlate above 0.98 with the oracle weights. Weighting removes more than half of the bias of a last-visit mean under dependence on the baseline. Strong dependence means 2 log odds per standard deviation. Under it the oracle weights reach 140. In a single check, the truncated estimated weights removed only part of the bias of a last-visit mean. The complete-case bias was \(-7.3\) points and the weighted bias was \(-3.3\) points, against a truth of 71.3. Truncation at the 0.99 quantile reduces variance and adds bias.
 
+\subsection{Doubly robust analysis, first version}\label{sec-dr}
+
+This section reports a first version of a doubly robust analysis. It is a check
+of the idea and not a validated method. The limits are listed at the end.
+
+The analysis builds a pseudo-outcome for every participant and visit. Let \(R\)
+mark an observed outcome, \(w\) the inverse of the probability of still being
+observed, and \(m\) the prediction of an outcome model. The pseudo-outcome is
+\(m + R\,w\,(Y - m)\). Its mean at each visit equals the mean of the full outcome
+when either the weights or the outcome model is correct. The weights are those
+of Section \ref{sec-ipw}. The outcome model is a least squares fit at each
+visit among participants still observed. Its covariates are the baseline
+score, the biomarker, the drug state and the previous outcome. For a
+participant who has left, the previous outcome is the prediction of the
+previous visit. The contrast is then computed on the pseudo-outcomes. It is the
+paired on-drug minus off-drug contrast of the closed-form analysis, so the
+standard error comes from the person-level contrasts.
+
+\textbf{Double robustness.} We drew 4,000 participants per trial in the Hybrid
+design, with dropout that depends on the previous outcome at strength 2 and a
+patient-level rate of 0.30. We repeated this for 6 seeds. Table
+\ref{tab:dr-lastvisit} gives the bias of the mean at the last visit. The
+available-case mean is biased by -6.4
+points. True weights remove almost all of it, even with an outcome model that
+only uses the visit mean. The outcome model removes it as well, even with no
+weights. This is the double robustness property.
+
+\begin{table}
+
+\caption{\label{tab:dr-lastvisit}Bias of the last-visit mean under dropout that depends on the previous outcome. The wrong outcome model is the visit mean. The last two rows use weights only and set the outcome model to zero.}
+\centering
+\begin{tabular}[t]{lrr}
+\toprule
+Method & Bias & Monte Carlo SE\\
+\midrule
+available case & -6.37 & 0.07\\
+true weights, outcome model & -0.07 & 0.18\\
+estimated weights, outcome model & -0.15 & 0.11\\
+no weights, outcome model & -0.19 & 0.08\\
+true weights, wrong outcome model & -0.67 & 0.51\\
+\addlinespace
+estimated weights, wrong outcome model & -2.87 & 0.10\\
+true weights only & -1.44 & 1.05\\
+estimated weights only & -7.71 & 0.16\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The protection from the weight side is partial when the weights are estimated.
+With estimated weights and the wrong outcome model, the bias is
+-2.9 points. The
+estimated weights are truncated and come from a pooled logistic model, so
+they are only an approximation of the true weights. With estimated weights and
+no outcome model, the bias is
+-7.7 points, which is larger than the
+available-case bias. This matches the known instability of weights alone.
+
+\textbf{Contrasts.} Table \ref{tab:dr-contrast} compares the available-case
+contrast with the doubly robust contrast. The bias is measured against the mean
+of the complete-data estimate over the same 1000 replicates.
+
+\begin{table}
+
+\caption{\label{tab:dr-contrast}Bias and size of the paired contrast without and with the doubly robust pseudo-outcomes (DR). Size is the rejection rate of the test that the coefficient equals the complete-data mean, at the nominal 0.05.}
+\centering
+\begin{tabular}[t]{llrrrrr}
+\toprule
+Dropout & Estimand & N & Bias, available & Bias, DR & Size, available & Size, DR\\
+\midrule
+mcar & interaction & 70 & 0.000 & -0.002 & 0.042 & 0.048\\
+mar\_previous & interaction & 70 & 0.002 & -0.001 & 0.042 & 0.064\\
+mnar\_current & interaction & 70 & 0.001 & 0.001 & 0.042 & 0.069\\
+mcar & interaction & 400 & 0.003 & -0.001 & 0.056 & 0.067\\
+mar\_previous & interaction & 400 & 0.003 & -0.001 & 0.054 & 0.078\\
+\addlinespace
+mnar\_current & interaction & 400 & 0.004 & 0.000 & 0.050 & 0.071\\
+mcar & treatment & 70 & -0.044 & -0.010 & 0.061 & 0.068\\
+mar\_previous & treatment & 70 & 0.574 & -0.058 & 0.082 & 0.075\\
+mnar\_current & treatment & 70 & 0.249 & -0.102 & 0.062 & 0.077\\
+mcar & treatment & 400 & -0.043 & -0.023 & 0.044 & 0.050\\
+\addlinespace
+mar\_previous & treatment & 400 & 0.555 & -0.087 & 0.144 & 0.056\\
+mnar\_current & treatment & 400 & 0.226 & -0.138 & 0.059 & 0.058\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The interaction contrast is hardly affected by dropout in this design. The
+available-case bias is at most 0.0035,
+against a coefficient of about \(-0.12\). The treatment contrast shows more. Under
+dependence on the previous outcome, the available-case bias is
+0.55
+at \(N = 400\), and the doubly robust bias is
+-0.09.
+The available-case test rejects
+0.144
+of the time in that cell, against a nominal 0.05.
+
+\textbf{Limits.} We note five limits.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  The doubly robust size is between
+  0.048 and 0.078.
+  The Monte Carlo standard error of a rate near 0.05 is about 0.007. The
+  standard error ignores that the weights and the outcome model are estimated,
+  so the test is mildly liberal.
+\item
+  The bias of the doubly robust treatment contrast is not zero under
+  dependence on the current outcome. The mean over the replicates is
+  -0.14
+  at \(N = 400\), which is about
+  7
+  Monte Carlo standard errors. The outcome model uses the previous outcome,
+  which carries part of the information in the current one.
+\item
+  One design and one seed were used for each cell.
+\item
+  Only the closed-form contrast is supported. The mixed-model analyses keep
+  precision weights.
+\item
+  We did not rerun Figure 4 or the ladder of paper 02 with it.
+\end{enumerate}
+
 \subsection{Rejection rates without dropout at higher precision}\label{sec-script77}
 
 The stored cells of the baseline-visit run contain no dropout. They come from script 77 of paper 02. They are complete-data Hybrid cells at \(N = 70\), with \(\rho \in \{0.5, 0.7, 0.9\}\), \(c_{bm} \in \{0, 0.3\}\) and 1,000 trials each. We compared the complete-data rejection rates of two analyses with the corresponding gxn1 analyses. We used 2,500 replicates, so the Monte Carlo standard error of a rate is at most 0.01.
@@ -716,6 +994,7 @@ The checks have limits.
 Dropout of other kinds was not studied. We did not simulate intermittent
 missingness, and the process implements only the monotone pattern. We did not
 study imputation or controlled sensitivity analysis\textsuperscript{\citeproc{ref-cro2020sensitivity}{32}}.
+Section \ref{sec-dr} gives a first version of a doubly robust analysis, with limits.
 We did not study how the choice of estimand for discontinuation changes the
 target\textsuperscript{\citeproc{ref-ich2019e9r1}{31}}. The mechanisms are assumptions, not fitted models, and
 the data cannot choose among them\textsuperscript{\citeproc{ref-mitroiu2024possible}{36}}. Every analysis here
@@ -723,8 +1002,9 @@ is of the Hybrid and OL+BDC designs and targets the biomarker-by-treatment
 interaction. A between-arm treatment contrast in a parallel-group design was
 not studied.
 
-\textbf{Planned extensions.} The following are planned for the \texttt{gxn1} process. None
-is implemented in the version used here, and none is validated in this paper.
+\textbf{Planned extensions.} The following are planned for the \texttt{gxn1} process. Apart
+from the first version of the doubly robust analysis, none is implemented in the version
+used here, and none is validated in this paper.
 Each statement above that it was not studied will be revised when the
 corresponding extension is implemented and checked.
 
@@ -759,6 +1039,13 @@ corresponding extension is implemented and checked.
 \item
   A generated table of presets and specification fields, so that the tables of
   this paper are read from the code and not typed.
+\item
+  A doubly robust analysis beyond the first version: versions for the
+  mixed-model analyses, a variance that accounts for the estimated weights
+  and outcome model, and checks across designs.
+\item
+  The common parameterization of Section \ref{sec-common}, as one
+  constructor with a link for each cause, if it is adopted.
 \end{enumerate}
 
 \section*{Glossary}\label{glossary}

@@ -20,7 +20,7 @@
 ##   Rscript analysis/scripts/carryover-sensitivity/81-extensions-summary.R
 suppressMessages({library(dplyr); library(tidyr); library(purrr)})
 base <- 'analysis/data/carryover-sensitivity/published/extensions-baseline'
-studies <- c('mco', 'graded', 'dropout', 'nathist')
+studies <- c('mco', 'graded', 'dropout', 'nathist', 'mco4')
 alpha <- 0.05
 
 parse_cell <- function(id) {

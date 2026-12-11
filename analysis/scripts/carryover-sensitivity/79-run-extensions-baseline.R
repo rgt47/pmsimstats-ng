@@ -39,7 +39,7 @@ BL_ONLY <- '--baseline-only' %in% args
 REPS  <- as.integer(argv('--reps', if (SMOKE) 2 else 500))
 CORES <- as.integer(argv('--cores', Sys.getenv('SIM_CORES', '8')))
 STUDIES <- c('mco', 'graded', 'dropout', 'nathist', 'ssnull', 'sspower',
-             'famco')
+             'famco', 'mco4')
 stopifnot(STUDY %in% STUDIES)
 DATA_DIR <- 'analysis/data/carryover-sensitivity'
 OUT_DIR <- file.path(DATA_DIR, 'published', 'extensions-baseline',
@@ -54,6 +54,10 @@ grid <- switch(STUDY,
     expand_grid(N = c(35, 70), c_bm = c(0, 0.30, 0.45), t1half = 1),
     expand_grid(N = c(35, 70), c_bm = 0.45, t1half = c(0, 0.5))) |>
     mutate(design = 'MCO'),
+  mco4 = bind_rows(
+    expand_grid(N = c(35, 70), c_bm = c(0, 0.30, 0.45), t1half = 1),
+    expand_grid(N = c(35, 70), c_bm = 0.45, t1half = c(0, 0.5))) |>
+    mutate(design = 'MCO4'),
   graded = bind_rows(
     expand_grid(design = c('Hybrid', 'OLBDC'), c_bm = c(0, 0.45),
                 analysis_t1half = c(0.1, 0.25, 0.5, 1, 2, 4, 8)) |>

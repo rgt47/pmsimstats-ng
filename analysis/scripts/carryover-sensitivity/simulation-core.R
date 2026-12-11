@@ -24,7 +24,7 @@ suppressPackageStartupMessages({
 ## -----------------------------------------------------------------
 
 design_preset <- function(name) {
-  name <- match.arg(name, c('OL', 'CO', 'Hybrid', 'OLBDC', 'MCO'))
+  name <- match.arg(name, c('OL', 'CO', 'Hybrid', 'OLBDC', 'MCO', 'MCO4'))
   switch(name,
     OL = list(
       timepoints    = cumsum(rep(2.5, 8)),
@@ -49,6 +49,18 @@ design_preset <- function(name) {
       ondrug        = list(
         pathA = c(1, 1, 0, 0, 1, 1, 0, 0),
         pathB = c(0, 0, 1, 1, 0, 0, 1, 1)
+      )
+    ),
+    MCO4 = list(
+      timepoints    = cumsum(rep(2.5, 8)),
+      timeptnames   = c(paste0('P1a', 1:2), paste0('P1b', 1:2),
+                        paste0('P2a', 1:2), paste0('P2b', 1:2)),
+      expectancies  = rep(0.5, 8),
+      ondrug        = list(
+        pathA = c(1, 1, 0, 0, 1, 1, 0, 0),
+        pathB = c(1, 1, 0, 0, 0, 0, 1, 1),
+        pathC = c(0, 0, 1, 1, 1, 1, 0, 0),
+        pathD = c(0, 0, 1, 1, 0, 0, 1, 1)
       )
     ),
     OLBDC = list(

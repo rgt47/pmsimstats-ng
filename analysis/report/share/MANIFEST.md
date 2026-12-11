@@ -1440,3 +1440,10 @@
 | `17-analysis-model-evaluation-2026-12-10-1240-6bf226659-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/17-analysis-model-evaluation/report.Rmd` | `6bf226659-wip` | 2026-12-10 12:40 PST |
 | `17-analysis-model-evaluation-2026-12-10-1245-6bf226659-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/17-analysis-model-evaluation/report.Rmd` | `6bf226659-wip` | 2026-12-10 12:45 PST |
 | `16-missing-data-process-2026-12-10-1308-6bf226659-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/16-missing-data-process/report.Rmd` | `6bf226659-wip` | 2026-12-10 13:08 PST |
+| `01-dgp-mean-moderation-vs-mvn-2026-12-10-1636-7160d50c2-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/01-dgp-mean-moderation-vs-mvn/report.Rmd` | `7160d50c2-wip` | 2026-12-10 16:36 PST |
+| `02-carryover-sensitivity-2026-12-10-1654-7160d50c2-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/report.Rmd` | `7160d50c2-wip` | 2026-12-10 16:54 PST |
+| `02-carryover-sensitivity-2026-12-10-1654-7160d50c2-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/report.Rmd` | `7160d50c2-wip` | 2026-12-10 16:54 PST |
+| `16-missing-data-process-2026-12-10-1655-7160d50c2-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/16-missing-data-process/report.Rmd` | `7160d50c2-wip` | 2026-12-10 16:55 PST |
+| `16-missing-data-process-2026-12-10-1701-7160d50c2-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/16-missing-data-process/report.Rmd` | `7160d50c2-wip` | 2026-12-10 17:01 PST |
+| `16-missing-data-process-2026-12-10-1704-7160d50c2-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/16-missing-data-process/report.Rmd` | `7160d50c2-wip` | 2026-12-10 17:04 PST |
+| `16-missing-data-process-2026-12-10-1711-7160d50c2-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/16-missing-data-process/report.Rmd` | `7160d50c2-wip` | 2026-12-10 17:11 PST |

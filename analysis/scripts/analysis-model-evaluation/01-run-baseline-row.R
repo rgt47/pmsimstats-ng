@@ -8,6 +8,17 @@
 ##                    Fits: A4b and A4b with a random slope (half-life by
 ##                    AIC on the null model), A4b-full and A4b-full with a
 ##                    random slope (AIC on the interaction model).
+##   --study slopefact  the slope cell widened to a factorial: slope SD 0,
+##                    0.15, 0.3, 0.6 x N 35, 70 x c_bm 0, 0.45 (published
+##                    parameters). Fits: A4b and A4b with a random slope.
+##                    New cells, so there is no stored estimate to guard
+##                    against.
+##   --study gee      GEE (exchangeable working correlation, Mancl-DeRouen
+##                    variance) against A3b and A4b, all with the baseline
+##                    row, in Hybrid cells with half-life 0.5 and 1, N 35
+##                    and 70, c_bm 0 and 0.45 (published parameters). The
+##                    GEE uses the exposure-weighted predictor at the true
+##                    half-life. No stored estimate to guard against.
 ##   --study effects  the random-effect structures of script 29 (A4b-full,
 ##                    + slope, + expectancy, + both) in 12 cells.
 ##
@@ -19,11 +30,11 @@
 ##
 ## Usage (repository root):
 ##   Rscript analysis/scripts/analysis-model-evaluation/01-run-baseline-row.R \
-##     --study slope|effects [--reps R] [--cores K] [--smoke]
+##     --study slope|slopefact|gee|effects [--reps R] [--cores K] [--smoke]
 args <- commandArgs(trailingOnly = TRUE)
 argv <- function(k, d) if (k %in% args) args[which(args == k) + 1] else d
 STUDY <- argv('--study', 'slope')
-if (STUDY == 'slope') Sys.setenv(PMSIM_PARAMS = 'published')
+if (STUDY %in% c('slope', 'slopefact', 'gee')) Sys.setenv(PMSIM_PARAMS = 'published')
 suppressMessages({
   library(dplyr); library(purrr); library(tibble); library(tidyr)
   library(parallel)
@@ -109,6 +120,45 @@ if (STUDY == 'slope') {
       fit_one(wr, ~1 | ptID, 'A4bfull', FALSE),
       fit_one(wr, ~1 + t | ptID, 'A4bfullrs', FALSE))
   }
+} else if (STUDY == 'slopefact') {
+  base <- list(design = 'Hybrid', t1half = 0.5, carryover_form = 'exponential',
+               weibull_shape = 1, dgp_arch = 'mvn')
+  grid <- expand_grid(sd_slope = c(0, 0.15, 0.3, 0.6), N = c(35, 70),
+                      c_bm = c(0, 0.45)) |>
+    mutate(cell_id = sprintf('slopefact%.2f-cbm%.2f-N%d', sd_slope, c_bm, N))
+  cells <- map(seq_len(nrow(grid)), ~ modifyList(base, as.list(grid[.x, 1:3])))
+  names(cells) <- grid$cell_id
+  seed_of <- function(id, r) label_seed(sprintf('%s-rep-%d', id, r))
+  fits <- function(tr) {
+    wr <- add_bl_rows(tr$dat, tr$dl)
+    bind_rows(
+      fit_one(wr, ~1 | ptID, 'A4b', TRUE),
+      fit_one(wr, ~1 + t | ptID, 'A4brs', TRUE))
+  }
+} else if (STUDY == 'gee') {
+  base <- list(design = 'Hybrid', carryover_form = 'exponential',
+               weibull_shape = 1, dgp_arch = 'mvn')
+  grid <- expand_grid(t1half = c(0.5, 1), N = c(35, 70), c_bm = c(0, 0.45)) |>
+    mutate(cell_id = sprintf('gee-t%.1f-cbm%.2f-N%d', t1half, c_bm, N))
+  cells <- map(seq_len(nrow(grid)), ~ modifyList(base, as.list(grid[.x, 1:3])))
+  names(cells) <- grid$cell_id
+  seed_of <- function(id, r) label_seed(sprintf('%s-rep-%d', id, r))
+  fit_spec_row <- function(dl, spec, label) {
+    o <- fit_spec_s7(dl, spec)
+    tibble(method = label, h = NA_real_, estimate = o$estimate,
+           std_error = o$std_error, p_value = o$p_value,
+           converged = o$converged)
+  }
+  fits <- function(tr) {
+    wr <- add_bl_rows(tr$dat, tr$dl)
+    g <- fit_gee_md(wr)
+    bind_rows(
+      fit_spec_row(wr, 'E2cr2', 'A3b'),
+      fit_one(wr, ~1 | ptID, 'A4b', TRUE),
+      tibble(method = 'GEE', h = NA_real_, estimate = g$estimate,
+             std_error = g$std_error, p_value = g$p_value,
+             converged = g$converged))
+  }
 } else {
   base <- list(design = 'Hybrid', t1half = 0.5, carryover_form = 'exponential',
                weibull_shape = 1, dgp_arch = 'mvn')
@@ -159,21 +209,25 @@ cat(sprintf('%.1f min for %d jobs\n',
 res <- bind_rows(lapply(list.files(ck_dir, full.names = TRUE), readRDS))
 saveRDS(res, file.path(OUT_DIR, 'all.rds'))
 
-ref <- if (STUDY == 'slope') {
-  readRDS(file.path(DATA, 'published/referee-variants/block-S-g10/all.rds')) |>
-    filter(method == 'E7null_cr2') |> select(cell_id, rep, est_ref = estimate)
+if (STUDY %in% c('slope', 'effects')) {
+  ref <- if (STUDY == 'slope') {
+    readRDS(file.path(DATA, 'published/referee-variants/block-S-g10/all.rds')) |>
+      filter(method == 'E7null_cr2') |> select(cell_id, rep, est_ref = estimate)
+  } else {
+    readRDS(file.path(DATA, 'g9-random-effects/all.rds')) |>
+      filter(method == 'G9') |> select(cell_id, rep, est_ref = estimate)
+  }
+  gl <- if (STUDY == 'slope') 'A4_norow' else 'A4bfull_norow'
+  chk <- res |> filter(method == gl, converged) |>
+    inner_join(ref, by = c('cell_id', 'rep')) |>
+    mutate(gap = abs(estimate - est_ref))
+  n_miss <- sum(!(chk$gap < GUARD_TOL))
+  cat(sprintf('guard: %d paired fits, %d beyond %.0e, max |diff| %.2g\n',
+              nrow(chk), n_miss, GUARD_TOL, max(chk$gap, na.rm = TRUE)))
+  saveRDS(chk |> select(cell_id, rep, gap), file.path(OUT_DIR, 'guard.rds'))
 } else {
-  readRDS(file.path(DATA, 'g9-random-effects/all.rds')) |>
-    filter(method == 'G9') |> select(cell_id, rep, est_ref = estimate)
+  cat('new cells: no stored estimate, no guard\n')
 }
-gl <- if (STUDY == 'slope') 'A4_norow' else 'A4bfull_norow'
-chk <- res |> filter(method == gl, converged) |>
-  inner_join(ref, by = c('cell_id', 'rep')) |>
-  mutate(gap = abs(estimate - est_ref))
-n_miss <- sum(!(chk$gap < GUARD_TOL))
-cat(sprintf('guard: %d paired fits, %d beyond %.0e, max |diff| %.2g\n',
-            nrow(chk), n_miss, GUARD_TOL, max(chk$gap, na.rm = TRUE)))
-saveRDS(chk |> select(cell_id, rep, gap), file.path(OUT_DIR, 'guard.rds'))
 
 summ <- res |>
   group_by(cell_id, c_bm, N, method) |>

@@ -51,17 +51,19 @@ knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path
     results. No result is typed.
 
   What is NOT run, and is therefore not reported.
-    1. Patient slope variance in the data-generating process swept as a
-       factor. Only one cell (slope SD 0.3, N = 70) is stored.
-    2. GEE. The driver has a GEE fit (fit_gee_md), and one diagnostic
-       script exists (diagnose-null-type1-gee.R). No stored grid.
+    1. Slope variance as a factor: run (slopefact, 2026-12-10) for the
+       Hybrid design at 0.5 week, four slope SDs, N = 35 and 70. Other
+       designs, and slopes correlated with the biomarker, are not run.
+    2. GEE: run (gee, 2026-12-10), exchangeable working correlation,
+       true-half-life predictor, no dropout. geesmv was installed from the
+       cran/geesmv GitHub mirror.
     3. Measurement error as a separate term. No code in the drivers or
        in gxn1.
     4. The generated baseline visit with random slopes. Paper 02 has
        the check without slopes.
-    5. The bootstrap-calibrated half-life test (F1A0B) used one resample
-       per replicate (n_boot = 1) in the stored run. A run with a full
-       bootstrap is not stored.
+    5. The bootstrap-calibrated half-life test (F1A0B): run with a full
+       bootstrap (200 trials, 49 resamples) in five cells
+       (03-full-bootstrap-f1a0b.R). The other 15 cells keep one resample.
     6. Every stored run used the paper 02 driver (simulation-core.R),
        not gxn1. The prognostic terms of that driver are not in gxn1
        (docs/94). Section 4.5 states the consequence.
@@ -108,6 +110,11 @@ bc <- read.csv(file.path(dm, 'a4b-bootstrap', 'a4b-bootstrap-coverage.csv'))
 slr <- function(m, cb) sl$reject[sl$method == m & sl$c_bm == cb]
 rer <- function(m, cb, n) re$reject[re$method == m & re$c_bm == cb & re$N == n]
 eng <- read.csv(file.path(dd, 'engine-comparison', 'engine-summary.csv'))
+fb <- readRDS(file.path(dm, 'f1a0b-full-bootstrap', 'summary.rds'))
+sf <- readRDS(file.path(dm, 'slopefact-baseline', 'summary.rds')) |>
+  mutate(sd_slope = as.numeric(sub('^slopefact([0-9.]+)-.*', '\\1', cell_id)))
+gg <- readRDS(file.path(dm, 'gee-baseline', 'summary.rds')) |>
+  mutate(t_half = as.numeric(sub('^gee-t([0-9.]+)-.*', '\\1', cell_id)))
 ```
 
 # Abstract {-}
@@ -130,11 +137,19 @@ rate.
 \textbf{Results.} Across `r sum(is_null)` null cells the bootstrap-calibrated
 test rejected at `r rng(ff_w$F1A0B[is_null])`, against
 `r rng(ff_w$F1A0[is_null])` for the uncalibrated test that selects on the
-null model. Power was lower for the calibrated test in some cells. A
+null model. Power was lower for the calibrated test in some cells. A full bootstrap per trial, run in five cells, lowered power further, by
+`r f3(min(fb$reject_f1a0[!grepl('null$', fb$cell)] - fb$reject_f1a0b[!grepl('null$', fb$cell)]))`
+to
+`r f3(max(fb$reject_f1a0[!grepl('null$', fb$cell)] - fb$reject_f1a0b[!grepl('null$', fb$cell)]))`
+against the uncalibrated test on the same trials. A GEE with an exchangeable
+working correlation held its size and was less powerful than a mixed model
+with the same predictor in all four cells at $c_{bm} = 0.45$. A
 random slope on time changed the rejection rate of the recommended
 analysis (A4b) by at most
 `r f3(max(abs(slr('A4brs', 0) - slr('A4b', 0)), abs(slr('A4brs', 0.45) - slr('A4b', 0.45))))`
-in the one cell studied. The bootstrap-standard-error interval covered at
+in the one cell studied, and by at most
+`r f3(max(abs(sf$reject[sf$method == 'A4brs'] - sf$reject[sf$method == 'A4b'])))`
+across a factorial of slope SD and sample size. The bootstrap-standard-error interval covered at
 `r f3(bc$coverage[bc$interval == 'boot_se'])`, against
 `r f3(bc$coverage[bc$interval == 'cr2_normal'])` for the normal interval
 with the cluster-robust standard error.
@@ -240,7 +255,7 @@ and with the random slope.
 **Marginal models.** A mixed model for repeated measures with an exponential
 spatial covariance, one with an unstructured covariance, and a mixed model
 fitted by `glmmTMB` with an Ornstein-Uhlenbeck residual. GEE with a working
-covariance [@liang1986; @zeger1988] belongs here. No GEE grid is stored.
+covariance [@liang1986; @zeger1988] belongs here. Section 5.5 gives a GEE grid.
 
 **Measurement error and a generated baseline visit.** Measurement error is an
 independent term added to each observation. The baseline can be generated as
@@ -339,8 +354,59 @@ cell F1A and F1A0 exceeded 0.05 under the null, and F1A0B did not improve on
 them.
 
 With one resample per replicate the calibrated critical value is noisy. We
-do not know how much of the lost power comes from that noise. A run with a
-full bootstrap would answer this.
+therefore reran five of the cells with a full parametric bootstrap for every
+trial. Each trial drew 49 resamples from the fitted null model at the
+half-life chosen on the null model, and the $p$ value was
+$(1 + \#\{T^* \ge T\})/(B + 1)$. There were 200 trials per cell, on the same
+seeds as the stored run. The F1A0 statistic of the new run matched the stored
+one in every trial that had a statistic (largest difference
+$1.3 \times 10^{-7}$), so the comparison is paired. Table \@ref(tab:fullboot)
+gives the result.
+
+```{r fullboot}
+fbl <- c(hybrid_null = 'Hybrid, null', smalln_null = '$N = 30$, null',
+         t1hifhi_null = 'True half-life 2 weeks, null',
+         hybrid_alt_lo = 'Hybrid, $c_{bm} = 0.25$',
+         t1hifhi_alt = 'True half-life 2 weeks, $c_{bm} = 0.25$')
+z <- fb |>
+  arrange(match(cell, names(fbl))) |>
+  transmute(Cell = unname(fbl[cell]), Trials = n_valid,
+            `F1A0` = f3(reject_f1a0), `F1A0B, full bootstrap` = f3(reject_f1a0b),
+            MCSE = f3(mcse),
+            `F1A0B, one resample` = f3(ff_w$F1A0B[match(cell, ff_w$cell)]))
+tab(z, 'Rejection rate at $\\alpha = 0.05$ with a full bootstrap per trial (200 trials per cell, 49 resamples). The F1A0 and full-bootstrap columns use the same trials. The last column is the stored one-resample run of the preceding table, with about 500 trials, and is not paired with the others.',
+    align = 'lrrrrr')
+```
+
+Under the null the fully calibrated test rejected at
+`r rng(fb$reject_f1a0b[grepl('null$', fb$cell)])` over the three null cells,
+and an interval of two Monte Carlo standard errors contains 0.05 in each. In
+the long-half-life null cell it rejected in
+`r f3(fb$reject_f1a0b[fb$cell == 't1hifhi_null'])` of trials, against
+`r f3(fb$reject_f1a0[fb$cell == 't1hifhi_null'])` for F1A0 on the same trials.
+
+The full bootstrap lost more power than the one-resample version. In the
+Hybrid cell at $c_{bm} = 0.25$ the full bootstrap rejected in
+`r f3(fb$reject_f1a0b[fb$cell == 'hybrid_alt_lo'])` of trials against
+`r f3(fb$reject_f1a0[fb$cell == 'hybrid_alt_lo'])` for F1A0 on the same
+trials, a drop of
+`r f3(fb$reject_f1a0[fb$cell == 'hybrid_alt_lo'] - fb$reject_f1a0b[fb$cell == 'hybrid_alt_lo'])`.
+In the stored run the drop was
+`r f3(ff_w$F1A0[ff_w$cell == 'hybrid_alt_lo'] - ff_w$F1A0B[ff_w$cell == 'hybrid_alt_lo'])`.
+In the long-half-life cell the drop was
+`r f3(fb$reject_f1a0[fb$cell == 't1hifhi_alt'] - fb$reject_f1a0b[fb$cell == 't1hifhi_alt'])`
+with the full bootstrap and
+`r f3(ff_w$F1A0[ff_w$cell == 't1hifhi_alt'] - ff_w$F1A0B[ff_w$cell == 't1hifhi_alt'])`
+in the stored run. The noise in the one-resample critical value therefore did
+not account for the power loss of Table \@ref(tab:ffam). A critical value that
+is estimated well costs more power than the noisy one did, and it brings the
+long-half-life null rate to
+`r f3(fb$reject_f1a0b[fb$cell == 't1hifhi_null'])`, against the
+`r f3(ff_w$F1A0B[ff_w$cell == 't1hifhi_null'])` of the stored run. These are
+200 trials per cell. We did not test the paired differences, and a drop of
+0.05 is close to two Monte Carlo standard errors of one rate (0.03). We read
+the result as a cost of calibration of about 0.05 to 0.09 in power at these
+two settings, which is large relative to what the test gains in size.
 
 ## A selection-aware interval for A4b {#sec-int}
 
@@ -405,8 +471,34 @@ The baseline row raised the power of A4 from
 and left the null rate at `r f3(slr('A4b', 0))` against
 `r f3(slr('A4_norow', 0))`. The random-slope fit failed in
 `r f3(max(sl$fail[sl$method %in% c('A4brs', 'A4bfullrs')]))` of replicates at
-most. This is one cell. It does not show what happens at other slope SDs or
-at $N = 35$.
+most. This is one cell. The factorial below widens it.
+
+```{r slopefact}
+w <- sf |>
+  filter(method %in% c('A4b', 'A4brs')) |>
+  select(sd_slope, N, c_bm, method, reject, mcse, fail) |>
+  pivot_wider(names_from = method, values_from = c(reject, mcse, fail)) |>
+  arrange(c_bm, N, sd_slope)
+z <- w |>
+  transmute(`Slope SD` = f2(sd_slope), N, `$c_{bm}$` = f2(c_bm),
+            A4b = f3(reject_A4b), `A4b, random slope` = f3(reject_A4brs),
+            MCSE = f3(mcse_A4b))
+tab(z, 'Rejection rate of A4b with and without a random slope on time, by slope SD in the generator, sample size and biomarker effect. 500 trials per cell, Hybrid design, half-life 0.5 week, published parameters, baseline row in every fit. Same trials in each row.',
+    align = 'rrrrrr')
+```
+
+The slope SD took the values 0, 0.15, 0.3 and 0.6 in the generator.
+Across the eight null cells the rate of A4b was
+`r rng(w$reject_A4b[w$c_bm == 0])` and that of the random-slope fit was
+`r rng(w$reject_A4brs[w$c_bm == 0])`, against a Monte Carlo standard error
+near 0.010. The power of A4b at $c_{bm} = 0.45$ was
+`r rng(w$reject_A4b[w$c_bm == 0.45 & w$N == 35])` at $N = 35$ and
+`r rng(w$reject_A4b[w$c_bm == 0.45 & w$N == 70])` at $N = 70$, with no visible
+trend in the slope SD. The random slope changed the rejection rate by at most
+`r f3(max(abs(w$reject_A4brs - w$reject_A4b)))` in any cell. The random-slope
+fit failed in at most `r f3(max(w$fail_A4brs))` of trials. In a process with patient slopes on time that are unrelated to the biomarker, adding a random slope to the model did not change the interaction test at any slope SD we tried.
+The generated slopes are not correlated with the biomarker. We did not run
+a case in which they are, and a result for that case may differ.
 
 ## Random-effect structures {#sec-re}
 
@@ -479,19 +571,65 @@ times as long as the `nlme` fit. CR2 with `nlme` rejected at
 under the null at $N = 70$, against
 `r f3(eng$reject[eng$analysis == 'nlme_model' & eng$c_bm == 0 & eng$N == 70])`
 for the model-based test, with 300 trials and a Monte Carlo standard error
-near 0.013. These cells are exploratory and use few trials. GEE is not in the
-table.
+near 0.013. These cells are exploratory and use few trials.
+
+We then compared a marginal model with the mixed models in the process of
+paper 02, with the baseline row in every fit (Table \@ref(tab:gee)). The
+marginal model is a Gaussian GEE with an exchangeable working correlation and
+the bias-corrected sandwich variance of Mancl and DeRouen. It uses the
+exposure-weighted predictor at the true half-life, so there is no selection
+step. A3b is the mixed model with the same predictor and CR2 errors, and A4b
+selects the half-life by AIC. The cells are the Hybrid design at half-lives of
+0.5 and 1 week, $N = 35$ and 70, and $c_{bm} = 0$ and 0.45, with 500 trials
+each.
+
+```{r gee}
+gw <- gg |>
+  select(t_half, N, c_bm, method, reject, mcse) |>
+  pivot_wider(names_from = method, values_from = c(reject, mcse)) |>
+  arrange(c_bm, t_half, N)
+z <- gw |>
+  transmute(`Half-life` = f2(t_half), N, `$c_{bm}$` = f2(c_bm),
+            A3b = f3(reject_A3b), A4b = f3(reject_A4b), GEE = f3(reject_GEE),
+            MCSE = f3(mcse_GEE))
+tab(z, 'Rejection rate of a mixed model at the true half-life (A3b), A4b and a GEE with an exchangeable working correlation. 500 trials per cell, baseline row in every fit.',
+    align = 'rrrrrrr')
+```
+
+Under the null the GEE rejected at `r rng(gw$reject_GEE[gw$c_bm == 0])`, and A3b
+and A4b at `r rng(c(gw$reject_A3b[gw$c_bm == 0], gw$reject_A4b[gw$c_bm == 0]))`.
+All of these are within about two Monte Carlo standard errors of 0.05. At
+$c_{bm} = 0.45$ the GEE was less powerful than A3b in every cell, by
+`r f3(min(gw$reject_A3b[gw$c_bm == 0.45] - gw$reject_GEE[gw$c_bm == 0.45]))` to
+`r f3(max(gw$reject_A3b[gw$c_bm == 0.45] - gw$reject_GEE[gw$c_bm == 0.45]))`,
+even though both used the predictor at the true half-life. The largest
+difference was at $N = 70$ and a half-life of 0.5 week
+(`r f3(gw$reject_GEE[gw$c_bm == 0.45 & gw$t_half == 0.5 & gw$N == 70])` against
+`r f3(gw$reject_A3b[gw$c_bm == 0.45 & gw$t_half == 0.5 & gw$N == 70])`). A4b
+was within `r f3(max(abs(gw$reject_A4b - gw$reject_A3b)))` of A3b in every
+cell. The likely reason is that the exchangeable working correlation
+discards the serial structure that the AR(1) residual of the mixed model
+uses. We did not test that reason, for example by a GEE with an AR(1)
+working correlation, which fails under dropout in the driver. The grid holds
+no dropout, so the result does not decide between the two for trials with
+missing visits.
 
 # Limits and the cells still to run
 
-1. **The bootstrap test used one resample per replicate.** The calibrated
-   test of Section 5.1 is the cheapest version of the idea. A study with a
-   full bootstrap is needed before the power loss can be attributed to the
-   calibration.
-2. **One slope cell.** Section 5.3 has one value of the slope SD and one
-   sample size. A factorial of slope SD, sample size and design is needed.
-3. **No GEE grid, no measurement error and no generated baseline with
-   slopes.** All three are named in Section 3 and none is evaluated.
+1. **The full bootstrap has 200 trials in five cells.** Table
+   \@ref(tab:fullboot) uses 49 resamples per trial, so the smallest $p$
+   value is 0.02, and the Monte Carlo standard error is 0.014 to 0.034. It
+   shows that the power loss is not noise in the critical value, and it cannot
+   resolve differences smaller than about 0.05 or test the paired drops. The other 15 cells of Table
+   \@ref(tab:ffam) were not rerun.
+2. **The slope factorial has one design and one half-life.** Section 5.3 uses
+   the Hybrid design at 0.5 week with published parameters, four slope SDs and
+   two sample sizes. The generated slopes are not correlated with the
+   biomarker, and other designs were not run.
+3. **The GEE grid has no dropout, no selection and one working correlation.**
+   It uses the true half-life, an exchangeable working correlation and the
+   Hybrid design at two half-lives. Measurement error and a generated baseline
+   with slopes are named in Section 3 and not evaluated.
 4. **Different engines.** The tables of Sections 5.1 to 5.4 came from the
    driver of paper 02. Section 5.5 came from gxn1, which does not yet have the
    patient slope variance, the amplitude scale, the baseline field or the
@@ -518,9 +656,16 @@ The studies are exploratory. They were not pre-specified.
 
 Every table reads stored files. Sections 5.2 to 5.4 read
 `analysis/data/analysis-model-evaluation/`: `a4b-bootstrap/a4b-bootstrap-coverage.csv`,
-`slope-baseline/summary.rds` and `effects-baseline/summary.rds`, written by
-scripts `01-run-baseline-row.R` and `02-a4b-bootstrap-interval.R` in
-`analysis/scripts/analysis-model-evaluation/`. Sections 5.1 and 5.5 read
+`slope-baseline/summary.rds`, `slopefact-baseline/summary.rds`,
+`gee-baseline/summary.rds`, `effects-baseline/summary.rds` and
+`f1a0b-full-bootstrap/summary.rds`, written by scripts `01-run-baseline-row.R`
+(studies `slope`, `slopefact`, `gee` and `effects`), `02-a4b-bootstrap-interval.R`
+and `03-full-bootstrap-f1a0b.R` in
+`analysis/scripts/analysis-model-evaluation/`. The GEE fit uses `geepack` and
+the Mancl-DeRouen variance from `geesmv`, which is not on CRAN and was
+installed from the `cran/geesmv` GitHub mirror. The slope-factorial and GEE
+cells are new, so no stored estimate exists to guard them, unlike the
+slope and effects cells. Sections 5.1 and 5.5 read
 `analysis/data/carryover-sensitivity/f1a0b-evaluation/summary.rds` and
 `engine-comparison/engine-summary.csv` (scripts 05, 66 and 67 in
 `analysis/scripts/carryover-sensitivity/`). The report renders

@@ -155,8 +155,8 @@
   \renewcommand{\headrulewidth}{0pt}%
   \renewcommand{\footrulewidth}{0.4pt}}
 \renewcommand{\stampsource}{\textasciitilde{}/\allowbreak{}prj/\allowbreak{}res/\allowbreak{}36-pmsimstats-ng/\allowbreak{}pmsimstats-ng/\allowbreak{}analysis/\allowbreak{}report/\allowbreak{}16-missing-data-process/\allowbreak{}report.Rmd}
-\renewcommand{\stamptime}{2026-12-10 17:11 PST}
-\renewcommand{\stampversion}{\detokenize{7160d50c2-wip}}
+\renewcommand{\stamptime}{2026-12-10 17:48 PST}
+\renewcommand{\stampversion}{\detokenize{f76a5f778-wip}}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{booktabs}
@@ -208,18 +208,21 @@ calibrated and checked. The processes now in use are specific to one study.
 Each fixes one mechanism. Their stated rate often differs from the rate
 realized in the simulated data.
 
-\textbf{Methods.} We built a monotone dropout process in which every
-mechanism is a setting of one specification. The specification gives the
-form of the dropout hazard and its coefficients. The predictors are the
-baseline, the biomarker, the previous outcome, the current outcome, the drug
-state, the previous outcome within off-drug or on-drug visits, and a latent
-drug-response effect. The specification also gives the unit of the rate. We
-solve the intercept so that the overall rate equals a target. The process
-applies to every design that the simulator draws. We validated it in
-aggregated N-of-1 designs, which are the emphasis of this paper. We checked
-the calibration and the known-mean property under each mechanism. We also
-compared the process with the stored dropout cells of a published simulation
-study.
+\textbf{Methods.} We built a monotone dropout process with three forms of the
+hazard. The logistic form uses a linear predictor on the logit scale. The rank
+form scales a base hazard by a rank. The Hendrickson form combines a flat part
+and a part that follows the outcome. Each form is a setting of one
+specification, and any mix of the forms can be combined as competing causes.
+The logistic predictors are the baseline, the biomarker, the previous outcome,
+the current outcome, the drug state, the previous outcome within off-drug or
+on-drug visits, and a latent drug-response effect. The specification also
+gives the unit of the rate. We solve the intercept so that the overall rate
+equals a target. The process applies to every design that the simulator draws.
+We validated it in aggregated N-of-1 designs, which are the emphasis of this
+paper. We checked the calibration and the known-mean property under each form.
+We also compared the process with the stored dropout cells of a published
+simulation study. The combination of forms is implemented and tested, but no
+study here uses it.
 
 \textbf{Results.} We examined 72 combinations of preset, target and sample
 size. The solved rates reproduced the target dropout within 2.3 Monte Carlo
@@ -238,7 +241,9 @@ current outcome. The dropout patterns of Hendrickson et al.~reduced power by
 0.09 to 0.10, and by 0.24 at high dropout. Their figure and our reproduction
 agree on these values.
 
-\textbf{Conclusions.} The process reproduces an earlier study and covers the
+\textbf{Conclusions.} The generality of the process is its main product. Three forms
+share one specification and can be combined. The process reproduces an earlier
+study and covers the
 standard mechanisms. The logistic presets realize the stated rate. A
 likelihood-based analysis recovers the means under dependence on the observed
 history, and estimated weights match the true weights there. Under dependence
@@ -260,11 +265,18 @@ three designs. Each study coded its own process. The two processes
 share no parameters, and neither reports the dropout rate it realized.
 
 This paper has three aims. The first is to describe one dropout
-process in which the standard mechanisms are settings and not
+process, with three forms of the hazard, in which the standard mechanisms are settings and not
 separate functions. The second is to check that process against
 properties that are known in advance. The third is to use it to
 measure how dropout changes the analyses of the biomarker-treatment
 interaction.
+
+The process has three forms of the hazard. The logistic form is a linear
+predictor on the logit scale. The rank form scales a base hazard by a rank.
+The Hendrickson form is the process of an earlier simulation study. Any mix
+of the forms can be combined as competing causes. This generality is the main
+contribution of the paper. Every form shares one specification, one
+calibration step and one set of checks.
 
 We follow the ADEMP structure for simulation studies\textsuperscript{\citeproc{ref-morris2019using}{2}}. Section 2 reviews the literature on dropout
 models, robustness of analyses, simulation practice and incomplete
@@ -320,7 +332,7 @@ We found no review of how simulation studies of dropout calibrate the dropout ra
 
 \subsection{What this paper adds}\label{what-this-paper-adds}
 
-The verified sources establish the framework, the behavior of likelihood-based and weighted analyses under dropout, and the guidance on reporting simulations. They include one aggregated N-of-1 simulation of dropout with a single mechanism\textsuperscript{\citeproc{ref-hendrickson2020optimizing}{54}} and one with row-wise dropout and carryover\textsuperscript{\citeproc{ref-gartner2023comparison}{55}}. They do not establish a simulation of aggregated N-of-1 designs, or of other designs in one framework, with four features. The first is a hazard-based process that spans the classical mechanisms. The others are a calibrated rate, a reported realized rate, and an evaluation of a biomarker-by-treatment interaction under carryover. This paper provides that process, checks it, and uses it for the analyses. The process is a single stage. It generates dropout but not the outcomes after treatment discontinuation, and it does not separate discontinuation from withdrawal from the study, as the estimand-aligned generators of the preceding subsection do. Section 6 lists these and other extensions as planned.
+The verified sources establish the framework, the behavior of likelihood-based and weighted analyses under dropout, and the guidance on reporting simulations. They include one aggregated N-of-1 simulation of dropout with a single mechanism\textsuperscript{\citeproc{ref-hendrickson2020optimizing}{54}} and one with row-wise dropout and carryover\textsuperscript{\citeproc{ref-gartner2023comparison}{55}}. They do not establish a simulation of aggregated N-of-1 designs, or of other designs in one framework, with four features. The first is a hazard-based process that spans the classical mechanisms. The others are a calibrated rate, a reported realized rate, and an evaluation of a biomarker-by-treatment interaction under carryover. This paper provides that process, checks it, and uses it for the analyses. The process is a single stage. It generates dropout but not the outcomes after treatment discontinuation, and it does not separate discontinuation from withdrawal from the study, as the estimand-aligned generators of the preceding subsection do. Section 6 lists these and other extensions as planned. We also provide three forms of the hazard that share one specification and can be combined as competing causes.
 
 \section{Aims and design of the study}\label{aims-and-design-of-the-study}
 
@@ -463,46 +475,15 @@ mean probability over a large reference draw equals the target. The
 reference draw fixes the intercept, the standardization constants and the rank
 distributions. They are a function of the specification and not of the number
 of replicates drawn. The ranks are therefore population ranks. Paper 02
-used ranks within each trial. Section 5.4 examines whether this matters.
-
-\subsection{Mechanisms}\label{mechanisms}
-
-Table \ref{tab:mechanisms} gives the presets used below. A preset is a
-named setting of the specification. The coefficients for the mechanisms that
-depend on a standardized predictor are in units of the log odds per standard
-deviation.
-
-\begin{table}
-
-\caption{\label{tab:mechanisms}Dropout presets. The presets that begin with p02 reproduce the cells of paper 02. The row hendrickson\textbackslash{}\_* stands for five patterns: none, balanced, flat, biased and high. The class of the Hendrickson patterns is a mixture of an MCAR part and a part that depends on the current outcome. The code of commit 58b32a9, which this paper uses, raises that part with improvement from baseline. Hendrickson et al. describe it as rising with worsening.}
-\centering
-\begin{tabular}[t]{lll}
-\toprule
-Preset & Class & Hazard depends on\\
-\midrule
-mcar & MCAR & nothing\\
-mar\_baseline & MAR & baseline score\\
-mar\_previous & MAR & previous outcome\\
-mnar\_current & MNAR & current outcome\\
-responders\_off & MAR & previous outcome in off-drug visits\\
-\addlinespace
-nonresponders\_on & MAR & previous outcome in on-drug visits\\
-shared\_br & MNAR (shared parameter) & latent drug response\\
-p02\_mcar & MCAR & nothing (paper 02)\\
-p02\_mar & MAR & baseline rank (paper 02)\\
-p02\_resp & MAR & previous-outcome rank (paper 02)\\
-\addlinespace
-hendrickson\_* & Mixture & flat part and a part in the current change from baseline\\
-\bottomrule
-\end{tabular}
-\end{table}
+used ranks within each trial. Section \ref{sec-paper02} examines whether this matters.
 
 \subsection{A common parameterization}\label{sec-common}
 
 The logistic, rank and Hendrickson forms differ in code but share a structure.
 We describe that structure because the planned extensions fit into it. It is a
-proposal. The code of \texttt{gxn1} does not yet use it, and no result in this paper
-depends on it.
+proposal in part. The combination of causes is implemented and tested, as
+described below. The single constructor is not implemented, and no result in this paper
+depends on a combination.
 
 The structure has three parts and a separate analysis step.
 
@@ -531,7 +512,7 @@ The structure has three parts and a separate analysis step.
 
 \begin{table}
 
-\caption{\label{tab:common}How the forms and the planned items fit the common parameterization. The first version of the doubly robust analysis is described in Section \\ref{sec-dr}. The hazard part of cause-specific discontinuation is implemented as a composition of specifications. The other planned items are not implemented.}
+\caption{\label{tab:common}How the forms and the planned items fit the common parameterization. The first version of the doubly robust analysis is described in the section on the doubly robust analysis. The hazard part of cause-specific discontinuation is implemented as a composition of specifications. The potential-outcome hazard is planned. Intermittent missingness, the shift and tipping point, and the doubly robust analysis are first versions.}
 \centering
 \begin{tabular}[t]{llll}
 \toprule
@@ -543,8 +524,8 @@ Hendrickson presets & Occurrence & Two causes, one flat and one that follows the
 Cause-specific discontinuation & Occurrence & Any number of causes, each with its own hazard & Hazard part implemented\\
 Potential-outcome hazard & Occurrence & A new predictor, the outcome under the other arm & Planned\\
 \addlinespace
-Intermittent missingness & Pattern & A positive return hazard & Planned\\
-Delta adjustment and tipping point & After the event & A shift $\delta$ applied after the event, with $\delta$ as the grid & Planned\\
+Intermittent missingness & Pattern & A positive return hazard & First version\\
+Delta adjustment and tipping point & After the event & A shift $\delta$ applied after the event, with $\delta$ as the grid & First version\\
 Doubly robust analysis & Analysis & The augmented estimator with both models & First version\\
 \bottomrule
 \end{tabular}
@@ -580,7 +561,66 @@ have to stay identical, draw for draw, as a condition of the change. The
 direction is to generalize the filter as far as the tests allow. The decision on
 the constructor is open.
 
+\subsection{Mechanisms}\label{mechanisms}
+
+Table \ref{tab:mechanisms} gives the presets used below. A preset is a
+named setting of the specification. The coefficients for the mechanisms that
+depend on a standardized predictor are in units of the log odds per standard
+deviation.
+
+\begin{table}
+
+\caption{\label{tab:mechanisms}Dropout presets. The presets that begin with p02 reproduce the cells of paper 02. The row hendrickson\textbackslash{}\_* stands for five patterns: none, balanced, flat, biased and high. The class of the Hendrickson patterns is a mixture of an MCAR part and a part that depends on the current outcome. The code of commit 58b32a9, which this paper uses, raises that part with improvement from baseline. Hendrickson et al. describe it as rising with worsening.}
+\centering
+\begin{tabular}[t]{lll}
+\toprule
+Preset & Class & Hazard depends on\\
+\midrule
+mcar & MCAR & nothing\\
+mar\_baseline & MAR & baseline score\\
+mar\_previous & MAR & previous outcome\\
+mnar\_current & MNAR & current outcome\\
+responders\_off & MAR & previous outcome in off-drug visits\\
+\addlinespace
+nonresponders\_on & MAR & previous outcome in on-drug visits\\
+shared\_br & MNAR (shared parameter) & latent drug response\\
+p02\_mcar & MCAR & nothing (paper 02)\\
+p02\_mar & MAR & baseline rank (paper 02)\\
+p02\_resp & MAR & previous-outcome rank (paper 02)\\
+\addlinespace
+hendrickson\_* & Mixture & flat part and a part in the current change from baseline\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Results}\label{results}
+
+\subsection{Summary by form}\label{sec-byform}
+
+Table \ref{tab:byform} groups the results of this section by the form of the
+hazard. It restates results reported in the later subsections and adds no new
+run. The calibration columns come from the 72 combinations of preset, target
+and sample size. The bias columns come from the population run. The last column
+comes from the Hybrid study with 1,600 participants.
+
+\begin{table}
+
+\caption{\label{tab:byform}Results by form of the hazard. Largest $z$ is the largest standardized distance of the realized from the target dropout in the calibration. The complete case and likelihood columns are the range, over the presets of the form, of the bias of the last-visit mean in outcome points. The last column is the largest bias of the available-case interaction estimate as a percentage of its size, in the Hybrid design with 1,600 participants. The rank presets were not part of that study.}
+\centering
+\begin{tabular}[t]{lrrrrr}
+\toprule
+Form & Presets & Largest $z$ & Complete case & Likelihood & Interaction (\%)\\
+\midrule
+logistic & 7 & 1.3 & -3.56 to 0.75 & -0.43 to 0.59 & 4.8\\
+rank & 3 & 1.6 & -2.33 to 0.01 & -0.00 to 0.01 & not run\\
+hendrickson & 5 & 2.3 & 0.14 to 0.95 & 0.12 to 0.77 & 0.7\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The three forms meet the calibration check with the same size of error. The
+bias in the population mean depends on what the hazard follows and not on its
+form. Each form has at least one preset whose complete-case mean is biased.
 
 \subsection{Calibration}\label{sec-calibration}
 
@@ -774,6 +814,62 @@ We deviated from a separate hazard fit at each visit. A separate fit has about t
 
 The tests in the package check the weights directly. Under MCAR the within-visit coefficient of variation of the estimated weights is below 0.03. Under dependence on the previous outcome, the estimated weights correlate above 0.98 with the oracle weights. Weighting removes more than half of the bias of a last-visit mean under dependence on the baseline. Strong dependence means 2 log odds per standard deviation. Under it the oracle weights reach 140. In a single check, the truncated estimated weights removed only part of the bias of a last-visit mean. The complete-case bias was \(-7.3\) points and the weighted bias was \(-3.3\) points, against a truth of 71.3. Truncation at the 0.99 quantile reduces variance and adds bias.
 
+\subsection{Further process extensions, first versions}\label{sec-ext}
+
+Four further parts of the common parameterization are implemented in a first
+version. We report what each does and the checks it has passed. We have not used
+them in a simulation study, so this section contains no bias results.
+
+Intermittent missingness uses the logistic form with a state-dependent hazard.
+A coefficient on the previous visit being missing sets the persistence. The
+previous outcome in the hazard is the last observed one, so a hazard on the
+previous outcome remains missing at random. The intercept is solved by
+simulation on fixed reference uniforms. In one check with 4000 participants in
+the Hybrid design, the realized fraction of missing outcomes was 0.200 at a
+target of 0.2, and 21 percent of the series with a missing outcome were
+monotone, so the pattern was genuinely intermittent. The mean of the observed
+indicator times the true weight was within 0.02 of 1 at every visit. Estimated
+weights use one over one minus the estimated hazard at each visit, because the
+risk set no longer shrinks. The rank and Hendrickson forms and the composition
+of causes refuse an intermittent pattern.
+
+The cutoff form is the strongest dependence. The participant is missing at the
+first visit at which the linear predictor of the logistic form exceeds a
+cutoff, which is solved so that the rate holds. The hazard is 0 or 1. The
+weights of the draw are therefore 1, and weighting cannot repair the bias,
+because the positivity assumption fails. A test confirms that the bias at the
+last visit exceeds that of the logistic form at the same rate. The diagnostics
+now report the expected number of distinct dropout patterns in samples of 35
+and 70, which is the sum over observed patterns of \(1 - (1 - p)^n\)\textsuperscript{\citeproc{ref-zhang2023generate}{34}}.
+
+The post-discontinuation model separates stopping the drug from leaving the
+study. The hazard draws the discontinuation time from the outcomes the
+participant would have had on continuing. After that visit the outcomes
+continue, shift by \(\delta\) over a stated number of visits, change in slope by
+\(\delta\) per visit, or lose the mean drug contribution (a jump to reference).
+Withdrawal is drawn last, among the discontinued only, with a stated
+probability at each visit. The share of discontinued participants whose later
+outcomes are observed is reported as a result of that probability. Two
+options of the plan, a decay of the drug effect and copy increments in
+reference, are not implemented. The hazard uses the outcomes before the event.
+The exact order, in which each outcome is formed after the hazard at its
+visit, is not implemented. With no change after the event and withdrawal of
+every discontinued participant, the draws equal those without the model.
+A function returns the hypothetical target, from the outcomes had no one
+discontinued, and the treatment-policy target, from the outcomes after
+discontinuation. The two coincide when nothing changes and differ under a
+shift. Reporting bias against these targets inside the study grid is not yet
+implemented.
+
+The tipping-point function sweeps \(\delta\) and reports, for each analysis,
+the mean estimate and the rejection rate with the two targets. It interpolates
+the value of \(\delta\) at which the estimate or the rejection rate crosses a
+stated level. The plausible range of \(\delta\) is a required argument and is
+reported with the result, because a tipping point found by search can
+influence interpretation\textsuperscript{\citeproc{ref-cro2020sensitivity}{32}}. The analyses do not use \(\delta\). The
+output shows how far their conclusions move. Our test covers the output
+structure and the case with no crossing. We have not tested a crossing against a closed form.
+
 \subsection{Doubly robust analysis, first version}\label{sec-dr}
 
 This section reports a first version of a doubly robust analysis. It is a check
@@ -950,6 +1046,15 @@ mean under dependence on the observed history. The process reproduces the
 rejection rates of an earlier study. Under dependence on the current
 outcome the likelihood-based mean remains biased, as theory predicts.
 
+The main product of this work is the generality of the process. Three forms of
+the hazard share one specification, and any mix of them can be combined as
+competing causes. We checked each form alone. We did not use a combination in a
+study, and no result here depends on one. Three limits apply to the generality.
+The single constructor with a link for each cause is not decided. The causes
+have no behavior of their own after the event, so they differ only in their
+hazards. The combination was tested only for its mask, its weights and its
+incomplete fraction.
+
 The checks have limits.
 
 \begin{enumerate}
@@ -1012,19 +1117,19 @@ corresponding extension is implemented and checked.
 \def\labelenumi{\arabic{enumi}.}
 \tightlist
 \item
-  A stated estimand strategy for discontinuation, with the bias measured
-  against the target of that strategy as well as against the paired
+  A stated estimand strategy for discontinuation. The two targets are computed (Section \ref{sec-ext}). The bias measured
+  against that target, as well as against the paired
   complete-data fit used here.
 \item
-  Intermittent missingness: a missing outcome that is followed by an observed
+  Implemented as a first version: intermittent missingness, a missing outcome that is followed by an observed
   one, with a rate stated per outcome.
 \item
-  A model for outcomes after discontinuation (a shift, a washout, or a
+  First version implemented (shift, slope and jump to reference; decay and copy increments remain planned): a model for outcomes after discontinuation (a shift, a washout, or a
   reference-based rule), with a separate step for withdrawal from the study
   among those who discontinued, and a stated share of post-discontinuation
   outcomes that are observed.
 \item
-  Pattern-mixture and delta-adjusted scenarios, with a tipping-point output.
+  First version implemented: pattern-mixture and delta-adjusted scenarios, with a tipping-point output. A multiple-imputation analysis is not included.
 \item
   A between-arm treatment contrast in parallel-group designs. The scope of
   this paper is to be broadened to trial designs generally when this lands.
@@ -1034,7 +1139,7 @@ corresponding extension is implemented and checked.
 \item
   Presets and controls for these in the \texttt{gxn1shiny} application.
 \item
-  A cutoff form of the hazard for the strongest dependence, and reporting of
+  Implemented: a cutoff form of the hazard for the strongest dependence, and reporting of
   the expected number of dropout patterns and of the strength of dependence\textsuperscript{\citeproc{ref-zhang2023generate}{34}}.
 \item
   A generated table of presets and specification fields, so that the tables of

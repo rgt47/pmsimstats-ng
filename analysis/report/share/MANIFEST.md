@@ -1447,3 +1447,14 @@
 | `16-missing-data-process-2026-12-10-1701-7160d50c2-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/16-missing-data-process/report.Rmd` | `7160d50c2-wip` | 2026-12-10 17:01 PST |
 | `16-missing-data-process-2026-12-10-1704-7160d50c2-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/16-missing-data-process/report.Rmd` | `7160d50c2-wip` | 2026-12-10 17:04 PST |
 | `16-missing-data-process-2026-12-10-1711-7160d50c2-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/16-missing-data-process/report.Rmd` | `7160d50c2-wip` | 2026-12-10 17:11 PST |
+| `16-missing-data-process-2026-12-10-1722-f76a5f778-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/16-missing-data-process/report.Rmd` | `f76a5f778-wip` | 2026-12-10 17:22 PST |
+| `16-missing-data-process-2026-12-10-1723-f76a5f778-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/16-missing-data-process/report.Rmd` | `f76a5f778-wip` | 2026-12-10 17:23 PST |
+| `02-carryover-sensitivity-2026-12-10-1731-f76a5f778-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/report.Rmd` | `f76a5f778-wip` | 2026-12-10 17:31 PST |
+| `02-carryover-sensitivity-2026-12-10-1732-f76a5f778-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/report.Rmd` | `f76a5f778-wip` | 2026-12-10 17:32 PST |
+| `02-carryover-sensitivity-2026-12-10-1732-f76a5f778-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/report.Rmd` | `f76a5f778-wip` | 2026-12-10 17:32 PST |
+| `01-dgp-mean-moderation-vs-mvn-2026-12-10-1744-f76a5f778-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/01-dgp-mean-moderation-vs-mvn/report.Rmd` | `f76a5f778-wip` | 2026-12-10 17:44 PST |
+| `16-missing-data-process-2026-12-10-1748-f76a5f778-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/16-missing-data-process/report.Rmd` | `f76a5f778-wip` | 2026-12-10 17:48 PST |
+| `95-manuscript-readiness-assessment-2026-12-10-2026-12-10-1755-f76a5f778-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/docs/95-manuscript-readiness-assessment-2026-12-10.md` | `f76a5f778-wip` | 2026-12-10 17:55 PST |
+| `17-analysis-model-evaluation-2026-12-10-1913-f76a5f778-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/17-analysis-model-evaluation/report.Rmd` | `f76a5f778-wip` | 2026-12-10 19:13 PST |
+| `17-analysis-model-evaluation-2026-12-10-1913-f76a5f778-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/17-analysis-model-evaluation/report.Rmd` | `f76a5f778-wip` | 2026-12-10 19:13 PST |
+| `17-analysis-model-evaluation-2026-12-10-1913-f76a5f778-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/17-analysis-model-evaluation/report.Rmd` | `f76a5f778-wip` | 2026-12-10 19:13 PST |

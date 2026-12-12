@@ -1,0 +1,1462 @@
+---
+title: "Why the model-based test of a biomarker-by-treatment interaction is
+  conservative in aggregated N-of-1 trials, and which analysis restores
+  its size"
+subtitle: 'First draft of manuscript M2'
+author: 'pmsimstats team'
+date: '`r format(Sys.Date(), "%B %d, %Y")`'
+output:
+  bookdown::pdf_document2:
+    latex_engine: xelatex
+    toc: false
+    number_sections: true
+    keep_tex: true
+    highlight: tango
+    includes:
+      in_header: ../sim-preamble.tex
+lof: false
+lot: false
+fontsize: 11pt
+linestretch: 1.1
+geometry: 'left=3cm,right=3cm,top=2.5cm,bottom=2.5cm'
+bibliography: references.bib
+csl: statistics-in-medicine.csl
+link-citations: true
+header-includes:
+  - \usepackage{amsmath}
+  - \usepackage{amssymb}
+  - \usepackage{booktabs}
+  - \usepackage{array}
+  - \usepackage{longtable}
+  - \usepackage{float}
+knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path(d, 'tools', 'stamp-render.R')) && d != dirname(d)) d <- dirname(d); source(file.path(d, 'tools', 'stamp-render.R'))$value(input) })
+---
+
+<!--
+  STATUS (2026-12-12)
+  ===================
+  First draft of manuscript M2 of docs/97, written to the outline of
+  docs/98. It merges papers 10, 08 and 17 and takes one paragraph from
+  paper 07. The Rmd runs no simulation. Every number is computed at
+  render time from a stored file. The sources are:
+    analysis/scripts/carryover-sensitivity/output/paper10-published/
+    analysis/scripts/carryover-sensitivity/output/paper10-refined/
+    analysis/data/quick-sim/08-test-published/
+    analysis/data/quick-sim/07-gompertz-crn-replicates.rds
+    analysis/data/informative-dropout-by-design-published/paired-cells.csv
+    analysis/data/analysis-model-evaluation/
+  A number that needs a rerun of docs/98 carries a visible marker of the
+  form [RERUN Rn: ...]. Nothing was interpolated. R13 is new in this
+  draft (the decision of 2026-12-12 to cover four designs and both
+  encodings) and is not yet in docs/98.
+
+  Open items.
+    1. The RERUN markers (list in the Availability section).
+    2. The F-family bootstrap of paper 17 is excluded and belongs to M3.
+    3. References were merged from the bibliographies of papers 08, 10
+       and 17 and were not rechecked.
+    4. Authors, declarations and journal fit are not set.
+-->
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
+                      fig.align = 'center')
+suppressPackageStartupMessages({
+  library(dplyr); library(tidyr); library(tibble); library(purrr)
+  library(ggplot2); library(knitr); library(data.table)
+})
+select <- dplyr::select
+filter <- dplyr::filter
+root <- here::here()
+out_dir <- file.path(root, 'analysis/scripts/carryover-sensitivity/output')
+
+f2 <- function(x) sprintf('%.2f', x)
+f3 <- function(x) sprintf('%.3f', x)
+f4 <- function(x) sprintf('%.4f', x)
+fp <- function(x) ifelse(x < 0.001, '< 0.001', sprintf('%.3f', x))
+fs <- function(x) sprintf('%+.3f', x)
+pct <- function(x) sprintf('%.1f', 100 * x)
+pct0 <- function(x) sprintf('%.0f', 100 * x)
+fn <- function(x) format(x, big.mark = ',')
+mc <- function(x, m) sprintf('%.3f (MCSE %.3f)', x, m)
+rr <- function(x, fmt = f3) {
+  if (fmt(min(x)) == fmt(max(x))) fmt(min(x)) else
+    paste(fmt(min(x)), 'to', fmt(max(x)))
+}
+binom_p <- function(k, n) binom.test(k, n, 0.05)$p.value
+paired <- function(pa, pb) {
+  ok <- !is.na(pa) & !is.na(pb)
+  d <- (pa[ok] < 0.05) - (pb[ok] < 0.05)
+  list(est = mean(d), mcse = sd(d) / sqrt(sum(ok)), n = sum(ok))
+}
+kap_mcse <- function(k, n) k / sqrt(2 * (n - 1))
+boot_kdiff <- function(se_a, est_a, se_b, est_b, B = 500) {
+  set.seed(20261029)
+  sd(replicate(B, {
+    j <- sample(length(se_a), replace = TRUE)
+    mean(se_a[j]) / sd(est_a[j]) - mean(se_b[j]) / sd(est_b[j])
+  }))
+}
+tab <- function(x, caption, scale = TRUE, ...) {
+  k <- kable(x, format = 'latex', booktabs = TRUE, caption = caption,
+             escape = FALSE, ...)
+  if (scale) kableExtra::kable_styling(k, latex_options = c('hold_position',
+                                       'scale_down')) else
+    kableExtra::kable_styling(k, latex_options = 'hold_position')
+}
+theme_paper <- theme_bw(base_size = 10) +
+  theme(panel.grid.minor = element_blank(),
+        strip.background = element_rect(fill = 'grey92', colour = NA),
+        legend.position = 'top')
+```
+
+```{r load-p10}
+## Paper 10 runs, one directory per parameter set. 'published' is the
+## original parameter set (Hendrickson et al.). 'refined' is the label of
+## the earlier project set (simcore2026) in the stored directory name.
+load_run <- function(dir, f, full_reps) {
+  x <- readRDS(file.path(out_dir, dir, f))
+  stopifnot(isTRUE(x$n_reps >= full_reps))
+  x
+}
+load_p10 <- function(dir) list(
+  d13 = load_run(dir, 'diag-null-type1.rds', 5000),
+  d4 = load_run(dir, 'diag-null-type1-stage4.rds', 5000),
+  d6 = load_run(dir, 'diag-null-type1-stage6.rds', 1500),
+  dcr = load_run(dir, 'diag-null-type1-cr2.rds', 3000),
+  dalt = load_run(dir, 'diag-alt-cell-cr2.rds', 3000),
+  dgee = load_run(dir, 'diag-null-type1-gee.rds', 5000),
+  dkr = load_run(dir, 'diag-null-type1-kr.rds', 2000),
+  dan = readRDS(file.path(out_dir, dir, 'diag-kappa-analytic.rds')))
+P <- load_p10('paper10-published')
+S <- load_p10('paper10-refined')
+stopifnot(identical(P$dan$params$param_set, 'published'),
+          identical(P$d13$dgp$params$param_set, 'published'))
+
+d13 <- P$d13; d4 <- P$d4; d6 <- P$d6; dcr <- P$dcr; dalt <- P$dalt
+dgee <- P$dgee; dkr <- P$dkr; dan <- P$dan
+r13 <- d13$results |> filter(converged)
+r4 <- d4$results |> filter(converged %in% TRUE)
+r6 <- d6$results |> filter(converged %in% TRUE)
+rcr <- dcr$results
+ralt <- dalt$results
+rgee <- dgee$results |> filter(converged, !is.na(md_se))
+rkr <- dkr$results |> filter(!is.na(p))
+```
+
+```{r compute-dec}
+dec_fun <- function(r13) {
+  r13 |>
+    filter(mean_model == 'fitted') |>
+    group_by(spec) |>
+    summarise(n = n(), mean_est = mean(estimate),
+              mcse_est = sd(estimate) / sqrt(n()),
+              kappa = mean(std_error) / sd(estimate),
+              cv_se = sd(std_error) / mean(std_error),
+              t1 = mean(p_value < 0.05),
+              t1z = mean(2 * pnorm(-abs(t_value)) < 0.05),
+              df = mean(df), .groups = 'drop') |>
+    mutate(mcse_t1 = sqrt(t1 * (1 - t1) / n),
+           mcse_k = kap_mcse(kappa, n),
+           bp = map2_dbl(round(t1 * n), n, binom_p),
+           pred = 2 * pnorm(-kappa * qt(0.975, df)))
+}
+dec <- dec_fun(r13)
+dk <- function(s, col) dec[[col]][dec$spec == s]
+
+orw <- r13 |> filter(spec == 'E1') |>
+  select(rep, mean_model, estimate, std_error, p_value) |>
+  pivot_wider(names_from = mean_model,
+              values_from = c(estimate, std_error, p_value)) |> na.omit()
+or_k_f <- mean(orw$std_error_fitted) / sd(orw$estimate_fitted)
+or_k_o <- mean(orw$std_error_oracle) / sd(orw$estimate_oracle)
+or_k_se <- boot_kdiff(orw$std_error_fitted, orw$estimate_fitted,
+                      orw$std_error_oracle, orw$estimate_oracle)
+or_t1 <- paired(orw$p_value_oracle, orw$p_value_fitted)
+
+ak <- dan$kappa
+akv <- function(spec, model, mm, col = 'kappa', a = ak)
+  a[[col]][a$dgp == 'refined' & a$spec == spec & a$model == model &
+             a$mean_model == mm]
+akr <- function(model, mm, col = 'kappa', a = ak)
+  range(a[[col]][a$dgp == 'refined' & a$model == model &
+                   a$mean_model == mm & a$spec %in% c('E1', 'E2', 'E3')])
+mean_share <- function(a) map_dbl(c('E1', 'E2', 'E3'), function(s_)
+  (akv(s_, 'M3', 'fitted', a = a) - akv(s_, 'M3', 'correct', a = a)) /
+    (akv(s_, 'M3', 'fitted', a = a) - 1))
+ms_p <- mean_share(ak)
+ms_s <- mean_share(S$dan$kappa)
+m1_gain <- map_dbl(c('E1', 'E2', 'E3'), function(s_)
+  akv(s_, 'M1', 'fitted') - akv(s_, 'M1', 'correct'))
+
+lad <- r4 |>
+  group_by(spec, mean_model, model) |>
+  summarise(n = n(), kappa = mean(std_error) / sd(estimate),
+            t1 = mean(p_value < 0.05), .groups = 'drop') |>
+  mutate(mcse = sqrt(t1 * (1 - t1) / n), mcse_k = kap_mcse(kappa, n))
+lv <- function(s, m, col, mm = 'fitted')
+  lad[[col]][lad$spec == s & lad$model == m & lad$mean_model == mm]
+lw <- r4 |> filter(spec == 'E1', mean_model == 'fitted',
+                   model %in% c('M1', 'M3')) |>
+  select(rep, model, p_value) |>
+  pivot_wider(names_from = model, values_from = p_value)
+pd_m1m3 <- paired(lw$M1, lw$M3)
+
+grad <- r6 |>
+  group_by(N, spec) |>
+  summarise(n = n(), kappa = mean(std_error) / sd(estimate),
+            t1 = mean(p_value < 0.05), .groups = 'drop') |>
+  mutate(mcse_k = kap_mcse(kappa, n), mcse = sqrt(t1 * (1 - t1) / n))
+slopes <- grad |>
+  group_by(spec) |>
+  group_modify(function(d, k) {
+    w <- 1 / d$mcse_k^2
+    x <- log2(d$N)
+    xb <- sum(w * x) / sum(w)
+    b <- sum(w * (x - xb) * d$kappa) / sum(w * (x - xb)^2)
+    se <- sqrt(1 / sum(w * (x - xb)^2))
+    tibble(slope = b, lo = b - 1.96 * se, hi = b + 1.96 * se)
+  }) |> ungroup()
+sl <- function(s, col) slopes[[col]][slopes$spec == s]
+```
+
+```{r compute-cr2}
+cr2_sum <- function(r) {
+  r |>
+    filter(fit_ok, cr2_ok) |>
+    group_by(spec) |>
+    summarise(n = n(),
+              k_mod = mean(mod_se) / sd(estimate),
+              k_cr2 = mean(cr2_se) / sd(estimate),
+              cv_cr2 = sd(cr2_se) / mean(cr2_se),
+              t1_mod = mean(mod_p < 0.05), t1_cr2 = mean(cr2_p < 0.05),
+              df_q05 = quantile(cr2_df, 0.05),
+              df_q95 = quantile(cr2_df, 0.95), df = mean(cr2_df),
+              d_est = mean((cr2_p < 0.05) - (mod_p < 0.05)),
+              d_mcse = sd((cr2_p < 0.05) - (mod_p < 0.05)) / sqrt(n()),
+              .groups = 'drop') |>
+    mutate(mcse_mod = sqrt(t1_mod * (1 - t1_mod) / n),
+           mcse_cr2 = sqrt(t1_cr2 * (1 - t1_cr2) / n),
+           z_cr2 = (t1_cr2 - 0.05) / sqrt(0.05 * 0.95 / n),
+           bp_cr2 = map2_dbl(round(t1_cr2 * n), n, binom_p))
+}
+crs <- cr2_sum(rcr); als <- cr2_sum(ralt)
+crsS <- cr2_sum(S$dcr$results); alsS <- cr2_sum(S$dalt$results)
+cv <- function(s, col) crs[[col]][crs$spec == s]
+av <- function(s, col) als[[col]][als$spec == s]
+cvS <- function(s, col) crsS[[col]][crsS$spec == s]
+avS <- function(s, col) alsS[[col]][alsS$spec == s]
+e3 <- c('E1', 'E2', 'E3')
+cr_fail <- rcr |> group_by(spec) |>
+  summarise(fail = sum(!(fit_ok & cr2_ok)), n = n(), .groups = 'drop')
+g9w <- rcr |> filter(fit_ok, cr2_ok, spec %in% c('E2', 'G9')) |>
+  select(rep, spec, cr2_p) |>
+  pivot_wider(names_from = spec, values_from = cr2_p) |> na.omit()
+g9_e2 <- paired(g9w$G9, g9w$E2)
+aw <- ralt |> filter(fit_ok, cr2_ok, spec %in% e3) |>
+  select(rep, spec, mod_p, cr2_p) |>
+  pivot_wider(names_from = spec, values_from = c(mod_p, cr2_p)) |> na.omit()
+a21m <- paired(aw$mod_p_E2, aw$mod_p_E1)
+a21c <- paired(aw$cr2_p_E2, aw$cr2_p_E1)
+a23m <- paired(aw$mod_p_E2, aw$mod_p_E3)
+a23c <- paired(aw$cr2_p_E2, aw$cr2_p_E3)
+did <- with(aw, ((cr2_p_E2 < .05) - (cr2_p_E1 < .05)) -
+                ((mod_p_E2 < .05) - (mod_p_E1 < .05)))
+```
+
+```{r compute-gee-kr}
+gs <- rgee |>
+  group_by(spec) |>
+  summarise(n = n(),
+            k_lz = mean(lz_se) / sd(estimate), k_md = mean(md_se) / sd(estimate),
+            lz_z = mean(lz_p_z < .05), lz_t = mean(lz_p_t < .05),
+            md_z = mean(md_p_z < .05), md_t = mean(md_p_t < .05),
+            .groups = 'drop') |>
+  mutate(across(c(lz_z, lz_t, md_z, md_t),
+                ~ sqrt(.x * (1 - .x) / n), .names = 'mcse_{.col}'),
+         z_md_t = (md_t - 0.05) / sqrt(0.05 * 0.95 / n),
+         bp_md_t = map2_dbl(round(md_t * n), n, binom_p))
+gv <- function(s, col) gs[[col]][gs$spec == s]
+eff <- rgee |> select(rep, spec, est_gee = estimate) |>
+  inner_join(r13 |> filter(mean_model == 'fitted') |>
+               select(rep, spec, est_lme = estimate), by = c('rep', 'spec')) |>
+  group_by(spec) |>
+  summarise(rel_eff = var(est_lme) / var(est_gee), .groups = 'drop')
+ev <- function(s, col) eff[[col]][eff$spec == s]
+
+krs <- rkr |>
+  filter(cov %in% c('sp_exp', 'us')) |>
+  group_by(cov, method, spec) |>
+  summarise(n = n(), kappa = mean(se) / sd(estimate), df = mean(df),
+            t1 = mean(p < 0.05), .groups = 'drop') |>
+  mutate(mcse = sqrt(t1 * (1 - t1) / n),
+         z = (t1 - 0.05) / sqrt(0.05 * 0.95 / n))
+kv <- function(cv_, m, s, col)
+  krs[[col]][krs$cov == cv_ & krs$method == m & krs$spec == s]
+kr_change <- rkr |>
+  filter(cov %in% c('sp_exp', 'us')) |>
+  select(rep, spec, cov, method, se) |>
+  pivot_wider(names_from = method, values_from = se) |>
+  group_by(cov) |>
+  summarise(pct = 100 * mean(`Kenward-Roger` / Satterthwaite - 1,
+                             na.rm = TRUE), .groups = 'drop')
+krc <- function(cv_) kr_change$pct[kr_change$cov == cv_]
+gm_new <- rkr |> filter(cov == 'gls_car1') |>
+  select(rep, spec, se_g = se) |>
+  inner_join(rkr |> filter(!is.na(p), cov == 'sp_exp',
+                           method == 'Satterthwaite') |>
+               select(rep, spec, se_m = se), by = c('rep', 'spec')) |>
+  group_by(spec) |>
+  summarise(ratio = mean(se_g) / mean(se_m), .groups = 'drop')
+```
+
+```{r load-p08-p09-p07}
+pfx <- file.path(root, 'analysis/data/quick-sim/08-test-published/08-test')
+rd <- function(suffix) read.delim(paste0(pfx, suffix))
+stored <- rd('-summary.txt'); tref <- rd('-mancl-tref.txt')
+nullb <- rd('-null-binomial.txt')
+meta8 <- readRDS(paste0(pfx, '-meta.rds'))
+stopifnot(meta8$params$param_set == 'published',
+          all(c('lme_cr2', 'gee_mancl', 'gee_mancl_z') %in% stored$procedure))
+Ns <- meta8$N_levels
+col8 <- function(proc, cbm, what = 'rejection_rate') {
+  s <- stored[stored$procedure == proc & stored$c.bm == cbm, ]
+  s[[what]][match(Ns, s$N)]
+}
+pw8 <- function(proc, what = 'rejection_rate') col8(proc, 0.45, what)
+t18 <- function(proc, what = 'rejection_rate') col8(proc, 0, what)
+nb8 <- function(proc, what = 'binom_p') {
+  s <- nullb[nullb$procedure == proc, ]
+  s[[what]][match(Ns, s$N)]
+}
+tr8 <- function(cbm, what) {
+  s <- tref[tref$c.bm == cbm, ]
+  s[[what]][match(Ns, s$N)]
+}
+dich <- pw8('contrast_cont') - pw8('rmanova')
+inc_lme <- pw8('lme') - pw8('contrast_cont')
+inc_cr2 <- pw8('lme_cr2') - pw8('contrast_cont')
+inc_md <- pw8('gee_mancl') - pw8('contrast_cont')
+cohen_pred <- function(pow, N) {
+  df <- N - 2; crit <- qt(0.975, df)
+  pfun <- function(ncp) pt(crit, df, ncp, lower.tail = FALSE) + pt(-crit, df, ncp)
+  ncp <- uniroot(function(x) pfun(x) - pow, c(0, 30))$root
+  pfun(ncp * sqrt(2 / pi))
+}
+dich_pred <- mapply(cohen_pred, pw8('contrast_cont'), Ns)
+dich_obs <- pw8('rmanova')
+dich_z <- (dich_obs - dich_pred) / pw8('rmanova', 'mcse_rate')
+k8 <- c(t18('lme', 'se_ratio'), pw8('lme', 'se_ratio'))
+
+p09 <- read.csv(file.path(root,
+  'analysis/data/informative-dropout-by-design-published/paired-cells.csv'))
+stopifnot(readLines(file.path(root,
+  'analysis/data/informative-dropout-by-design-published/PARAM_SET'), 1) ==
+    'published')
+p09 <- p09 |> filter(condition == 'none', analysis == 'ta0')
+q09 <- function(d, rg, tst, col) p09[[col]][p09$design == d & p09$regime == rg &
+                                            p09$test == tst]
+
+crn <- readRDS(file.path(root, 'analysis/data/quick-sim/07-gompertz-crn-replicates.rds'))
+nul07 <- crn[c.bm == 0 & converged == TRUE,
+             .(n_fits = .N, n = uniqueN(seed), rate = mean(reject))]
+nul07[, mcse := sqrt(rate * (1 - rate) / n)]
+alt07 <- crn[c.bm == 0.45 & converged == TRUE & family == 'gompertz',
+             .(n = .N, rate = mean(reject)), by = architecture]
+alt07[, mcse := sqrt(rate * (1 - rate) / n)]
+a07 <- function(a, col) alt07[[col]][alt07$architecture == a]
+```
+
+```{r load-p17}
+dm <- file.path(root, 'analysis/data/analysis-model-evaluation')
+sl17 <- readRDS(file.path(dm, 'slope-baseline/summary.rds'))
+sf17 <- readRDS(file.path(dm, 'slopefact-baseline/summary.rds')) |>
+  mutate(sd_slope = as.numeric(sub('^slopefact([0-9.]+)-.*', '\\1', cell_id)))
+gg17 <- readRDS(file.path(dm, 'gee-baseline/summary.rds')) |>
+  mutate(t_half = as.numeric(sub('^gee-t([0-9.]+)-.*', '\\1', cell_id)))
+re17 <- readRDS(file.path(dm, 'effects-baseline/summary.rds'))
+bc17 <- read.csv(file.path(dm, 'a4b-bootstrap/a4b-bootstrap-coverage.csv'))
+for (d in c('slope-baseline', 'gee-baseline', 'slopefact-baseline'))
+  stopifnot(readLines(file.path(dm, d, 'PARAM_SET'), 1) == 'published')
+stopifnot(readLines(file.path(dm, 'effects-baseline/PARAM_SET'), 1) ==
+            'simcore2026')
+eng <- read.csv(file.path(root,
+  'analysis/data/carryover-sensitivity/engine-comparison/engine-summary.csv'))
+slr <- function(m, cb, col = 'reject') sl17[[col]][sl17$method == m & sl17$c_bm == cb]
+g17 <- function(th, n, cb, m, col = 'reject')
+  gg17[[col]][gg17$t_half == th & gg17$N == n & gg17$c_bm == cb & gg17$method == m]
+sfw <- sf17 |> filter(method %in% c('A4b', 'A4brs')) |>
+  select(sd_slope, N, c_bm, method, reject, mcse, fail, kappa) |>
+  pivot_wider(names_from = method, values_from = c(reject, mcse, fail, kappa))
+rer <- function(m, cb, n) re17$reject[re17$method == m & re17$c_bm == cb & re17$N == n]
+```
+
+# Abstract {-}
+
+**Background.** A linear mixed model with a random intercept and a
+continuous-time autoregressive residual is a common analysis of an aggregated
+N-of-1 trial. Its model-based Wald test of a biomarker-by-treatment
+interaction can be conservative. We examined why, and which analysis
+restores the size of the test without losing power.
+
+**Methods.** We simulated aggregated N-of-1 trials under the extended
+data-generating process with the original parameter set. We computed the
+population calibration ratio $\kappa$ exactly, separated the contribution of the
+mean model from that of the working covariance, and fitted a ladder of
+working covariances. We compared model-based, CR2 and Kenward-Roger inference,
+generalized estimating equations (GEE) and dichotomized repeated-measures ANOVA
+on the same datasets, with paired Monte Carlo standard errors.
+
+**Results.** For the production model the model-based standard error exceeded
+the empirical standard deviation by `r pct(min(dec$kappa) - 1)` to
+`r pct(max(dec$kappa) - 1)` percent, and the test rejected at
+`r f3(min(dec$t1))` to `r f3(max(dec$t1))` under the null (5,000 replicates).
+The mean misfit accounted for about `r pct0(mean(ms_p))` percent of the excess
+with the original parameter set and about `r pct0(mean(ms_s))` percent with
+an earlier project set. A CR2 standard error gave size `r rr(crs$t1_cr2[crs$spec %in% e3])`
+and raised power by `r rr(als$d_est[als$spec %in% e3])` at one alternative cell.
+Kenward-Roger changed the standard error of the autoregressive fit by
+`r sprintf('%.3f', krc('sp_exp'))` percent. Dichotomizing the biomarker cost
+`r rr(dich, f2)` in power in a separate design, as the $2/\pi$ result predicts.
+
+**Conclusions.** The conservatism has a mean-model source and a covariance
+source, and neither shrinks with the number of participants in the analytic
+computation. A CR2 test moved the size toward 0.05. The recommended analysis
+A4b, which adds a baseline row, was consistent with calibration in stored runs
+of 500 trials. Larger A4b runs, the correlation encoding in the test-procedure
+comparison and the OL design are not yet done.
+
+# Introduction
+
+The linear mixed model is a standard tool for testing whether a covariate
+moderates an effect in longitudinal data [@laird1982; @diggle2002]. The
+quantity of interest is a fixed-effect interaction coefficient. Inference
+usually proceeds by a Wald test. The estimate is divided by a model-based
+standard error and referred to a $t$ distribution. The standard error is
+consistent only when the working model is correct. Two parts of the working
+model matter. One is the within-participant covariance. The other is the mean
+model.
+
+The consequences of a misspecified covariance are well established. The
+model-based standard error is then inconsistent, and the sandwich estimator
+repairs it [@eicker1967; @huber1967; @white1980; @white1982; @liang1986;
+@royall1986]. Gurka, Edwards and Muller [-@gurka2011] showed that an
+underspecified covariance biases mixed-model inference in large samples as
+well as small ones. Lu and Mehrotra [-@lu2010] and Gosho et al. [-@gosho2017]
+compared the sandwich, its small-sample corrections and Kenward-Roger inference
+in longitudinal trials. Luke [-@luke2017] evaluated the Type I error of
+Kenward-Roger and Satterthwaite tests.
+
+Less attention has gone to the mean model. When the fixed effects cannot
+follow the true mean trajectory, the residuals carry a systematic pattern. If
+many participants share that pattern, restricted maximum likelihood (REML)
+treats it as covariance. The variance parameters then absorb it, and the
+model-based standard error of a fixed effect changes. The sandwich argument of
+Section \@ref(sec-instruments) makes this precise.
+
+The setting is the power analysis of aggregated N-of-1 trials, in which a
+biomarker may moderate the response to a drug under carryover
+[@hendrickson2020; @zucker2010; @araujo2016]. The companion carryover paper
+recommends an analysis, A4b, with a baseline row, a data-chosen carryover
+half-life and a CR2 cluster-robust standard error [@pmsimstats-paper02]. The
+companion papers on test procedures and on calibration each reported a
+conservative model-based test in one design [@pmsimstats-paper08;
+@pmsimstats-paper10]. A third paper evaluates strategies outside the ladder of
+paper 02 [@pmsimstats-paper17]. This paper brings those results together and
+asks whether the cause of the conservatism is the same.
+
+We make three contributions. First, we compute $\kappa$ exactly from the
+data-generating mean and covariance, which separates the mean and covariance
+contributions without Monte Carlo error. Second, we show how the contributions change with the parameter set, the design, the sample size and the analysis. We report the CR2, Kenward-Roger and marginal-model remedies on the same datasets with paired Monte Carlo standard errors. Third, we place the
+recommended analysis A4b in that comparison with stored runs, and we say
+where those runs are too small to settle the point. Section \@ref(sec-setting)
+describes the setting. Section \@ref(sec-instruments) describes the diagnostic
+instruments. Section \@ref(sec-why) explains the conservatism. Section
+\@ref(sec-remedies) reports the remedies. Section \@ref(sec-power) reports power.
+Section \@ref(sec-procedures) compares test procedures. Section
+\@ref(sec-discussion) states the limits and Section \@ref(sec-conclusions)
+the conclusions.
+
+# Setting {#sec-setting}
+
+## Data-generating process and estimand
+
+The outcome is a baseline level minus three components: a time-varying
+component, a placebo-response component and a drug-response component. Each
+component follows a modified Gompertz mean curve and a first-order
+autoregressive correlation in calendar weeks with $\rho = 0.7$. The
+placebo-response variance scales with the design expectancy $\eta_t$, the
+participant's probability of being on drug as fixed by the design. It is 1 in
+open-label phases, 0.5 in blinded phases and 0 at baseline. The components are
+reductions in symptom severity, so interaction coefficients are negative under
+the alternative.
+
+The extended DGP of paper 01 adds three features to the original DGP of
+Hendrickson et al. [@hendrickson2020]. The correlation between the biomarker
+and the drug response decays at the carryover half-life. Carryover decays from
+the last on-drug mean. The generator stops on a covariance matrix that is not
+positive definite.
+The correlation encoding places the interaction in the correlation between the
+biomarker and the drug response, present on drug and absent off drug. The
+mean-shift encoding instead shifts the drug-response mean by the centered
+biomarker. At the null, $c_{bm} = 0$, the two encodings generate identical
+data under a common seed. The script that checks this
+(`check-null-architecture-equivalence.R`) has no stored output
+[RERUN R11: store the output of the architecture-equivalence check]. The
+estimand is the coefficient $\theta$ of the biomarker-by-drug term, with
+$\theta = 0$ under the null.
+
+## Studies used
+
+Table \@ref(tab:tab-studies) lists the stored studies that the paper uses. They
+differ in design, encoding, carryover, parameter set and cross-component
+correlation. The cross-component correlation is $c_1 = 0.2$ in papers 10 and 17
+and 0.1 in papers 08 and 09, with 0.05 across visits in papers 08 and 09. Paper
+07 uses 0.2 at the same visit and 0.1 across visits, as stated in paper 08. We do not
+compare cells of different studies one by one. Where a comparison across studies
+is made, the text says which settings differ.
+
+```{r tab-studies}
+st <- tibble(
+  Study = c('P10 null, ladder, CR2, GEE, Kenward-Roger',
+            'P10 alternative cell',
+            'P10, earlier project set',
+            'P17 A4b grid (A3b, A4b, GEE)',
+            'P17 slope factorial',
+            'P08 test procedures',
+            'P09 designs without dropout',
+            'P07 null, shared cell'),
+  Design = c('Hybrid', 'Hybrid', 'Hybrid', 'Hybrid', 'Hybrid',
+             'Two-path OL+BDC', 'CO, Hybrid, OL+BDC', 'OL+BDC'),
+  Encoding = c('Correlation', 'Correlation', 'Correlation', 'Correlation',
+               'Correlation', 'Mean shift', 'Mean shift', 'Both'),
+  `Half-life (wk)` = c('1', '1', '1', '0.5 and 1', '0.5', 'none', '0.5 on mean',
+                       'none'),
+  `Parameter set` = c('Original', 'Original', 'simcore2026', 'Original',
+                      'Original', 'Original', 'Original', 'Original'),
+  `$N$` = c('70', '70', '70', '35, 70', '35, 70', '25, 35, 70, 100', '70',
+            '70'),
+  Replicates = c('5,000 null', '3,000', '5,000 null', '500', '500',
+                 '2,000 null, 1,000 alt.', '1,000', '2,000 seeds'))
+tab(st, 'Stored studies used in this paper. P is paper. Replicates are per cell. The CR2 and GEE runs of P10 used 3,000 and 5,000 replicates.',
+    align = 'lllllll')
+```
+
+## Analysis labels
+
+Paper 02 labels its analyses A0b to A4b, and each includes a baseline row. The
+specifications of paper 10 map to them as Table \@ref(tab:tab-labels) shows. The
+recommended analysis A4b has the E2 form, an analysis half-life chosen by AIC
+on the model without the interaction, a CR2 test and the baseline row. A4 is
+A4b without the row.
+
+```{r tab-labels}
+lb <- tibble(
+  `Stored code` = c('E1, model-based', 'E1, CR2', 'E2, CR2', 'E3',
+                    'G9', 'E7null\\_cr2, G10', 'F1'),
+  Meaning = c('Binary drug state, model-based Wald test (A1b without the row)',
+              'Binary drug state, CR2 test (A2b without the row)',
+              'Exposure-decayed indicator at the true half-life, CR2 (A3b without the row)',
+              'Binary drug state plus a lagged just-off-drug indicator',
+              'E2 with the half-life chosen by AIC on the model that contains the interaction, CR2',
+              'A4b: half-life by AIC on the null model, REML refit, CR2, with the row',
+              'Half-life 0.2 week, design expectancy and its interaction, CR2 (belongs to M3)'))
+tab(lb, 'Analysis labels and stored codes.', align = 'll', scale = FALSE) |>
+  kableExtra::column_spec(2, width = '10cm')
+```
+
+# Diagnostic instruments {#sec-instruments}
+
+## A first-order decomposition of the rejection rate
+
+Let $\hat\theta$ estimate $\theta$ with model-based standard error
+$\widehat{\mathrm{SE}}$ and denominator degrees of freedom $\nu$. The Wald test
+rejects $H_0: \theta = 0$ at level $\alpha$ when $|T| > t_{\nu, 1-\alpha/2}$,
+with $T = \hat\theta / \widehat{\mathrm{SE}}$. Write
+\begin{equation}
+\hat\theta = \mu + \sigma Z^{\star}, \qquad \mu = \mathbb E(\hat\theta),
+\quad \sigma = \mathrm{SD}(\hat\theta),
+(\#eq:decomp)
+\end{equation}
+so that $Z^{\star}$ has mean zero and unit variance. Let
+$\kappa = \mathbb E(\widehat{\mathrm{SE}})/\sigma$ be the calibration ratio. If
+the variability of $\widehat{\mathrm{SE}}$ is neglected,
+\begin{equation}
+\alpha_{\mathrm{real}} \approx \Pr\bigl(|Z^{\star} + \delta| > \kappa\,
+t_{\nu, 1-\alpha/2}\bigr), \qquad \delta = \mu/\sigma.
+(\#eq:alpha)
+\end{equation}
+When $\delta = 0$, $Z^{\star}$ is normal and $\nu$ is large, this reduces to
+$\alpha_{\mathrm{real}} \approx 2\,\Phi(-\kappa\, t_{\nu, 1-\alpha/2})$. The
+quantities are the standard simulation performance measures: bias, the ratio of
+model-based to empirical standard error, and the rejection rate
+[@morris2019simulation]. Approximate degrees of freedom follow Satterthwaite
+[-@satterthwaite1946] and Kenward and Roger [-@kenward1997small].
+
+This is a first-order heuristic. It discards the variability of the standard
+error and its dependence on $\hat\theta$. We therefore also report the
+coefficient of variation of the standard error, $\mathrm{CV}(\widehat{\mathrm{SE}})$.
+When it is large, the closed form can fail even with $\kappa = 1$. Sections
+\@ref(sec-remedies) and \@ref(sec-procedures) show two such cases.
+
+## The calibration ratio under a misspecified mean and covariance
+
+Let $\hat\theta = \ell^\top\hat\beta$ for a contrast $\ell$, with $\hat\beta$ the
+generalized least squares estimate under a working covariance $V_0$ and
+fixed-effects design $X$. Clusters are independent, so every cross-product is a
+sum over participants. The model-based variance is
+$v_0 = \ell^\top (X^\top V_0^{-1} X)^{-1}\ell$. The true sampling variance is the
+sandwich
+\begin{equation}
+v = \ell^\top (X^\top V_0^{-1} X)^{-1}
+(X^\top V_0^{-1} S V_0^{-1} X)(X^\top V_0^{-1} X)^{-1}\ell
+(\#eq:vsand)
+\end{equation}
+[@white1980; @liang1986; @boos2013]. Here $S$ is the second moment of the outcome
+about the fitted working mean. When the mean model is correct, $S = V$, the true
+covariance. When it is not, $S = V + r r^\top$, with $r$ the misfit, the true mean
+minus the best-fitting working mean. In a design where every participant on a
+randomization path shares the visit schedule, $r$ is common to the participants
+of the path. REML estimates the variance parameters of $V_0$ by fitting $S$ and
+not $V$. A common misfit therefore enters the variance components. The
+calibration ratio is $\kappa^2 = v_0/v$ at the pseudo-true values of $V_0$ that
+minimize the Kullback-Leibler criterion $\log|V_0| + \mathrm{tr}(V_0^{-1} S)$
+[@white1982; @patterson1971; @harville1977].
+
+We compute $\kappa$ in this way from the DGP. At the null the biomarker is
+independent of the outcome with mean zero, so the information for the biomarker
+terms separates from the rest. The computation needs only the per-path mean and
+covariance, which the DGP supplies in closed form. It has no Monte Carlo error
+and does not depend on the number of participants. It excludes finite-sample
+REML terms by construction. It assumes equal allocation to paths, whereas the
+simulation allocates 18, 18, 17 and 17 participants.
+
+## Ladders of working covariance and of mean model
+
+The simulation ladder refits the same datasets under a working covariance crossed
+with a mean model. The covariance has four rungs: ordinary least squares (M0), a
+random intercept (M1), a continuous-time autoregressive residual alone (M2), and
+both (M3, the production model). The mean model has four levels. The first is the
+fitted mean of the analysis model, a linear trend plus the drug and biomarker
+terms. The second adds the design expectancy and its interaction with the
+biomarker. The third is a free mean for each visit. The fourth is the correct
+mean, a free mean for each path-by-visit cell in simulation and the true mean in
+the analytic computation. Every rung is fitted to the same data, so rungs are
+compared replicate by replicate.
+
+## Replicates and Monte Carlo error
+
+The decomposition and the ladder used 5,000 null replicates, the CR2 and
+alternative-cell runs 3,000, GEE 5,000, the Kenward-Roger check 2,000 and the
+sample-size gradient 1,500 per point. All null runs at $N = 70$ share one seed, so
+replicate $i$ is the same dataset in every run and comparisons are paired. A
+rejection rate $\hat\pi$ from $n$ replicates has Monte Carlo standard error
+$\sqrt{\hat\pi(1-\hat\pi)/n}$. A paired difference has MCSE equal to the standard
+deviation of the differences over $\sqrt n$. The MCSE of $\kappa$ is approximated
+by $\kappa/\sqrt{2(n-1)}$, which ignores the variability of the mean standard
+error.
+
+# Why the model-based test is conservative {#sec-why}
+
+## The standard error is too large
+
+We fitted M3 to the primary null cell for E1, E2 and E3 with the original
+parameter set (Hybrid, $N = 70$, half-life 1 week, 5,000 replicates). Table
+\@ref(tab:tab-decomp) gives the decomposition. The model-based standard error
+exceeded the empirical standard deviation, with $\kappa$ =
+`r f3(dk('E1','kappa'))`, `r f3(dk('E2','kappa'))` and `r f3(dk('E3','kappa'))`
+for E1, E2 and E3. The MCSE of each is about
+`r f3(kap_mcse(mean(dec$kappa), min(dec$n)))`. The Type I error was
+`r f3(dk('E1','t1'))`, `r f3(dk('E2','t1'))` and `r f3(dk('E3','t1'))`, each with
+MCSE about `r f4(max(dec$mcse_t1))`. Each was below 0.05 by an exact binomial
+test (largest $p$ `r ifelse(max(dec$bp) < 0.001, 'below 0.001', paste('=', f3(max(dec$bp))))`).
+
+```{r tab-decomp}
+t1 <- dec |>
+  transmute(Spec = spec, n = n,
+            `Mean est. (MCSE)` = sprintf('%+.3f (%.3f)', mean_est, mcse_est),
+            `$\\kappa$` = f3(kappa), `CV(SE)` = f3(cv_se),
+            `Type I (MCSE)` = sprintf('%.4f (%.4f)', t1, mcse_t1),
+            `Binom. $p$` = fp(bp), `Type I, $z$` = f4(t1z),
+            `Closed form` = f3(pred), df = sprintf('%.0f', df))
+tab(t1, 'First-order decomposition at the primary null cell, production model M3 with the fitted mean, original parameter set. Closed form is the size of Equation 3.2 at the observed $\\kappa$ and df.')
+```
+
+The other first-order quantities did not produce the conservatism. The degrees of
+freedom were about `r sprintf('%.0f', mean(dec$df))`, and a normal reference moved
+the Type I error by at most `r f4(max(abs(dec$t1z - dec$t1)))`. The closed form
+predicted `r f3(min(dec$pred))` to `r f3(max(dec$pred))`, against the observed
+`r f3(min(dec$t1))` to `r f3(max(dec$t1))`. Each prediction exceeded its observed
+value by `r sprintf('%.1f', min((dec$pred - dec$t1) / dec$mcse_t1))` to
+`r sprintf('%.1f', max((dec$pred - dec$t1) / dec$mcse_t1))` MCSE. The three
+errors share a direction because the three specifications were fitted to the
+same datasets.
+
+The mean estimate was `r fs(min(dec$mean_est))` to `r fs(max(dec$mean_est))`,
+`r sprintf('%.1f', min(abs(dec$mean_est) / dec$mcse_est))` to
+`r sprintf('%.1f', max(abs(dec$mean_est) / dec$mcse_est))` MCSE from zero. This is
+one chance fluctuation. At $c_{bm} = 0$ the biomarker is symmetric about its mean
+and independent of the outcome. Reflecting it changes the sign of $\hat\theta$ and
+leaves the variance estimates unchanged, so $\mathbb E(\hat\theta) = 0$ exactly.
+
+## A mean-model part and a covariance part
+
+We computed the population $\kappa$ for every combination of mean model and
+working covariance. For E1 under M3 it was `r f3(akv('E1','M3','fitted'))`
+against `r f3(dk('E1','kappa'))` simulated. The pseudo-true $\rho_a$ was
+`r f3(akv('E1','M3','fitted','rho_a'))` against a simulated median of
+`r f3(median(r13$rho_a[r13$spec == 'E1' & r13$mean_model == 'fitted']))`. A check
+DGP whose covariance is exactly a random intercept plus an autoregressive residual
+returned $\kappa$ = `r f3(dan$homo_check$kappa[1])`, the true value.
+
+```{r tab-analytic}
+ta <- ak |>
+  filter(spec == 'E2', dgp == 'refined') |>
+  mutate(Mean = recode(mean_model, fitted = 'Fitted',
+                       expect = 'Fitted + expectancy', visit = 'Free per visit',
+                       correct = 'Correct')) |>
+  select(Mean, model, kappa) |>
+  pivot_wider(names_from = model, values_from = kappa) |>
+  mutate(across(c(M0, M1, M2, M3), f3))
+tab(ta, 'Population calibration ratio $\\kappa$ for E2, computed exactly from the DGP, by mean model and working covariance (M0 independence, M1 random intercept, M2 autoregressive residual, M3 both). Original parameter set. E1 and E3 are within 0.01 of E2 at M3 and are in the data file.', scale = FALSE)
+```
+
+With the fitted mean, M3 had $\kappa$ = `r rr(akr('M3','fitted'))` over E1 to E3. With
+a correct mean it had `r rr(akr('M3','correct'))`. Correcting the mean removed
+`r rr(100 * ms_p, function(x) sprintf('%.0f', x))` percent of the excess over 1. The
+working covariance accounts for the rest. We removed the mean misfit first and did
+not compute the other order. The remainder comes from the placebo-response
+variance, which changes with the design expectancy and so departs from a random
+intercept plus an autoregressive residual. A free mean per visit gave `r rr(akr('M3','visit'))`, close to the correct mean. Adding the expectancy terms to the
+fitted mean gave `r rr(akr('M3','expect'))` and did not help, because the
+expectancy takes two values and cannot follow the curved means.
+
+A paired simulation checked the analytic result. In `r fn(nrow(orw))` replicates, M3
+for E1 was fitted twice to each dataset, once to $Y_{it}$ and once to $Y_{it}$ minus
+its true path-by-visit mean. $\kappa$ fell from `r f3(or_k_f)` to `r f3(or_k_o)`, a
+paired difference of `r f3(or_k_f - or_k_o)` with bootstrap standard error
+`r f4(or_k_se)`. The Type I error changed by `r fs(or_t1$est)` (MCSE `r f4(or_t1$mcse)`).
+
+## The split depends on the parameter set
+
+The earlier project parameter set (simcore2026) gives a different split. Table
+\@ref(tab:tab-sets) reports the analytic and simulated quantities for both sets,
+which come from two stored runs of the same drivers. With the earlier set the
+correct-mean $\kappa$ of M3 was `r rr(akr('M3','correct', a = S$dan$kappa))`, so the
+mean misfit accounted for `r rr(100 * ms_s, function(x) sprintf('%.0f', x))` percent
+of the excess. With the original set it accounted for
+`r rr(100 * ms_p, function(x) sprintf('%.0f', x))` percent. The fitted-mean $\kappa$ was
+similar in the two sets (`r f3(akv('E2','M3','fitted'))` and
+`r f3(akv('E2','M3','fitted', a = S$dan$kappa))` for E2). The attribution changes and
+the total does not. We therefore report the split for both sets and do not state a
+single share.
+
+```{r tab-sets}
+decS <- dec_fun(S$d13$results |> filter(converged))
+set_row <- function(lbl, A, dec_, crs_, als_) {
+  tibble(
+    Set = lbl,
+    `$\\kappa$ fitted` = f3(akv('E2', 'M3', 'fitted', a = A$kappa)),
+    `$\\kappa$ correct` = f3(akv('E2', 'M3', 'correct', a = A$kappa)),
+    `Mean share` = sprintf('%.0f\\%%', 100 * mean_share(A$kappa)[2]),
+    `Sim. $\\kappa$` = f3(dec_$kappa[dec_$spec == 'E2']),
+    `Size model (MCSE)` = sprintf('%.4f (%.4f)', dec_$t1[dec_$spec == 'E2'],
+                                  dec_$mcse_t1[dec_$spec == 'E2']),
+    `Size CR2 (MCSE)` = sprintf('%.4f (%.4f)', crs_$t1_cr2[crs_$spec == 'E2'],
+                                crs_$mcse_cr2[crs_$spec == 'E2']),
+    `Power gain, CR2` = sprintf('%+.3f (%.4f)', als_$d_est[als_$spec == 'E2'],
+                                als_$d_mcse[als_$spec == 'E2']))
+}
+tb <- bind_rows(
+  set_row('Original (5,000 null; 3,000 CR2 and alt.)', dan, dec, crs, als),
+  set_row('simcore2026 (same drivers)', S$dan, decS, crsS, alsS))
+tab(tb, 'Decomposition for E2 under two parameter sets, Hybrid, $N = 70$. Mean share is the fraction of the excess $\\kappa - 1$ removed by a correct mean. Power gain is CR2 minus model-based power at $c_{bm} = 0.45$ with paired MCSE.')
+```
+
+The decomposition is stored for both sets, so the requirement of docs/98 to report
+it side by side is met by existing runs. Whether the split also depends on the
+design, the half-life and the encoding is open [RERUN R4: decomposition in the four
+designs, both encodings and $N$ = 35, 70 and 140, at both parameter sets].
+
+## Removing the residual correlation reverses the error
+
+The ladder shows what removing the residual correlation does. The population
+$\kappa$ of M1 was `r rr(akr('M1','fitted'))` with the fitted mean and
+`r rr(akr('M1','correct'))` with a correct mean. M1 was therefore anti-conservative
+with either mean. In simulation with the fitted mean, M1 rejected at
+`r f3(lv('E1','M1','t1'))` for E1 and `r f3(lv('E2','M1','t1'))` (MCSE
+`r f4(lv('E2','M1','mcse'))`) for E2. The mean misfit raised the $\kappa$ of M1 by
+`r rr(m1_gain)`, which offset only a small part of its anti-conservatism. The paired
+difference in Type I error between M1 and M3 for E1 was `r fs(pd_m1m3$est)` (MCSE
+`r f4(pd_m1m3$mcse)`). A random-intercept-only model therefore does not repair the
+test. It reverses the direction of the error. Ordinary least squares (M0) had
+$\kappa$ near `r f2(lv('E1','M0','kappa'))` because it charges a within-participant
+contrast with the between-participant variance [@neuhaus1998; @scott1982]. Table
+\@ref(tab:tab-ladder) gives the simulated ladder.
+
+```{r tab-ladder}
+lab_mod <- c(M0 = 'OLS', M1 = 'Random intercept', M2 = 'Autoregressive residual',
+             M3 = 'Both (production)')
+t2 <- lad |>
+  filter(spec %in% c('E1', 'E2')) |>
+  mutate(Mean = recode(mean_model, fitted = 'Fitted',
+                       expect = 'Fitted + expectancy', visit = 'Free per visit',
+                       satur = 'Free per path and visit'),
+         cell = sprintf('%.3f / %.4f (%.4f)', kappa, t1, mcse)) |>
+  select(Mean, model, spec, cell) |>
+  pivot_wider(names_from = spec, values_from = cell) |>
+  mutate(Covariance = lab_mod[model]) |>
+  arrange(Mean, model) |>
+  select(Mean, Model = model, Covariance, E1, E2)
+tab(t2, 'Simulated ladder at the primary null cell, 5,000 replicates, original parameter set. Entries are $\\kappa$ / Type I error (MCSE). The same datasets are refitted in each row.',
+    col.names = c('Mean', 'Model', 'Covariance', 'E1', 'E2'))
+```
+
+## The excess does not shrink with the number of participants
+
+Table \@ref(tab:tab-grad) reports M3 at $N$ = 35, 70, 140 and 280, with 1,500
+replicates per point. The weighted slope of $\kappa$ on $\log_2 N$ was
+`r f3(sl('E1','slope'))` (95 percent interval `r f3(sl('E1','lo'))` to
+`r f3(sl('E1','hi'))`) for E1, `r f3(sl('E2','slope'))` (`r f3(sl('E2','lo'))` to
+`r f3(sl('E2','hi'))`) for E2 and `r f3(sl('E3','slope'))` (`r f3(sl('E3','lo'))` to
+`r f3(sl('E3','hi'))`) for E3. The intervals include zero and are wide enough to
+include a change of 0.01 per doubling. The gradient shows that no large
+finite-sample REML term is present. It cannot resolve a small one. The evidence
+that the excess is asymptotic is the analytic computation, which does not depend on
+$N$.
+
+```{r tab-grad}
+t3 <- grad |>
+  mutate(cell = sprintf('%.3f / %.3f (%.3f)', kappa, t1, mcse)) |>
+  select(N, spec, cell) |>
+  pivot_wider(names_from = spec, values_from = cell)
+tab(t3, 'Sample-size gradient, production model M3 with the fitted mean, 1,500 replicates per point, original parameter set. Entries are $\\kappa$ / Type I error (MCSE). The MCSE of each $\\kappa$ is about 0.02.',
+    col.names = c('$N$', 'E1', 'E2', 'E3'))
+```
+
+## The recommended analysis A4b
+
+Paper 17 fitted A4b with the baseline row in stored runs that include the primary
+cell of paper 10 (Hybrid, $N = 70$, half-life 1 week, original parameter set) and
+three neighbors. Each cell has 500 trials, so the MCSE of a rejection rate near 0.05
+is about 0.010 and the MCSE of $\kappa$ is about 0.03. Table \@ref(tab:tab-a4b)
+gives the results for A3b (the E2 form with CR2 and the row), A4b and a GEE.
+
+```{r tab-a4b}
+cells <- expand.grid(th = c(1, 0.5), n = c(35, 70))
+mk <- function(m) {
+  map_dfr(seq_len(nrow(cells)), function(i) {
+    th <- cells$th[i]; n <- cells$n[i]
+    tibble(`Half-life` = th, N = n, Analysis = m,
+           `Size (MCSE)` = sprintf('%.3f (%.3f)', g17(th, n, 0, m),
+                                   g17(th, n, 0, m, 'mcse')),
+           `$\\kappa$ null` = f3(g17(th, n, 0, m, 'kappa')),
+           `Power (MCSE)` = sprintf('%.3f (%.3f)', g17(th, n, 0.45, m),
+                                    g17(th, n, 0.45, m, 'mcse')),
+           `$\\kappa$ alt.` = f3(g17(th, n, 0.45, m, 'kappa')))
+  })
+}
+ta4 <- bind_rows(mk('A3b'), mk('A4b')) |> arrange(`Half-life`, N, Analysis)
+tab(ta4, 'A3b and A4b with the baseline row, Hybrid design, correlation encoding, original parameter set, 500 trials per cell (stored run of paper 17, script 01-run-baseline-row.R, study gee). Size is at $c_{bm} = 0$ and power at $c_{bm} = 0.45$.')
+```
+
+At the primary cell of paper 10 (half-life 1 week, $N = 70$), A4b rejected at
+`r mc(g17(1, 70, 0, 'A4b'), g17(1, 70, 0, 'A4b', 'mcse'))` under the null with
+$\kappa$ = `r f3(g17(1, 70, 0, 'A4b', 'kappa'))`. A3b rejected at
+`r mc(g17(1, 70, 0, 'A3b'), g17(1, 70, 0, 'A3b', 'mcse'))`. Over the eight null
+cells of Table \@ref(tab:tab-a4b) the A4b rate was `r rr(sapply(1:4, function(i)
+g17(cells$th[i], cells$n[i], 0, 'A4b')))` and its $\kappa$ was
+`r rr(sapply(1:4, function(i) g17(cells$th[i], cells$n[i], 0, 'A4b', 'kappa')))`. These
+values are consistent with calibration. They cannot show it, because 500 trials
+resolve a rate only to about 0.02. In the same cell with the model-based test and no
+row, paper 10 found $\kappa$ near 1.06 and size of
+`r rr(dec$t1[dec$spec %in% c('E2')])` (Table \@ref(tab:tab-decomp)).
+
+The same cell without the row and with CR2 gives a reference. In paper 10, E2
+with CR2 and no row had size `r mc(cv('E2','t1_cr2'), cv('E2','mcse_cr2'))` and
+$\kappa$ = `r f3(cv('E2','k_cr2'))` (3,000 replicates). A3b, which adds the row,
+had size `r mc(g17(1, 70, 0, 'A3b'), g17(1, 70, 0, 'A3b', 'mcse'))` and $\kappa$ =
+`r f3(g17(1, 70, 0, 'A3b', 'kappa'))` (500 trials). The runs use different seeds and
+trial counts. The $\kappa$ difference of `r f3(cv('E2','k_cr2') - g17(1, 70, 0, 'A3b', 'kappa'))` is about
+`r sprintf('%.1f', (cv('E2','k_cr2') - g17(1, 70, 0, 'A3b', 'kappa')) / sqrt(kap_mcse(0.95, 500)^2 + kap_mcse(1, 3000)^2))`
+combined MCSE. We cannot say from these runs whether the row changes the
+calibration of the CR2 test in this cell. The paired comparison needs the
+same trials [RERUN R1].
+
+Under the alternative the A4b $\kappa$ was `r rr(sapply(1:4, function(i)
+g17(cells$th[i], cells$n[i], 0.45, 'A4b', 'kappa')))`. It was lowest at half-life 1
+week and $N = 70$, `r f3(g17(1, 70, 0.45, 'A4b', 'kappa'))`, where the CR2 standard
+error was about `r pct0(1 - g17(1, 70, 0.45, 'A4b', 'kappa'))` percent below the
+empirical standard deviation. Section \@ref(sec-remedies) returns to that shortfall.
+In a different cell with generated patient slopes, the baseline row left the null
+rate and $\kappa$ of A4 almost unchanged. The null rate was
+`r f3(slr('A4_norow', 0))` (n = 1,000, MCSE `r f3(slr('A4_norow', 0, 'mcse'))`) without
+the row and `r f3(slr('A4b', 0))` (MCSE `r f3(slr('A4b', 0, 'mcse'))`) with it, and
+$\kappa$ was `r f3(slr('A4_norow', 0, 'kappa'))` and `r f3(slr('A4b', 0, 'kappa'))`.
+
+The stored A4b runs are small, use one design and do not appear in the ladder of paper
+10. [RERUN R1: fit A4b with the baseline row in the paper 10 ladder at 3,000 to 5,000
+replicates on the paper 10 seeds, with size, $\kappa$ and power] [RERUN R2: exact
+population $\kappa$ of the model with the baseline row]
+
+# Remedies {#sec-remedies}
+
+## The CR2 cluster-robust standard error
+
+We replaced the model-based standard error of M3 by the CR2 bias-reduced standard
+error, clustered on participant, with Satterthwaite degrees of freedom
+[@bell2002; @pustejovsky2018], computed with `clubSandwich`. Let $\tilde e_i$ and
+$\tilde X_i$ be the residuals and design of participant $i$ after the
+generalized-least-squares transformation $\hat V_0^{-1/2}$, and $H_{ii}$ the
+corresponding block of the hat matrix. The cluster-robust variance is
+\begin{equation}
+\hat V_{\mathrm{CR}} = (\tilde X^\top \tilde X)^{-1}
+  \Bigl(\textstyle\sum_i \tilde X_i^\top A_i\,\tilde e_i \tilde e_i^\top
+  A_i \tilde X_i\Bigr)(\tilde X^\top \tilde X)^{-1},
+(\#eq:vcr)
+\end{equation}
+and CR2 sets $A_i = (I - H_{ii})^{-1/2}$ [@mackinnon1985; @pustejovsky2018]. The
+choice $A_i = (I - H_{ii})^{-1}$ is the estimator of Mancl and DeRouen
+[-@mancl2001covariance]. The point estimate and the model are unchanged.
+
+At the primary null cell the CR2 $\kappa$ was `r rr(crs$k_cr2[crs$spec %in% e3])`
+and the Type I error was `r f4(cv('E1','t1_cr2'))`, `r f4(cv('E2','t1_cr2'))` and
+`r f4(cv('E3','t1_cr2'))` for E1, E2 and E3 (3,000 replicates, MCSE about
+`r f4(max(crs$mcse_cr2[crs$spec %in% e3]))`). These are
+`r sprintf('%+.2f', cv('E1','z_cr2'))`, `r sprintf('%+.2f', cv('E2','z_cr2'))` and
+`r sprintf('%+.2f', cv('E3','z_cr2'))` binomial standard errors from 0.05. The
+smallest exact binomial $p$ was `r fp(min(crs$bp_cr2[crs$spec %in% e3]))`. No rate
+differed from 0.05 at the 0.05 level, but all three were below it. The paired
+increase over the model-based test was `r fs(cv('E1','d_est'))`, `r fs(cv('E2','d_est'))`
+and `r fs(cv('E3','d_est'))` with paired MCSE `r f4(cv('E1','d_mcse'))`,
+`r f4(cv('E2','d_mcse'))` and `r f4(cv('E3','d_mcse'))`. The CR2 computation failed in
+`r cr_fail$fail[cr_fail$spec == 'E1']`, `r cr_fail$fail[cr_fail$spec == 'E2']` and
+`r cr_fail$fail[cr_fail$spec == 'E3']` of the `r fn(dcr$n_reps)` replicates, and
+these are excluded.
+
+The closed form does not reproduce the CR2 rates. At the observed $\kappa$ and mean
+degrees of freedom it predicts `r rr(2 * pnorm(-crs$k_cr2[crs$spec %in% e3] *
+qt(0.975, crs$df[crs$spec %in% e3])))`, against the observed
+`r rr(crs$t1_cr2[crs$spec %in% e3])`, a difference of
+`r rr((crs$t1_cr2[crs$spec %in% e3] - 2 * pnorm(-crs$k_cr2[crs$spec %in% e3] * qt(0.975, crs$df[crs$spec %in% e3]))) / crs$mcse_cr2[crs$spec %in% e3], function(x) sprintf('%.1f', x))` MCSE.
+The coefficient of variation of the CR2 standard error was `r rr(crs$cv_cr2[crs$spec %in% e3], f2)`, against `r rr(dec$cv_se, f2)` for
+the model-based one. The Satterthwaite reference absorbs that variability with
+`r sprintf('%.0f', mean(crs$df[crs$spec %in% e3]))` degrees of freedom (5th to 95th
+percentile `r sprintf('%.0f', min(crs$df_q05[crs$spec %in% e3]))` to
+`r sprintf('%.0f', max(crs$df_q95[crs$spec %in% e3]))`), far below the model-based
+`r sprintf('%.0f', mean(dec$df))`. The paths differ in their on-drug fraction, so
+participants have uneven leverage on the interaction contrast, which is the likely
+source [@carter2017; @imbens2016]. This is the first case in which the first-order
+decomposition fails.
+
+With the earlier parameter set the CR2 rates were `r f4(cvS('E1','t1_cr2'))`,
+`r f4(cvS('E2','t1_cr2'))` and `r f4(cvS('E3','t1_cr2'))` (3,000 replicates), so the remedy
+does not depend on the split of Section \@ref(sec-why).
+
+```{r tab-cr2}
+t4 <- crs |>
+  filter(spec %in% c(e3, 'G9')) |>
+  left_join(cr_fail |> select(spec, fail), by = 'spec') |>
+  transmute(Spec = spec, n = n, Failed = fail,
+            `$\\kappa$ model` = f3(k_mod), `$\\kappa$ CR2` = f3(k_cr2),
+            `Type I model (MCSE)` = sprintf('%.4f (%.4f)', t1_mod, mcse_mod),
+            `Type I CR2 (MCSE)` = sprintf('%.4f (%.4f)', t1_cr2, mcse_cr2),
+            `CR2 $-$ model` = sprintf('%+.4f (%.4f)', d_est, d_mcse),
+            `CR2 df` = sprintf('%.1f', df))
+tab(t4, 'CR2 at the primary null cell, M3 with the fitted mean, original parameter set. G9 is the selection analysis. Failed counts replicates with a failed fit or CR2 computation. The difference is paired with its MCSE.')
+```
+
+## Selection of the half-life
+
+The selection analysis (G9) chooses the half-life by AIC on a model that contains
+the interaction. Its CR2 rate was `r f4(cv('G9','t1_cr2'))` (MCSE
+`r f4(cv('G9','mcse_cr2'))`), and its paired excess over the CR2 test of E2 was
+`r fs(g9_e2$est)` (MCSE `r f4(g9_e2$mcse)`, n = `r fn(g9_e2$n)`). A4b selects on the
+model without the interaction. Its stored size is in Table \@ref(tab:tab-a4b). The
+test that selects on the null model and its bootstrap calibration belong to M3.
+
+In the reference cell of paper 02 (Hybrid, $N = 70$, $c_{bm} = 0.45$, half-life 1
+week) paper 17 resampled each trial from the fitted interaction model and repeated
+the whole A4b procedure, selection included. The normal interval with the CR2
+standard error covered the true value in `r f3(bc17$coverage[bc17$interval == 'cr2_normal'])`
+of `r bc17$n[1]` trials (MCSE `r f3(bc17$mcse[bc17$interval == 'cr2_normal'])`). The
+bootstrap-SE interval covered in `r f3(bc17$coverage[bc17$interval == 'boot_se'])`
+(MCSE `r f3(bc17$mcse[bc17$interval == 'boot_se'])`) and was
+`r pct0(bc17$mean_width[bc17$interval == 'boot_se'] / bc17$mean_width[bc17$interval == 'cr2_normal'] - 1)`
+percent wider. The mean CR2 standard error was `r f2(bc17$mean_se[1])` against an
+empirical standard deviation of `r f2(bc17$sd_est[1])`, which is
+`r pct0(1 - bc17$mean_se[1] / bc17$sd_est[1])` percent smaller. The cell is the one with
+the lowest $\kappa$ in Table \@ref(tab:tab-a4b). It is one cell
+[RERUN R7: selection-aware interval and slope factorial at OL+BDC and a second
+half-life, original parameter set].
+
+## Kenward-Roger and other degrees-of-freedom corrections
+
+Kenward-Roger inference is not available in R for a model with a random intercept and
+a spatial residual. We therefore checked it on the M2 rung, which has no random
+intercept, with `mmrm` [@mmrm2026]. On the exponential covariance, Kenward-Roger
+changed the interaction standard error by `r sprintf('%.3f', krc('sp_exp'))` percent on average,
+and on the unstructured covariance by `r f2(krc('us'))` percent (2,000 replicates,
+Table \@ref(tab:tab-kr)). With Kenward-Roger, the unstructured covariance still
+rejected at `r f4(kv('us','Kenward-Roger','E1','t1'))` and
+`r f4(kv('us','Kenward-Roger','E3','t1'))` for E1 and E3, which is
+`r f2(kv('us','Kenward-Roger','E1','z'))` and `r f2(kv('us','Kenward-Roger','E3','z'))`
+MCSE above 0.05. This agrees with Gosho et al. [-@gosho2017]. A
+degrees-of-freedom correction inflates the variance or lowers the degrees of freedom.
+It cannot repair a test whose standard error is already too large. The `gls` fit of M2
+and the `mmrm` exponential fit are nominally the same model. The ratio of their mean
+standard errors was `r rr(gm_new$ratio, f4)` over E1 to E3 in this run, and the same in
+the run with the earlier set. Docs/98 records a 2 percent difference between the two
+engines. We did not find it in the stored files and do not know which run it came from
+[RERUN R10: reconcile the gls versus mmrm standard error difference recorded in docs/98].
+
+```{r tab-kr}
+tkr <- krs |>
+  mutate(Covariance = recode(cov, sp_exp = 'Exponential (M2)', us = 'Unstructured')) |>
+  arrange(desc(cov == 'sp_exp'), method, spec) |>
+  transmute(Covariance, Method = method, Spec = spec, `$\\kappa$` = f3(kappa),
+            df = sprintf('%.0f', df), `Type I (MCSE)` = sprintf('%.4f (%.4f)', t1, mcse))
+tab(tkr, 'Kenward-Roger against Satterthwaite in mmrm at the primary null cell, 2,000 replicates, original parameter set. The exponential fit has no random intercept and is the M2 rung, not the production model M3.',
+    longtable = FALSE)
+```
+
+Kenward-Roger on M3, a parametric-bootstrap reference and the design dependence of the
+correction were not run [RERUN R5: Kenward-Roger on M3, parametric-bootstrap reference
+distribution, and the design-dependence stages 4b and 5 of the examination plan].
+
+## Design dependence
+
+Paper 09 ran the model-based and CR2 tests in three designs with no dropout, the
+mean-shift encoding, a half-life of 0.5 week on the drug-response mean and $N = 70$
+(1,000 datasets per cell, analysis half-life 0). Table \@ref(tab:tab-design) gives the
+results. The model-based test was conservative in the Hybrid and OL+BDC designs, with
+$\kappa$ = `r f3(q09('Hybrid', 'null', 'mb', 'kappa'))` and
+`r f3(q09('OLBDC', 'null', 'mb', 'kappa'))`. It was not conservative in the CO design,
+where $\kappa$ was `r f3(q09('CO', 'null', 'mb', 'kappa'))` and the size was
+`r mc(q09('CO', 'null', 'mb', 'rej'), q09('CO', 'null', 'mb', 'mcse_rej'))`. The CR2
+test had size `r rr(c(q09('CO', 'null', 'cr2', 'rej'), q09('Hybrid', 'null', 'cr2', 'rej'), q09('OLBDC', 'null', 'cr2', 'rej')))`
+across the designs. In the OL+BDC design it was
+`r mc(q09('OLBDC', 'null', 'cr2', 'rej'), q09('OLBDC', 'null', 'cr2', 'mcse_rej'))`, with
+$\kappa$ = `r f3(q09('OLBDC', 'null', 'cr2', 'kappa'))`. The direction of the
+model-based error therefore depends on the design. The CR2 standard error moved
+$\kappa$ below 1 in the CO and OL+BDC designs. We have no OL design and no covariance
+encoding in this comparison [RERUN R13: the null and alternative cells of Sections
+\@ref(sec-why) to \@ref(sec-remedies) in all four designs, both encodings, $N$ = 35, 70 and
+140].
+
+```{r tab-design}
+td <- map_dfr(c('CO', 'Hybrid', 'OLBDC'), function(d) {
+  tibble(Design = d,
+         `Size model` = mc(q09(d, 'null', 'mb', 'rej'), q09(d, 'null', 'mb', 'mcse_rej')),
+         `$\\kappa$ model` = f3(q09(d, 'null', 'mb', 'kappa')),
+         `Size CR2` = mc(q09(d, 'null', 'cr2', 'rej'), q09(d, 'null', 'cr2', 'mcse_rej')),
+         `$\\kappa$ CR2` = f3(q09(d, 'null', 'cr2', 'kappa')),
+         `Power model` = mc(q09(d, 'alt', 'mb', 'rej'), q09(d, 'alt', 'mb', 'mcse_rej')),
+         `Power CR2` = mc(q09(d, 'alt', 'cr2', 'rej'), q09(d, 'alt', 'cr2', 'mcse_rej')))
+})
+tab(td, 'Model-based and CR2 tests by design, mean-shift encoding, $N = 70$, half-life 0.5 week on the mean, no dropout, 1,000 datasets per cell (stored run of paper 09, original parameter set). Power is at $c_{bm} = 0.45$.')
+```
+
+# Power at the alternative {#sec-power}
+
+## The cost and gain of CR2
+
+We repeated the comparison at $c_{bm} = 0.45$ with the correlation encoding, the same
+design and $N = 70$ (3,000 replicates). The model-based $\kappa$ was
+`r rr(als$k_mod[als$spec %in% e3])` and the CR2 $\kappa$ `r rr(als$k_cr2[als$spec %in% e3])`.
+Model-based power was `r mc(av('E1','t1_mod'), av('E1','mcse_mod'))`,
+`r mc(av('E2','t1_mod'), av('E2','mcse_mod'))` and `r mc(av('E3','t1_mod'), av('E3','mcse_mod'))`
+for E1, E2 and E3. CR2 raised power by `r fs(av('E1','d_est'))`, `r fs(av('E2','d_est'))` and
+`r fs(av('E3','d_est'))` (paired MCSE `r f4(av('E1','d_mcse'))`, `r f4(av('E2','d_mcse'))` and
+`r f4(av('E3','d_mcse'))`). On the `r fn(a21m$n)` replicates in which all three
+specifications succeeded, the paired power advantage of E2 over E1 was `r fs(a21m$est)`
+(MCSE `r f4(a21m$mcse)`) under the model-based test and `r fs(a21c$est)`
+(MCSE `r f4(a21c$mcse)`) under CR2. The advantage of E2 over E3 was `r fs(a23m$est)`
+(MCSE `r f4(a23m$mcse)`) and `r fs(a23c$est)` (MCSE `r f4(a23c$mcse)`). CR2 left the order of
+the specifications unchanged. This is one cell with the original parameter set. With the
+earlier set the CR2 gain was `r fs(avS('E2','d_est'))` (MCSE `r f4(avS('E2','d_mcse'))`) for E2.
+
+The sign of the CR2 power difference is not the same in every study. In paper 08 (mean-shift
+encoding, two-path OL+BDC) CR2 power minus model-based power was
+`r paste(fs(pw8('lme_cr2') - pw8('lme')), collapse = ', ')` at $N$ = 25, 35, 70 and 100, with 1,000 replicates
+per cell and MCSE about 0.011. It was negative only at $N$ = 25. In paper 09 (mean-shift encoding,
+$N = 70$) the difference was `r fs(q09('CO', 'alt', 'cr2', 'rej') - q09('CO', 'alt', 'mb', 'rej'))`,
+`r fs(q09('Hybrid', 'alt', 'cr2', 'rej') - q09('Hybrid', 'alt', 'mb', 'rej'))` and
+`r fs(q09('OLBDC', 'alt', 'cr2', 'rej') - q09('OLBDC', 'alt', 'mb', 'rej'))` in the CO, Hybrid and OL+BDC designs
+(1,000 datasets, MCSE about 0.012 for each rate, paired MCSE not stored in the cell summaries).
+In the CO design the model-based test had size above 0.05, so part of its power was not valid power
+(Table \@ref(tab:tab-design)). The CR2 gain under the correlation encoding in the Hybrid design
+was positive. We cannot yet say whether the sign under the mean-shift encoding in the Hybrid design
+differs because of the encoding or the other settings that differ between papers 09 and 10
+[RERUN R13: the CR2 power comparison in four designs under both encodings].
+
+## Power of A4b and of a marginal model
+
+In the cells of Table \@ref(tab:tab-a4b), A4b was within
+`r f3(max(abs(sapply(1:4, function(i) g17(cells$th[i], cells$n[i], 0.45, 'A4b') -
+g17(cells$th[i], cells$n[i], 0.45, 'A3b')))))` of A3b at $c_{bm} = 0.45$. A4b selects the half-life
+and A3b is given the true one. The differences are within the Monte Carlo error of 500
+trials (MCSE about 0.02), so these cells show no cost of selecting the half-life by AIC on the
+null model and cannot exclude a small one. A Gaussian GEE with an
+exchangeable working correlation and the Mancl-DeRouen variance, fitted with the row
+and the true half-life, was less powerful than A3b in all four alternative cells, by
+`r f3(min(sapply(1:4, function(i) g17(cells$th[i], cells$n[i], 0.45, 'A3b') - g17(cells$th[i], cells$n[i], 0.45, 'GEE'))))`
+to `r f3(max(sapply(1:4, function(i) g17(cells$th[i], cells$n[i], 0.45, 'A3b') - g17(cells$th[i], cells$n[i], 0.45, 'GEE'))))`.
+The largest difference was at half-life 0.5 week and $N = 70$ (`r f3(g17(0.5, 70, 0.45, 'GEE'))`
+against `r f3(g17(0.5, 70, 0.45, 'A3b'))`). The likely reason is that an exchangeable
+correlation discards the serial structure that the autoregressive residual uses. We did not
+test that reason with an AR(1) working correlation [RERUN R9: GEE and MMRM with the
+baseline row and an AR(1) working correlation in one engine].
+
+## The baseline row
+
+In the cell with generated patient slopes (Hybrid, $N = 70$, half-life 0.5 week, $c_{bm}
+= 0.45$, 1,000 trials), the row raised the power of A4 from
+`r mc(slr('A4_norow', 0.45), slr('A4_norow', 0.45, 'mcse'))` to
+`r mc(slr('A4b', 0.45), slr('A4b', 0.45, 'mcse'))` on the same trials. A run of random-effect structures with the earlier set has four cells. The row raised the power of A4b-full from
+`r f3(rer('A4bfull_norow', 0.45, 35))` to `r f3(rer('A4bfull', 0.45, 35))` at $N = 35$ and
+from `r f3(rer('A4bfull_norow', 0.45, 70))` to `r f3(rer('A4bfull', 0.45, 70))` at $N = 70$
+(500 trials, MCSE about 0.013 to 0.022). In these trials the row is the participant's latent
+baseline level and has no visit-level noise. A baseline measured as a visit has its own
+variation, and paper 02 found lower power with a generated visit at $\rho$ = 0.5 and 0.7.
+The gains are therefore upper bounds for a trial with a noisy baseline. No stored A4b run has a noisy-baseline arm
+[RERUN R1: include a noisy-baseline arm in the A4b runs].
+
+## Random slopes and random-effect structures
+
+A random slope on time could recover power that a random intercept misses. We ran a factorial of
+the slope standard deviation in the generator (0, 0.15, 0.3, 0.6), $N$ = 35 and 70 and
+$c_{bm}$ = 0 and 0.45, with 500 trials per cell. The random slope changed the rejection rate
+of A4b by at most `r f3(max(abs(sfw$reject_A4brs - sfw$reject_A4b)))`. The A4b null rate was
+`r rr(sfw$reject_A4b[sfw$c_bm == 0])` across the eight null cells (MCSE about 0.010) and
+its power was `r rr(sfw$reject_A4b[sfw$c_bm == 0.45 & sfw$N == 35])` at $N = 35$ and
+`r rr(sfw$reject_A4b[sfw$c_bm == 0.45 & sfw$N == 70])` at $N = 70$, with no visible trend in
+the slope standard deviation. The random-slope fit failed in at most
+`r f3(max(sfw$fail_A4brs))` of trials. The generated slopes are not correlated with the
+biomarker, and a case in which they are was not run. All cells use the Hybrid design and
+half-life 0.5 week.
+
+Richer random-effect structures changed power as little. With the earlier parameter set
+and 500 trials per cell, the largest difference between A4b-full and a structure with a
+random slope, a random expectancy coefficient or both was
+`r f3(max(abs(c(rer('A4bfullrs', 0.45, 35), rer('A4bfullre', 0.45, 35), rer('A4bfullrse', 0.45, 35)) - rer('A4bfull', 0.45, 35)), abs(c(rer('A4bfullrs', 0.45, 70), rer('A4bfullre', 0.45, 70), rer('A4bfullrse', 0.45, 70)) - rer('A4bfull', 0.45, 70))))`.
+The prognostic cells of the earlier run produced no trials with the row, because the
+generator stops on a non-positive-definite matrix at a prognostic strength of 0.6. Those
+cells belong to paper 15 and M3. The structures were run only with the earlier parameter
+set [RERUN R8: four-strategy comparison and random-effect structures under the original
+parameter set with the row].
+
+## A free mean per visit
+
+The analytic results of Section \@ref(sec-why) say that a free mean per visit removes the
+mean part of the excess. Its power cost under the alternative was not evaluated
+[RERUN R6: power under the alternative for a free mean per visit, with and without CR2].
+
+## Power values at the shared cell
+
+Three stored studies report power for the OL+BDC design at $N = 70$ and $c_{bm} = 0.45$.
+Table \@ref(tab:tab-shared) lists them. The values range from
+`r f3(a07('mean_moderation', 'rate'))` to `r f3(pw8('lme_cr2')[Ns == 70])`. The studies
+differ in the scaling of the shift, the cross-component correlation, the carryover and the
+design expectancy term, and no run varies these one at a time. We do not attribute the
+differences to any one setting. The values are not estimates of one quantity
+[RERUN R3: one shared-cell run at the Hybrid and OL+BDC designs, $N$ = 70, with the LME,
+CR2, A4b, dichotomized RM-ANOVA, contrast and GEE on the same datasets].
+
+```{r tab-shared}
+sh <- tibble(
+  Study = c('P07, Gompertz, mean shift', 'P07, Gompertz, correlation',
+            'P08, LME model-based', 'P08, LME CR2', 'P08, contrast',
+            'P09, model-based (analysis half-life 0)',
+            'P09, CR2 (analysis half-life 0)'),
+  Power = c(mc(a07('mean_moderation', 'rate'), a07('mean_moderation', 'mcse')),
+            mc(a07('mvn', 'rate'), a07('mvn', 'mcse')),
+            mc(pw8('lme')[Ns == 70], pw8('lme', 'mcse_rate')[Ns == 70]),
+            mc(pw8('lme_cr2')[Ns == 70], pw8('lme_cr2', 'mcse_rate')[Ns == 70]),
+            mc(pw8('contrast_cont')[Ns == 70], pw8('contrast_cont', 'mcse_rate')[Ns == 70]),
+            mc(q09('OLBDC', 'alt', 'mb', 'rej'), q09('OLBDC', 'alt', 'mb', 'mcse_rej')),
+            mc(q09('OLBDC', 'alt', 'cr2', 'rej'), q09('OLBDC', 'alt', 'cr2', 'mcse_rej'))),
+  Replicates = c(rep('1,000', 2), '1,000', '1,000', '1,000', '1,000', '1,000'))
+tab(sh, 'Stored power at the OL+BDC design, $N = 70$, $c_{bm} = 0.45$. The settings differ across studies (Section 2.2).', align = 'lll', scale = FALSE)
+```
+
+# Test procedures {#sec-procedures}
+
+## Design of the comparison
+
+Paper 08 compared six procedures on the same replicate datasets in a two-path OL+BDC
+design with the mean-shift encoding, no carryover, no dropout and the original parameter
+set. The strict RM-ANOVA split the biomarker at the median and averaged each participant's
+outcome within the on-drug and off-drug phases. The contrast kept the biomarker continuous
+and regressed each participant's on-drug minus off-drug mean on it. The LME used a random
+intercept and a continuous-time autoregressive residual, once with the model-based test and
+once with CR2. The GEE used an autoregressive working correlation in visit order, once with
+the Liang-Zeger sandwich and once with the Mancl-DeRouen sandwich on a normal or a $t_{K-5}$
+reference. The sample sizes were $N$ = 25, 35, 70 and 100, with 2,000 null and 1,000 power
+replicates per cell. Appendix A states the reduction of the strict RM-ANOVA to a two-sample
+test.
+
+```{r tab-proc}
+pl <- c(rmanova = 'Strict RM-ANOVA', contrast_cont = 'Contrast',
+        lme = 'LME, model-based', lme_cr2 = 'LME, CR2',
+        gee = 'GEE, Liang-Zeger', gee_mancl = 'GEE, MD, $t_{K-5}$',
+        gee_mancl_z = 'GEE, MD, normal')
+tp <- map_dfr(names(pl), function(p) {
+  r <- map_chr(seq_along(Ns), function(i)
+    sprintf('%.3f / %.3f', col8(p, 0)[i], col8(p, 0.45)[i]))
+  tibble(Procedure = pl[[p]], !!!setNames(as.list(r), paste0('$N$ = ', Ns)))
+})
+tab(tp, 'Type I error / power by procedure and sample size, mean-shift encoding, two-path OL+BDC, no carryover (stored run of paper 08, original parameter set). MCSE is at most 0.007 for the null rates and 0.016 for power. MD is Mancl-DeRouen.')
+```
+
+## Dichotomization
+
+Table \@ref(tab:tab-proc) gives the rates. Dichotomizing the biomarker cost `r rr(dich)` of
+absolute power, from `r f3(dich[1])` at $N$ = 25 to `r f3(dich[3])` at $N$ = 70 and
+`r f3(dich[4])` at $N$ = 100. The step from the contrast to the model-based LME added
+`r rr(inc_lme)` and the step to the CR2 LME added `r rr(inc_cr2)`. In every cell the
+dichotomization cost exceeded the largest increment among the procedures with nominal or
+conservative size. The observed loss agrees with Cohen's $2/\pi$ result
+[@cohen1983dichotomization], which multiplies the noncentrality of the contrast test by
+$\sqrt{2/\pi} \approx 0.80$ for a median split of a normal predictor. Solving the observed contrast power
+for its noncentrality, scaling it by 0.80 and recomputing power predicts
+`r paste(f3(dich_pred), collapse = ', ')` at $N$ = 25, 35, 70 and 100. The observed values
+were `r paste(f3(dich_obs), collapse = ', ')`. Observed minus predicted was
+`r paste(sprintf('%.1f', dich_z), collapse = ', ')` MCSE, and no cell departs by more than
+2 MCSE. We cite the factor and do not derive it. Its assumption of a normal biomarker holds
+in the stored run. Whether it holds under the correlation encoding is not known
+[RERUN R3: the dichotomization comparison under the correlation encoding].
+
+## Generalized estimating equations
+
+The Liang-Zeger GEE rejected at `r rr(t18('gee'))` under the null at $N$ = 25 to 100, with
+exact binomial $p \le$ `r f4(max(nb8('gee')))` in every cell. The Mancl-DeRouen correction
+with a normal reference rejected at `r rr(tr8(0, 'rejection_rate_z'))`, and with a $t_{K-5}$
+reference at `r rr(tr8(0, 'rejection_rate_t'))`. No $t$-reference cell differed from 0.05
+(smallest binomial $p$ = `r f3(min(tr8(0, 'binom_p_t')))`). The $t$ reference cost
+`r rr(100 * (pw8('gee') - pw8('gee_mancl'))[Ns <= 35], function(x) sprintf('%.0f', x))` points of
+power at $N \le 35$ against the Liang-Zeger GEE and left the corrected GEE the least powerful
+continuous-biomarker procedure with nominal size at every $N$. This agrees with the
+recommendation of Li and Redden [-@li2015sandwich] to pair a corrected sandwich with a
+$t$ reference.
+
+In the Hybrid design with the correlation encoding, paper 10 fitted a GEE with an AR(1)
+working correlation in visit order (5,000 null replicates). The Liang-Zeger sandwich had
+$\kappa$ = `r rr(gs$k_lz)` and rejected at `r rr(gs$lz_z)` with a normal reference. The
+closed form predicted `r rr(2 * pnorm(-gs$k_lz * qnorm(0.975)))`, below the observed rates.
+This is the second case in which the first-order decomposition fails. The sandwich
+standard error is variable and correlated with the estimate [@kauermann2001; @fay2001;
+@panwall2002]. The Mancl-DeRouen sandwich with a $t$ reference rejected at
+`r f4(gv('E1','md_t'))`, `r f4(gv('E2','md_t'))` and `r f4(gv('E3','md_t'))` (MCSE about
+`r f4(max(gs$mcse_md_t))`). The GEE estimate was less efficient than the M3 estimate on the same
+data. For E1 the relative efficiency was `r f2(ev('E1','rel_eff'))`, so about
+`r pct0(1 - ev('E1','rel_eff'))` percent of the information was lost. Only the CR2 test of
+M3 keeps the efficiency of the mixed-model estimate.
+
+Paper 17 found the same ordering with an exchangeable working correlation and the row
+(Section \@ref(sec-power)). The two GEE studies differ in the working correlation, the row
+and the half-life, and both lack dropout. Under dropout the GEE assumes missing completely
+at random, and an AR(1) working correlation failed in the driver [RERUN R9].
+
+## Mixed models for repeated measures
+
+Paper 17 compared mixed-model and marginal fits on trials from gxn1, a different
+data-generating process with 100 to 300 trials per cell. Unstructured MMRM rejected at
+`r f3(eng$reject[eng$analysis == 'mmrm_us' & eng$c_bm == 0 & eng$N == 35])` at $N = 35$ and
+`r f3(eng$reject[eng$analysis == 'mmrm_us' & eng$c_bm == 0 & eng$N == 70])` at $N = 70$ under the
+null, with $\kappa$ = `r rr(eng$se_over_sd[eng$analysis == 'mmrm_us'], f2)`. The
+spatial-exponential fits rejected at `r rr(eng$reject[eng$analysis %in% c('mmrm_spexp', 'mmrm_spexp_aic') & eng$c_bm == 0])`.
+CR2 with `nlme` rejected at `r f3(eng$reject[eng$analysis == 'nlme_cr2' & eng$c_bm == 0 & eng$N == 70])`
+at $N = 70$ against `r f3(eng$reject[eng$analysis == 'nlme_model' & eng$c_bm == 0 & eng$N == 70])`
+for the model-based test, with 300 trials and MCSE near 0.013. These cells are exploratory.
+We draw no conclusion about A4b from them [RERUN R9: GEE and MMRM with the row in one
+engine, at 3,000 replicates].
+
+# Discussion {#sec-discussion}
+
+## What the stored evidence shows
+
+In the Hybrid design with the correlation encoding and the original parameter set, the
+model-based interaction test of the production model was conservative, with $\kappa$ near
+`r f2(mean(dec$kappa))` and size `r rr(dec$t1)`. Two sources contributed. The fitted mean
+could not follow the curved mean trajectories, and REML treated the common misfit as
+covariance. The working covariance did not match the data, because the placebo-response
+variance changes with the design expectancy. Their shares depend on the parameter set. The
+total excess was similar in the two sets we have. Neither source shrinks with $N$ in the
+analytic computation.
+
+Three practical points follow. First, removing the residual correlation does not repair the
+test and reverses the direction of the error. Second, a mean model that follows the visits
+removes the mean part of the excess, but its power cost is not evaluated. Third, a CR2
+standard error with Satterthwaite degrees of freedom moved the size to near 0.05 without
+changing the model. It raised power in the Hybrid design with the correlation encoding. Its power
+effect under the mean-shift encoding was negative in two of three designs in paper 09 and negative at
+$N$ = 25 in paper 08. It does not remove either cause.
+
+The direction of the model-based error depends on the model and the design. M3 with the fitted
+mean was conservative and M1 was anti-conservative. In paper 09 the model-based test was
+conservative in the Hybrid and OL+BDC designs and not in the CO design. Gurka, Edwards and
+Muller [-@gurka2011] showed that an underspecified covariance can inflate the Type I error
+without shrinking with the sample size. Our result is compatible with theirs. That a mean
+misfit absorbed by REML can make an interaction test conservative in other designs is a
+hypothesis supported by the argument of Section \@ref(sec-instruments). We tested it in one DGP.
+
+## Relation to the other studies
+
+Paper 08 reports a model-based LME of the same class in a different design. In its stored run
+$\kappa$ was `r rr(k8, f2)` and the null rate `r rr(t18('lme'))`. Paper 08 attributes the
+conservatism to the working covariance and not to the degrees of freedom. Our results agree
+with the second point and add a mean-model source. We did not decompose the conservatism of
+paper 08. Its mean model includes expectancy terms and not a free mean per visit. Paper 07 reports
+a pooled null rate of `r f3(nul07$rate)` (MCSE `r f3(nul07$mcse)`, `r fn(nul07$n)` seeds shared
+by four response-curve families) for the model-based test in the OL+BDC design. That rate lies
+below 0.05 by `r sprintf('%.1f', (0.05 - nul07$rate) / nul07$mcse)` MCSE and is in the range of the
+model-based rates of Section \@ref(sec-remedies). We did not compute its $\kappa$, so we do not
+attribute it to the sources of Section \@ref(sec-why).
+
+## Limits
+
+The evidence has these limits.
+
+1. The decomposition and the CR2, Kenward-Roger and GEE runs of paper 10 have one design, one
+   encoding, one half-life and one estimand. Paper 09 adds three designs under the mean-shift
+   encoding only.
+2. The A4b results are from 500-trial runs. They show consistency with calibration and not
+   calibration itself.
+3. No fit of the decomposition includes the baseline row. The analytic $\kappa$ with the row is
+   not computed.
+4. The decision of 2026-12-12 asked for both encodings, four designs and $N$ = 35, 70 and 140.
+   The stored runs cover part of that grid, and the rest is marked.
+5. The stored runs came from four parameter variants. The studies differ in the cross-component
+   correlation and the carryover rule, and the earlier set also differs in its component
+   standard deviations.
+6. The Kenward-Roger check is of the M2 rung. The GEE comparisons differ in their working
+   correlation. The generated baseline row has no visit-level noise.
+7. Output files of paper 10 carry no commit and no package versions (Section
+   \@ref(sec-avail)).
+
+The studies are exploratory and were not pre-specified.
+
+# Conclusions {#sec-conclusions}
+
+In conclusion, four points are to be emphasized. Each refers to the cells studied.
+
+First, the model-based Wald test of the interaction in the production mixed model was
+conservative in the Hybrid design. Its standard error was `r pct(min(dec$kappa) - 1)` to
+`r pct(max(dec$kappa) - 1)` percent too large, and its size was `r f3(min(dec$t1))` to
+`r f3(max(dec$t1))` in 5,000 replicates.
+
+Second, a mean-model source and a covariance-model source both contributed, in shares that
+depend on the parameter set. Removing the residual correlation and adding a degrees-of-freedom
+correction did not repair the test.
+
+Third, a CR2 standard error moved the size to `r rr(crs$t1_cr2[crs$spec %in% e3])` in 3,000
+replicates and raised power by `r rr(als$d_est[als$spec %in% e3])` in the Hybrid design with the
+correlation encoding. The sign of the power effect differed in other designs. The recommended
+analysis A4b was consistent with calibration in 500-trial runs. The reruns of docs/98 are needed to
+show it.
+
+Fourth, keeping the biomarker continuous is the most consequential choice of test procedure.
+Dichotomizing cost `r rr(dich, f2)` of power in the stored run. A GEE needs a corrected sandwich
+with a $t$ reference and loses power to the mixed model.
+
+# Availability of code and data {#sec-avail}
+
+The Rmd runs no simulation. It reads the stored files listed in the header comment. The drivers
+are in `analysis/scripts/carryover-sensitivity/` (paper 10), `analysis/scripts/test-procedure-design-sensitivity/`
+(paper 08) and `analysis/scripts/analysis-model-evaluation/` (paper 17). The paper 10 files
+record the run date, R version string and DGP constants. The commit field of each file is empty because the call to `git` failed in the run environment. The files therefore carry no commit
+[RERUN R12: rerun in the container with commit and package versions recorded]. The output
+files do not record package versions. The `renv.lock` of the project lists `nlme` 3.1-169,
+`clubSandwich` 0.7.0, `geepack` 1.3.13 and `mmrm` 0.3.18, and we have not confirmed that the
+runs used them. The paper 17 engine comparison used gxn1 version 0.0.0.9000 with no commit
+recorded. All other paper 17 runs used the driver of paper 02, not gxn1.
+
+The markers in the text are these.
+
+```{r marker-list}
+mk <- tibble(
+  ID = c('R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11',
+         'R12', 'R13'),
+  Item = c('A4b in the paper 10 ladder, with a noisy-baseline arm',
+           'Exact population kappa with the baseline row',
+           'Shared-cell run and dichotomization under the correlation encoding',
+           'Decomposition across designs, encodings, N and both sets',
+           'Kenward-Roger on M3, bootstrap reference, design dependence',
+           'Power for a free mean per visit',
+           'Selection-aware interval and slope factorial at OL+BDC and a second half-life',
+           'Four-strategy comparison and random effects under the original set',
+           'GEE and MMRM with the row in one engine',
+           'gls versus mmrm standard error difference',
+           'Store the architecture-equivalence output',
+           'Container rerun with commit and package versions',
+           'Four designs, both encodings, N = 35, 70, 140 (new, not in docs/98)'))
+tab(mk, 'Rerun markers in this draft. R1 to R12 are the identifiers of docs/98.', align = 'll', scale = FALSE) |>
+  kableExtra::column_spec(2, width = '11cm')
+```
+
+# Appendix A. Reduction of the strict RM-ANOVA test {-}
+
+Paper 08 derives the strict RM-ANOVA test of the biomarker-by-phase interaction for two
+biomarker strata, two phases and one averaged value per participant per phase. Under balance
+the $F$ statistic is the square of a two-sample $t$ statistic on the within-participant phase
+differences, with $2(n-1)$ degrees of freedom. The reduction is exact for any
+within-participant covariance once each phase is averaged. The result is standard
+[@maxwelldelaney2018; @senn2002].
+
+# Glossary {-}
+
+**$\kappa$.** The calibration ratio: the mean model-based standard error divided by the empirical
+standard deviation of the estimates. Above 1 the test is conservative.
+
+**Population $\kappa$.** $\kappa$ computed exactly from the DGP mean and covariance, with the
+working variance parameters at the values REML converges to as the number of participants grows.
+
+**Mean misfit.** The true mean of the outcome at a path and visit minus the best-fitting mean of
+the analysis model.
+
+**Fitted mean, fitted + expectancy, free per visit, correct mean.** The four mean models of
+Section 3.3. Data labels `fitted`, `expect`, `visit` and `correct`.
+
+**Design expectancy ($\eta_t$).** The participant's probability of being on drug at visit $t$ as
+fixed by the design: 1 in open-label phases, 0.5 in blinded phases and 0 at baseline. It is
+not measured.
+
+**M0 to M3.** Working covariances: independence, random intercept, continuous-time
+autoregressive residual alone, and both. M3 is the production model.
+
+**E1, E2, E3.** Drug terms of the analysis model: the binary drug state, the exposure-decayed
+indicator at the true half-life, and the binary drug state plus a lagged just-off-drug indicator.
+
+**A1b to A4b.** Analysis labels of paper 02, each with a baseline row. A4 is A4b without the row.
+
+**Selection analysis (G9).** E2 with the half-life chosen by AIC over $\{0.25, 0.5, 1, 2\}$ weeks
+on a model that contains the interaction, a REML refit and a CR2 test.
+
+**A4b-full.** A4b with the half-life chosen by AIC on the model that contains the interaction.
+
+**Hybrid design.** Open-label titration, blinded discontinuation, then a brief crossover.
+
+**OL+BDC.** Open-label titration followed by blinded discontinuation. **CO.** A crossover design.
+
+**Correlation encoding and mean-shift encoding.** Two ways to generate the interaction. In the
+correlation encoding the biomarker correlates with the drug response on drug and not off drug.
+In the mean-shift encoding the drug-response mean shifts with the centered biomarker.
+
+**Extended DGP.** The data-generating process of paper 01 (code label `refined`). **Original
+parameter set.** The response and baseline parameters of Hendrickson et al. (data label
+`published`). **Earlier project set.** The set `simcore2026`, which descends from a test fixture.
+
+**CV(SE).** The coefficient of variation of a standard error across replicates.
+
+# Abbreviations {-}
+
+AIC, Akaike information criterion. CR2, bias-reduced cluster-robust variance estimator. DGP,
+data-generating process. GEE, generalized estimating equations. LME, linear mixed-effects model.
+MCSE, Monte Carlo standard error. MD, Mancl-DeRouen. MMRM, mixed model for repeated measures.
+REML, restricted maximum likelihood.
+
+# References {-}
+
+::: {#refs}
+:::

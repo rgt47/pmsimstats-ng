@@ -70,17 +70,34 @@ p10_dgp_meta <- function(repo_root) {
 ## (a non-PD covariance under stop_on_nonpd = TRUE).
 p10_gen_long <- function(model_param, design_set, t1half = 1.0,
                          carryover_form = 'exponential',
-                         weibull_shape = 1) {
+                         weibull_shape = 1, bl_row = FALSE) {
   dat <- tryCatch(
     generate_data_multi_path(model_param, default_resp_param(),
                              default_baseline_param(), design_set,
                              stop_on_nonpd = TRUE),
     error = function(e) NULL)
   if (is.null(dat) || nrow(dat) == 0) return(NULL)
-  prepare_long_data(dat, design_set,
-                    carryover_t1half = t1half,
-                    carryover_form   = carryover_form,
-                    weibull_shape    = weibull_shape)
+  dl <- prepare_long_data(dat, design_set,
+                          carryover_t1half = t1half,
+                          carryover_form   = carryover_form,
+                          weibull_shape    = weibull_shape)
+  if (bl_row) p10_add_bl_rows(dat, dl) else dl
+}
+
+## Prepend the baseline outcome (BL, t = 0) as one row per patient, as
+## in the published analysis and 55-run-a4-baseline.R add_bl_rows().
+## The row has Db = Dbc = L = tsd = De = 0, so exposure_weight() is 0
+## there at every candidate half-life. Rows are sorted by patient and
+## time because the CR2 extraction clusters by row position.
+p10_add_bl_rows <- function(dat, dat_long) {
+  pts <- dplyr::distinct(dat_long, ptID, path, bm)
+  bl <- dplyr::transmute(dat, ptID = paste(path, ptID, sep = '_'),
+                         Sx = BL)
+  bl_rows <- dplyr::inner_join(pts, bl, by = 'ptID') |>
+    dplyr::mutate(timepoint_name = 'BL', t = 0, Db = 0, Dbc = 0, L = 0,
+                  tsd = 0, De = 0)
+  stopifnot(nrow(bl_rows) == nrow(pts), min(dat_long$t) > 0)
+  dplyr::bind_rows(bl_rows, dat_long) |> dplyr::arrange(ptID, t)
 }
 
 ## True mean of Sx at each path and visit under the DGP, for the

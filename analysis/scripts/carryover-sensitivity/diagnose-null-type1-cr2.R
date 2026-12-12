@@ -49,7 +49,11 @@ arg_val <- function(flag, default) {
 N_REPS <- as.integer(arg_val('--reps', '3000'))
 C_BM   <- as.numeric(arg_val('--cbm', '0'))
 SEED   <- as.integer(arg_val('--seed', '20260520'))
+BL_ROW <- '--bl-row' %in% args
 OUT    <- arg_val('--out', 'diag-null-type1-cr2.rds')
+if (BL_ROW && !'--out' %in% args) OUT <- sub('\\.rds$', '-bl.rds', OUT)
+if ('--out' %in% args && BL_ROW && !grepl('-bl', OUT))
+  stop('--bl-row needs an output name containing -bl')
 
 cell <- list(
   c_bm = C_BM, carryover_form = 'exponential', weibull_shape = 1,
@@ -120,6 +124,23 @@ fit_g9 <- function(dl) {
          cr2_ok = !is.null(cr2) && !is.na(cr2$p))
 }
 
+## A4 (E7null_cr2, G10): half-life chosen by ML AIC on the null model
+## Sx ~ bm + t + Dbc, REML refit with bm:Dbc, CR2 test.
+fit_g10 <- function(dl) {
+  best <- select_half_life_aic(dl, selection_formula = E7_NULL_SELECTION)
+  if (is.null(best)) return(na_row('G10'))
+  cr2 <- cr2_full(best$fit, best$dl, c('bm:Dbc', 'Dbc:bm'))
+  cc <- summary(best$fit)$tTable
+  tgt <- intersect(c('bm:Dbc', 'Dbc:bm'), rownames(cc))[1]
+  tibble(spec = 'G10', estimate = cc[tgt, 'Value'],
+         mod_se = cc[tgt, 'Std.Error'], mod_p = cc[tgt, 'p-value'],
+         cr2_se = if (is.null(cr2)) NA_real_ else cr2$se,
+         cr2_p  = if (is.null(cr2)) NA_real_ else cr2$p,
+         cr2_df = if (is.null(cr2)) NA_real_ else cr2$df,
+         best_t_half = best$hl, fit_ok = TRUE,
+         cr2_ok = !is.null(cr2) && !is.na(cr2$p))
+}
+
 fit_f1 <- function(dl) {
   dd <- with_dbc_f(dl, 0.2)
   fit <- p10_lme(FM1_F, dd, correlation = nlme::corCAR1(form = ~t | ptID))
@@ -137,13 +158,14 @@ fit_f1 <- function(dl) {
 }
 
 one_rep <- function(i) {
-  dl <- p10_gen_long(model_param, design_set, cell$t1half)
+  dl <- p10_gen_long(model_param, design_set, cell$t1half,
+                     bl_row = BL_ROW)
   if (is.null(dl)) {
-    return(map_dfr(c('E1', 'E2', 'E3', 'G9', 'F1'), na_row) |>
+    return(map_dfr(c('E1', 'E2', 'E3', 'G9', 'G10', 'F1'), na_row) |>
              mutate(rep = i, gen_ok = FALSE, .before = 1))
   }
   bind_rows(map_dfr(c('E1', 'E2', 'E3'), function(sp) fit_M3_cr2(dl, sp)),
-            fit_g9(dl), fit_f1(dl)) |>
+            fit_g9(dl), fit_g10(dl), fit_f1(dl)) |>
     mutate(rep = i, gen_ok = TRUE, .before = 1)
 }
 
@@ -184,6 +206,7 @@ print(as.data.frame(fails))
 
 out_dir <- p10_out_dir(repo_root)
 saveRDS(list(results = res, summary = summ, failures = fails, cell = cell,
+             bl_row = BL_ROW,
              n_reps = N_REPS, seed = SEED, dgp = p10_dgp_meta(repo_root),
              elapsed_secs = elapsed),
         file.path(out_dir, OUT))

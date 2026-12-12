@@ -1,0 +1,593 @@
+---
+title: "Missing outcome data in aggregated N-of-1 and crossover trials: a
+  tutorial"
+subtitle: 'First draft'
+author: 'pmsimstats team'
+date: '`r format(Sys.Date(), "%B %d, %Y")`'
+output:
+  bookdown::pdf_document2:
+    latex_engine: xelatex
+    toc: false
+    number_sections: true
+    keep_tex: true
+    highlight: tango
+    includes:
+      in_header: ../sim-preamble.tex
+lof: false
+lot: false
+fontsize: 11pt
+linestretch: 1.1
+geometry: 'left=3cm,right=3cm,top=2.5cm,bottom=2.5cm'
+bibliography: references.bib
+csl: statistics-in-medicine.csl
+link-citations: true
+header-includes:
+  - \usepackage{amsmath}
+  - \usepackage{amssymb}
+  - \usepackage{booktabs}
+  - \usepackage{array}
+  - \usepackage{longtable}
+  - \usepackage{float}
+  - \usepackage[mathlines]{lineno}
+  - \linenumbers
+knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path(d, 'tools', 'stamp-render.R')) && d != dirname(d)) d <- dirname(d); source(file.path(d, 'tools', 'stamp-render.R'))$value(input) })
+---
+
+<!--
+  STATUS (2026-12-11)
+  ===================
+  First draft of the optional tutorial T1 in docs/97. The text is taken from
+  Sections 2 and 3 of paper 16 and from its literature review of crossover and
+  N-of-1 designs, then rewritten so that it does not depend on the dropout
+  process of paper 16 (manuscript M5 in docs/97). Open items:
+    1. The release URL and version of gxn1 are placeholders (Availability).
+    2. The worked example is a parallel-group trial. Its stored results are
+       in data/missing-tutorial.csv, copied from paper 16. An N-of-1 version
+       of the example is not run.
+    3. The literature claims were carried over from paper 16 and were not
+       rechecked against the sources for this draft.
+    4. Declarations, author list and journal choice are not set.
+-->
+
+# Abstract {-}
+
+**Background.** Aggregated N-of-1 and crossover trials lose outcome data when
+participants leave or miss visits. Guidance on missing data is written for
+parallel-group trials. It rarely says how the guidance applies when each
+participant serves as a control.
+
+**Aim.** This tutorial explains the Rubin hierarchy, the estimand framework
+and the main analysis methods for missing outcomes. It is written for a
+statistician who plans an N-of-1 or crossover trial.
+
+**Content.** We define missing completely at random, missing at random and
+missing not at random, and we state what each requires of an analysis. We
+describe complete-case, mixed-model, weighting, imputation and doubly robust
+methods. We describe selection, pattern-mixture and shared-parameter models
+and the sensitivity analyses that go with them. We summarize what is known
+about missing data in crossover and N-of-1 designs. A simulated trial with 200
+participants and 1,000 replicates shows how the methods behave. A decision
+guide links an anticipated pattern of attrition to a primary analysis and to
+sensitivity analyses.
+
+**Limits.** The simulated example is a parallel-group trial. Multiple
+imputation and reference-based imputation are described from the literature
+and were not run.
+
+**Keywords:** missing data; N-of-1 trials; crossover trials; estimand;
+sensitivity analysis; tutorial
+
+# Introduction
+
+Missing outcome data are common in trials with repeated measures. Aggregated
+N-of-1 trials and crossover trials add a difficulty. A participant who leaves
+during a block leaves with an incomplete set of periods. The treatment contrast
+is then built from fewer periods, and the carryover and period effects cannot be
+separated as cleanly. The participants who remain may also differ from those who
+left.
+
+The literature on missing data is large. Most of it addresses parallel-group
+trials with scheduled clinic visits. A reader who plans an N-of-1 or crossover
+trial must translate that literature to a design in which the same participant
+receives both treatments. This tutorial makes that translation for a
+statistician who has not worked with the Rubin hierarchy or with recent research
+on estimands.
+
+We label each claim by its source. A claim marked as literature comes from the
+cited references and was not tested here. A claim marked as checked was verified
+by the simulation of Section \@ref(sec-example), and the table that reports it is
+named. The studies are exploratory and we do not call them pre-specified or
+confirmatory.
+
+Section \@ref(sec-basics) defines the terms. Section \@ref(sec-rubin) presents the
+Rubin hierarchy. Section \@ref(sec-patterns) describes the patterns and causes of
+missing data and summarizes what is known for crossover and N-of-1 designs.
+Section \@ref(sec-estimand) explains the estimand framework. Section
+\@ref(sec-standard) describes the standard methods, and Section
+\@ref(sec-advanced) describes methods for dependence on unobserved outcomes.
+Section \@ref(sec-example) gives a worked example. Section \@ref(sec-decide) gives a
+decision guide, and Section \@ref(sec-limits) states the limits.
+
+# Missing data in a trial {#sec-basics}
+
+Each participant is scheduled for outcomes $Y_{i1}, \dots, Y_{iV}$ at $V$
+visits. A baseline value $Y_{i0}$ and covariates $X_i$ are recorded before
+treatment. The indicator $R_{it}$ equals 1 when $Y_{it}$ is observed and 0 when
+it is not. The data an analyst sees are the observed outcomes and the
+indicators. The data the trial intended to collect are the full outcomes,
+observed and missing together.
+
+Three questions determine how to proceed. The first is why a value is missing.
+The answer is the mechanism, and the Rubin hierarchy classifies it. The second is
+in what pattern values are missing. The answer is the pattern, monotone or
+intermittent. The third is what the trial intends to estimate. The answer is the
+estimand. We take the three questions in turn and then combine them in a decision
+guide.
+
+# The Rubin hierarchy {#sec-rubin}
+
+Rubin classified missing data by what the probability of missingness may depend
+on [@rubin1976inference]. The classes are nested. The definitions apply to the
+outcome at one visit, with the history of the participant up to that visit taken
+as known when the visit is reached.
+
+```{r tut-rubin, echo = FALSE}
+rub <- data.frame(
+  Class = c('MCAR', 'MAR', 'MNAR'),
+  `Probability of missingness depends on` = c(
+    'Nothing in the outcomes, observed or not',
+    'Observed data only: baseline, covariates, earlier observed outcomes',
+    'Unobserved values: the missing outcome itself or an unobserved trait'),
+  `Example in a trial` = c(
+    'A sample is lost in transit, or a site closes',
+    'Participants with high symptom scores at visit 2 are likelier to leave before visit 3',
+    'Participants leave because they feel worse now, and the score at that visit is not recorded'),
+  `What an analysis needs` = c(
+    'Any unbiased method on the observed data. Precision falls.',
+    'A method that uses the observed history: likelihood, weighting, imputation',
+    'An explicit model of the missingness or of the missing values, with assumptions that the data cannot test'),
+  check.names = FALSE)
+knitr::kable(rub, booktabs = TRUE, longtable = FALSE,
+  caption = 'The three classes of the Rubin hierarchy.') |>
+  kableExtra::column_spec(2:4, width = '3.6cm')
+```
+
+MCAR means completely missing at random. MAR means missing at random. MNAR means
+missing not at random. The names invite confusion, because MAR does not mean that
+missingness is unrelated to the outcome. MAR allows a strong relation, provided
+the relation runs through data that were observed. MCAR is a special case of MAR,
+and MAR is a special case of the general case, MNAR.
+
+Four practical points follow from the definitions.
+
+1. The class belongs to the mechanism together with the analysis. Suppose dropout
+   depends on the previous outcome. The mechanism is MAR for an analysis that
+   uses the previous outcomes, as a mixed model of all observed visits does. The
+   same mechanism acts like MNAR for an analysis that discards the previous
+   outcomes, as a comparison of last-visit completers does.
+2. The observed data cannot separate MAR from MNAR. For any MNAR model there is a
+   MAR model that fits the observed data equally well. The choice is an
+   assumption, and the data cannot confirm it
+   [@little2019statistical; @molenberghs2007missing].
+3. Under MAR a likelihood-based analysis can ignore the process that caused the
+   missingness, provided the model for the outcomes is correct and the parameters
+   of the two processes are distinct. This property is called ignorability. It is
+   the reason that mixed models are the usual primary analysis
+   [@mallinckrodt2008recommendations].
+4. Under MNAR no analysis of the observed data is correct without an assumption
+   about the missing values. The responsible course is a primary analysis under a
+   stated assumption and sensitivity analyses that vary it
+   [@nrc2010prevention; @little2012prevention].
+
+# Patterns, causes and crossover designs {#sec-patterns}
+
+## Patterns and causes
+
+A monotone pattern is dropout. Once a participant is missing at a visit, the
+participant is missing at every later visit. An intermittent pattern allows a
+participant to miss a visit and return. Crossover and N-of-1 trials with diaries
+or repeated assessments often show intermittent missingness. Parallel trials with
+scheduled clinic visits often show dropout. Many trials show both.
+
+Missingness has causes that differ in their relation to the outcome. Three are
+common. Administrative loss, such as a site closure, is usually unrelated to the
+outcome. Discontinuation of the study drug can follow a lack of effect or an
+adverse event. Withdrawal from the study is a separate event, and some
+participants who stop the drug remain in follow-up. The distinction matters
+because a participant who stopped the drug and stayed in the study provides
+outcomes after the event, while a participant who withdrew does not.
+
+## What is known for crossover and N-of-1 designs
+
+*Reporting.* The CENT statement extends CONSORT to N-of-1 trials, and its
+explanation recommends diagrams that track participants through the trial
+[@vohra2015cent; @shamseer2016cent]. The CONSORT extension for crossover trials
+states that dropout might be informative. It states that missing data bias the
+estimate when carryover or period effects exist, and that a mixed model using all
+available data is valid under MAR [@dwan2019consort]. Practice is uneven. In a
+review of 127 crossover trials, 71 percent did not address carryover in the
+methods. Of the same trials, 92 percent described how attrition was handled, and
+2 percent had a flow diagram [@mills2009crossover]. In a methodological review of
+74 randomized N-of-1 trials, the median number randomized was 9 and the median
+number completing was 7. The review reports no handling of the dropout
+[@hawksworth2024methodological].
+
+*Methods.* The standard textbooks treat the crossover model with period and
+carryover terms. The third edition of Jones and Kenward includes a section on
+missing values [@senn2002crossover; @jones2014crossover]. Rosenkranz reviews the
+analysis of crossover studies with missing data. Many methods are valid only under
+MCAR, and mixed models can recover within-subject information when missingness is
+ignorable [@rosenkranz2015analysis]. Matthews and Henderson examined two-period,
+two-treatment designs with non-ignorable missing data. The AB/BA design performs
+well unless dropout depends on the period difference [@matthews2013two]. Matthews
+and colleagues contrast principal-stratum and hypothetical estimands in
+multi-period crossover trials with incomplete data. A complete-case analysis of a
+complete crossover design estimates the effect among patients who complete every
+period. A mixed model on all available data estimates the hypothetical effect when
+data are MAR. The relative difference between the two estimands was small unless
+the within-patient correlation was low or dropout was severe
+[@matthews2023contrasting].
+
+*Aggregated N-of-1 simulations.* Hendrickson and colleagues simulated dropout as a
+censoring filter. Increased censoring lowered power in every design, and the
+open-label design with blinded discontinuation lost power fastest
+[@hendrickson2020optimizing]. Gärtner and colleagues added dropout and a block of
+missing days to a simulation of aggregated N-of-1 trials with carryover. All
+methods lost slightly in efficiency, and with carryover one model overestimated
+the effect [@gartner2023comparison].
+
+*Topics with no work found.* Our searches returned no methodological work on four
+topics. The first is meta-analysis of aggregated N-of-1 series with missing
+periods. The second is imputation or sensitivity analysis designed for N-of-1
+trials. The third is single-case designs with participant dropout that use
+crossover structure. The fourth is per-protocol versus intention-to-treat analysis
+in crossover trials, beyond the reporting reviews cited above. The searches were
+bounded, so this statement means only that they returned nothing.
+
+# The estimand comes first {#sec-estimand}
+
+The ICH E9(R1) addendum asks a trial to state the estimand before it chooses a
+method [@ich2019e9r1]. An estimand names the population, the outcome, the summary
+measure and the handling of intercurrent events. An intercurrent event is an event
+after the start of treatment that changes the interpretation of the outcome.
+Discontinuation of the study drug and use of rescue medication are examples.
+
+The addendum lists five strategies for an intercurrent event. The strategy decides
+which unobserved values count as missing data and which are not part of the
+target.
+
+```{r tut-estimand, echo = FALSE}
+est <- data.frame(
+  Strategy = c('Treatment policy', 'Hypothetical', 'Composite',
+               'While on treatment', 'Principal stratum'),
+  `Outcomes after the event` = c(
+    'Part of the target. They must be collected or modeled.',
+    'Not part of the target. They are treated as missing.',
+    'Not part of the target. The event is part of the outcome.',
+    'Not part of the target. Only outcomes before the event count.',
+    'Not part of the target. The target is a subgroup that is defined by the event.'),
+  `Usual analysis` = c(
+    'Collect all outcomes. Impute with a rule for those not collected.',
+    'Mixed model, weighting or imputation under MAR',
+    'Define a composite variable, such as a failure indicator',
+    'Analyze up to the event, for example by time to the event',
+    'Methods that estimate the stratum membership from covariates'),
+  check.names = FALSE)
+knitr::kable(est, booktabs = TRUE,
+  caption = 'Strategies of the ICH E9(R1) addendum for intercurrent events.') |>
+  kableExtra::column_spec(2:3, width = '4.6cm')
+```
+
+The first two strategies matter most for dropout. A treatment-policy target asks
+what happens to participants who stop the drug, so their later outcomes belong to
+the target. A hypothetical target asks what would have happened had they not
+stopped. The two targets differ whenever the drug effect disappears after
+discontinuation. In a crossover trial the distinction is sharper still, because
+the effect of the first treatment may persist into the second period.
+
+# Standard methods {#sec-standard}
+
+Each description gives the idea, the assumption about missingness and the main
+risk. All statements in this section are from the literature.
+
+**Complete-case and available-case analysis.** A complete-case analysis keeps
+participants with every scheduled outcome. An available-case analysis uses
+whatever is observed at each visit, such as the mean among those who attended the
+last visit. Both are valid under MCAR. Under MAR they are generally biased,
+because the participants who remain differ from those who left. Precision falls
+with the number of participants dropped. In an aggregated N-of-1 trial, a
+complete-case analysis discards every participant who misses a period, and the
+loss of precision can be large.
+
+**Single imputation, including last observation carried forward.** Single
+imputation replaces each missing value by one number, such as the last observed
+value, the baseline value or a mean. The method treats the imputed value as if it
+were observed, so the variance is too small. The bias can have either sign and
+depends on the trajectory of the outcome. The National Research Council panel
+advised against these methods as a primary analysis unless their assumptions are
+justified [@nrc2010prevention; @mallinckrodt2008recommendations].
+
+**Likelihood-based mixed models.** A linear mixed model, or a mixed model for
+repeated measures, fits all observed outcomes with a model for the mean and the
+covariance of the repeated measures. It is valid under MAR when both are correctly
+specified and when the covariates that drive dropout are in the model
+[@mallinckrodt2001accounting; @mallinckrodt2008recommendations]. It is the usual
+primary analysis for a continuous outcome, and it is the natural analysis for an
+aggregated N-of-1 trial because it uses every observed period. It cannot repair
+dependence on the unobserved outcome.
+
+**Generalized estimating equations.** Under MAR dropout, unweighted generalized
+estimating equations [@liang1986longitudinal] can be biased. Weighted estimating
+equations are consistent when the dropout model is correct
+[@preisser2002performance].
+
+**Inverse-probability weighting.** Weighting fits a model for the probability that
+a participant is still observed at each visit. Each observed outcome is then
+weighted by the inverse of that probability, so that participants who resemble
+those who left count more [@robins1995analysis; @seaman2013review]. The method is
+valid under MAR when the dropout model is correct. Weights that are near zero in
+the denominator make the estimate unstable. The standard error must also account
+for the fact that the weights are estimated. Carpenter and colleagues describe
+weighting as conceptually simple but inefficient and sensitive to the weighting
+model [@carpenter2006comparison].
+
+**Multiple imputation.** Multiple imputation draws several plausible values for
+each missing value from a model fit to the observed data. The analyst fits the
+analysis model to each completed data set and pools the results with Rubin's rules,
+which add the between-imputation variance to the within-imputation variance
+[@little2019statistical; @carpenter2006comparison]. Under MAR with the same
+information it gives results close to those of a likelihood analysis. It has an
+advantage when auxiliary variables help predict missing values but are not in the
+analysis model. It also offers a route to the sensitivity analyses below.
+
+**Doubly robust analysis.** An augmented weighting analysis combines the weights
+with an outcome model. Its estimate is consistent when either the weights or the
+outcome model is correct [@robins1994estimation; @bang2005doubly]. The advantage is
+protection against one mistaken model. The cost is the complexity of two models and
+a variance that is harder to compute.
+
+```{r tut-summary, echo = FALSE}
+sm <- data.frame(
+  Method = c('Complete case, available case', 'Last observation carried forward',
+             'Mixed model, MMRM', 'Inverse-probability weighting',
+             'Multiple imputation', 'Doubly robust'),
+  `Valid when` = c('MCAR', 'Rarely. Needs a flat trajectory.',
+                   'MAR, with correct mean and covariance',
+                   'MAR, with a correct dropout model',
+                   'MAR, with a correct imputation model',
+                   'MAR, with either model correct'),
+  `Main risk` = c('Bias and lost precision under MAR',
+                  'Bias of either sign, too small a variance',
+                  'Misspecified covariance. Bias under MNAR.',
+                  'Unstable weights. Variance ignores the estimated weights.',
+                  'Imputation model omits a driver of dropout',
+                  'Both models wrong. Variance harder to obtain.'),
+  check.names = FALSE)
+knitr::kable(sm, booktabs = TRUE,
+  caption = 'Standard methods, the mechanism each needs, and its main risk.') |>
+  kableExtra::column_spec(2:3, width = '4.6cm')
+```
+
+# Methods for dependence on unobserved outcomes {#sec-advanced}
+
+When dropout may depend on the unobserved outcome, three families of models
+describe the joint distribution of the outcomes and the missingness. They differ
+in what they factor first.
+
+A selection model specifies the outcome model and then the probability of
+missingness given the outcome, including the unobserved value
+[@diggle1994informative]. A pattern-mixture model specifies the outcome
+distribution separately for each pattern of dropout and then averages over the
+patterns [@little1993pattern; @little1995modeling]. A shared-parameter model links
+the outcome and the dropout through a latent variable, such as a random effect that
+drives both [@wu1988estimation; @follmann1995approximate].
+
+These models cannot be fit to the observed data without constraints, because the
+data do not identify the link between missingness and the unobserved values.
+Recent practice therefore pairs a primary analysis under MAR with sensitivity
+analyses [@nrc2010prevention; @cro2020sensitivity]. Three forms are in common use.
+
+1. Delta adjustment. The analyst adds a fixed amount $\delta$ to the values
+   imputed after the event, with $\delta$ chosen from clinical judgment or from a
+   fraction of the observed change. A variant adds $\delta$ at the first visit
+   after the event, $2\delta$ at the second, and so on, which expresses a change of
+   slope [@cro2020sensitivity].
+2. Tipping-point analysis. The analyst increases $\delta$ until the conclusion of
+   the trial changes. The value of $\delta$ at which this happens is the tipping
+   point. A tipping point is informative only when plausible values of $\delta$
+   were stated in advance [@cro2020sensitivity].
+3. Reference-based imputation. A participant who stops treatment is assumed to
+   follow the reference arm from then on. Several versions exist. Jump to
+   reference removes the drug effect at once. Copy increments in reference applies
+   the reference arm's changes from the participant's last value. Copy reference
+   imputes the whole path from the reference arm [@cro2020sensitivity].
+
+In an N-of-1 trial the reference arm is the same participant under the control
+condition. This makes reference-based scenarios natural to state, and it also
+makes them depend on assumptions about carryover. We found no published
+application to N-of-1 trials.
+
+# A worked example {#sec-example}
+
+```{r tut-truth, include = FALSE}
+tt0 <- read.csv('data/missing-tutorial.csv', stringsAsFactors = FALSE)
+tutorial_truth <- unique(tt0$truth)
+```
+
+We simulated a parallel-group trial with six visits two weeks apart and 200
+participants in two equal arms. The estimand is the difference between the arms in
+the outcome at the final visit. We drew 1,000 replicates under each of five
+dropout settings, and we applied four analyses to the same data. The truth is the
+closed-form contrast of the complete data, `r sprintf('%.2f', tutorial_truth)`.
+The design is a parallel-group trial because the stored run was made for a
+different paper. An N-of-1 version has not been run.
+
+The code uses the `gxn1` package, which is described in the Availability section.
+The chunk below shows the call and is not evaluated here.
+
+```{r tut-example-code, eval = FALSE}
+library(gxn1)
+dz <- design_parallel(6, 2)
+sp <- spec_arm('F', 0.25)
+sp$missing <- missing_spec(rate = 0.3, unit = 'patient', coef = c(prev = 2))
+est <- estimand_between('treatment', 'last')
+base <- analysis_preset('contrast')
+analyses <- list(
+  `available case` = analysis(base, est),
+  `doubly robust` = analysis(modify_analysis(base, 'all', weights = 'dr'), est))
+simulate_multi(sp, dz, analyses, n = 200, t_half = 0.5, reps = 1000, seed = 101)
+```
+
+```{r tut-example, echo = FALSE}
+tt <- read.csv('data/missing-tutorial.csv', stringsAsFactors = FALSE)
+stopifnot(nrow(tt) == 17, all(tt$reps == 1000))
+tt$Setting <- ifelse(tt$mechanism == 'none', 'No dropout', tt$mechanism)
+out <- data.frame(
+  Dropout = tt$Setting, Analysis = tt$analysis,
+  Bias = sprintf('%.2f', tt$bias), `Monte Carlo SE` = sprintf('%.2f', tt$mcse),
+  Power = sprintf('%.2f', tt$power), check.names = FALSE)
+knitr::kable(out, booktabs = TRUE, row.names = FALSE, align = 'llrrr',
+  caption = paste0('Last-visit between-arm contrast in a parallel trial with ',
+    '200 participants and 1,000 replicates. Bias is the mean estimate minus the ',
+    'complete-data contrast. The patient-level dropout rate is 0.30, and 0.40 ',
+    'for the biomarker setting. The weighted analyses use normalized weights, ',
+    'and their standard errors treat the weights as known.'))
+```
+
+We read four lessons from Table \@ref(tab:tut-example). These statements are
+checked.
+
+First, dropout cost power more than it cost bias in this trial. The available-case
+contrast was within
+`r sprintf('%.2f', max(abs(tt$bias[tt$analysis == 'available case' & tt$mechanism %in% c('mcar', 'depends on previous outcome', 'depends on current outcome')])))`
+points of the truth under the three settings that depend on the outcome history or
+on nothing. Power fell from `r sprintf('%.2f', tt$power[tt$mechanism == 'none'])`
+with complete data to
+`r sprintf('%.2f', min(tt$power[tt$analysis == 'available case' & tt$mechanism != 'depends on biomarker']))`
+to
+`r sprintf('%.2f', max(tt$power[tt$analysis == 'available case' & tt$mechanism != 'depends on biomarker']))`.
+A difference of arm means is robust to selection that acts alike in both arms when
+the effect is the same for every participant. This robustness does not extend to
+the mean of one arm.
+
+Second, bias appeared when dropout depended on a variable that also changed the
+treatment effect. In the biomarker setting the drug response depends on the
+biomarker, so the participants who stayed had a different average effect. The
+available-case bias was
+`r sprintf('%.2f', tt$bias[tt$mechanism == 'depends on biomarker' & tt$analysis == 'available case'])`
+(SE `r sprintf('%.2f', tt$mcse[tt$mechanism == 'depends on biomarker' & tt$analysis == 'available case'])`).
+The doubly robust analysis reduced it to
+`r sprintf('%.2f', tt$bias[tt$mechanism == 'depends on biomarker' & tt$analysis == 'doubly robust'])`
+(SE `r sprintf('%.2f', tt$mcse[tt$mechanism == 'depends on biomarker' & tt$analysis == 'doubly robust'])`).
+This result depends on the outcome model including the interaction of the
+biomarker with the arm. The weights alone did not remove the bias, and the
+estimated weights left
+`r sprintf('%.2f', tt$bias[tt$mechanism == 'depends on biomarker' & tt$analysis == 'estimated weights'])`
+(SE `r sprintf('%.2f', tt$mcse[tt$mechanism == 'depends on biomarker' & tt$analysis == 'estimated weights'])`).
+
+Third, the weighted analyses without an outcome model were less efficient. The
+Monte Carlo standard error of the true-weights analysis reached
+`r sprintf('%.2f', max(tt$mcse[tt$analysis == 'true weights']))`, about twice that
+of the available-case contrast. The estimated weights left a bias of
+`r sprintf('%.2f', tt$bias[tt$mechanism == 'depends on previous outcome' & tt$analysis == 'estimated weights'])`
+(SE `r sprintf('%.2f', tt$mcse[tt$mechanism == 'depends on previous outcome' & tt$analysis == 'estimated weights'])`)
+when dropout depended on the previous outcome. We would not use weights alone as
+the primary analysis for a last-visit contrast.
+
+Fourth, dependence on the current outcome caused little bias in this trial. The
+current outcome is largely predicted by the previous one, which the analysis can
+observe for the participants who stayed. The result does not show that these
+analyses are safe under dependence on the unobserved outcome. It shows that the
+size of the bias depends on how much of the current outcome the observed history
+explains. The sensitivity analyses of Section \@ref(sec-advanced) address that
+question.
+
+# A decision guide {#sec-decide}
+
+We propose six steps. They organize the reasoning and do not replace the protocol
+of a trial.
+
+1. State the estimand and the strategy for each intercurrent event, including
+   discontinuation of the study drug. The strategy decides which outcomes the
+   analysis needs to collect.
+2. Anticipate the attrition. Record the overall rate, when the loss occurs,
+   whether the pattern is monotone or intermittent, and the causes. Ask what
+   predicts leaving. Lack of effect points to the previous outcome. Adverse events
+   and feeling better point to the current outcome. Life events point to nothing in
+   the data.
+3. Choose a primary analysis that is valid under the class that step 2 makes most
+   plausible, and that uses every variable that predicts leaving.
+4. Choose sensitivity analyses that relax the assumption of the primary analysis.
+   Select the plausible range of $\delta$ before the data are seen.
+5. Simulate the trial with the anticipated pattern, and with a worse one. Check
+   the bias, the rejection rate and the realized dropout.
+6. Write the choices into the protocol or the statistical analysis plan, including
+   the retention targets and the handling of discontinued participants.
+
+```{r tut-decide, echo = FALSE}
+dd <- data.frame(
+  `Anticipated attrition` = c(
+    'Low, for reasons unrelated to the outcome, such as relocation',
+    'Moderate, after poor early response',
+    'Moderate or high, after the current outcome, such as an adverse event',
+    'Frail or less adherent participants leave, a trait that is not recorded',
+    'Missed visits that return, as in N-of-1 trials with diaries',
+    'Participants stop the drug and stay in follow-up',
+    'Several causes with different timing',
+    'High, above about 40 percent, for any reason'),
+  `Class to assume` = c('MCAR or MAR', 'MAR', 'MNAR', 'MNAR', 'MAR',
+                        'Depends on the estimand', 'Mixed', 'Any'),
+  `Primary analysis` = c(
+    'Mixed model with all observed outcomes',
+    'Mixed model with the earlier outcomes. Weighting or doubly robust as a check.',
+    'Mixed model under MAR, reported as an assumption',
+    'Mixed model under MAR, reported as an assumption',
+    'Mixed model with all observed outcomes',
+    'Treatment-policy analysis of collected outcomes, with a rule for the rest',
+    'Mixed model with the covariates that drive each cause',
+    'Mixed model, with the limits of the design stated'),
+  `Sensitivity analyses` = c(
+    'A check that the observed pattern matches the assumption',
+    'Delta adjustment and a tipping point',
+    'Delta adjustment, tipping point, reference-based scenario',
+    'Shared-parameter or pattern-mixture scenario',
+    'Per-visit weights as a check',
+    'Jump to reference, and a shift after the event',
+    'Cause-specific scenarios',
+    'Tipping point, and redesign to improve retention'),
+  check.names = FALSE)
+knitr::kable(dd, booktabs = TRUE,
+  caption = paste0('A decision guide by anticipated pattern of attrition. The ',
+    'rate of 40 percent is a rule of thumb from judgment and was not ',
+    'validated here.')) |>
+  kableExtra::column_spec(1:4, width = '3.4cm')
+```
+
+# Limits {#sec-limits}
+
+Three cautions apply. First, Table \@ref(tab:tut-decide) links patterns to methods
+by the assumptions that the methods require. It does not report a head-to-head
+comparison of the methods in every row. Second, the checked evidence comes from one
+parallel-group simulation and from the four analyses in it. Multiple imputation,
+reference-based imputation and delta-adjusted imputation are described from the
+literature and were not run. Third, the review of crossover and N-of-1 methods was
+bounded, and it carried over the verification of paper 16 without a new check.
+
+We close with three recommendations.
+
+1. Decide the estimand and the handling of discontinuation first. The choice of a
+   method follows from them.
+2. Treat the primary analysis as an assumption about the class of the mechanism.
+   Under MAR a mixed model that uses the history is the standard choice, and
+   weighting and doubly robust analyses serve as checks.
+3. Simulate the trial under the anticipated pattern and under a worse one before
+   the protocol is fixed.
+
+# Availability {-}
+
+The stored results of Table \@ref(tab:tut-example) are in
+`data/missing-tutorial.csv`. They were produced with the `gxn1` package at the
+commit recorded in that file. The public release of `gxn1` is at
+[release URL to be added]. The version and license are to be added.
+
+# References {-}

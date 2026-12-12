@@ -1482,3 +1482,6 @@
 | `05-nof1-design-sensitivity-2026-12-11-0827-b724b1461-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/05-nof1-design-sensitivity/report.Rmd` | `b724b1461-wip` | 2026-12-11 08:27 PST |
 | `07-gompertz-evaluation-2026-12-11-0828-b724b1461-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/07-gompertz-evaluation/report.Rmd` | `b724b1461-wip` | 2026-12-11 08:28 PST |
 | `16-missing-data-process-2026-12-11-0916-3bf415a04-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/16-missing-data-process/report.Rmd` | `3bf415a04-wip` | 2026-12-11 09:16 PST |
+| `97-manuscript-consolidation-plan-2026-12-11-1838-3b58ee8e1.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/docs/97-manuscript-consolidation-plan.md` | `3b58ee8e1` | 2026-12-11 18:38 PST |
+| `18-missing-data-tutorial-2026-12-11-1849-3b58ee8e1-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/18-missing-data-tutorial/report.Rmd` | `3b58ee8e1-wip` | 2026-12-11 18:49 PST |
+| `97-manuscript-consolidation-plan-2026-12-11-1850-3b58ee8e1-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/docs/97-manuscript-consolidation-plan.md` | `3b58ee8e1-wip` | 2026-12-11 18:50 PST |

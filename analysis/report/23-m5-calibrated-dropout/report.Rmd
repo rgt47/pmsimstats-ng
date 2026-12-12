@@ -1,0 +1,609 @@
+---
+title: "A calibrated hazard-based dropout process for simulated aggregated N-of-1 trials, checked against known results and stored cells"
+subtitle: 'First draft of manuscript M5'
+author: 'pmsimstats team'
+date: '`r format(Sys.Date(), "%B %d, %Y")`'
+output:
+  bookdown::pdf_document2:
+    latex_engine: xelatex
+    toc: false
+    number_sections: true
+    keep_tex: true
+    highlight: tango
+    includes:
+      in_header: ../sim-preamble.tex
+lof: false
+lot: false
+fontsize: 11pt
+linestretch: 1.1
+geometry: 'left=3cm,right=3cm,top=2.5cm,bottom=2.5cm'
+bibliography: references.bib
+csl: statistics-in-medicine.csl
+link-citations: true
+header-includes:
+  - \usepackage{amsmath}
+  - \usepackage{amssymb}
+  - \usepackage{booktabs}
+  - \usepackage{array}
+  - \usepackage{longtable}
+  - \usepackage{float}
+knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path(d, 'tools', 'stamp-render.R')) && d != dirname(d)) d <- dirname(d); source(file.path(d, 'tools', 'stamp-render.R'))$value(input) })
+---
+
+<!--
+  STATUS (2026-12-12)
+  ===================
+  First draft of manuscript M5 of docs/97, written to the outline of
+  docs/102. It takes the process definition and validation of paper 16
+  (its Sections 5 and 6.2 to 6.5 and 6.11 in the numbering of docs/102).
+  The bias ladder, the inverse-probability weights and the doubly robust
+  first version go to M6. The Rubin hierarchy, the standard methods, the
+  decision guide and the worked example are in the tutorial T1
+  (analysis/report/18-missing-data-tutorial) and are cited, not repeated.
+
+  The Rmd runs no simulation. Every number is computed at render time
+  from the stored copies of the gxn1 output files in
+    analysis/report/16-missing-data-process/data/
+  A number that needs a rerun of docs/102 carries a visible marker of the
+  form [RERUN Rn: ...]. Nothing was interpolated.
+
+  Provenance. The stored files come from gxn1 version 0.0.0.9000. Four
+  files record commit cf06687. The others record no commit and no seed.
+  Paper 16 states that the repository was at commit 726ab5c with
+  uncommitted changes when its Availability section was written. The
+  release placeholder is [GXN1 RELEASE URL] and is set by R1.
+
+  Open items.
+    1. The RERUN markers (list in the Availability section).
+    2. The release of gxn1 (R1) gates every citation to the software.
+    3. The literature in the Introduction was carried over from paper 16
+       and was not rechecked.
+    4. Authors, declarations and journal fit are not set.
+-->
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
+                      fig.align = 'center')
+suppressPackageStartupMessages({
+  library(dplyr); library(tidyr); library(tibble); library(purrr)
+  library(knitr)
+})
+select <- dplyr::select
+filter <- dplyr::filter
+root <- here::here()
+d16 <- file.path(root, 'analysis/report/16-missing-data-process/data')
+rd <- function(f) read.csv(file.path(d16, f), stringsAsFactors = FALSE)
+
+f1 <- function(x) sprintf('%.1f', x)
+f2 <- function(x) sprintf('%.2f', x)
+f3 <- function(x) sprintf('%.3f', x)
+f4 <- function(x) sprintf('%.4f', x)
+fs <- function(x) sprintf('%+.3f', x)
+fn <- function(x) format(x, big.mark = ',', scientific = FALSE)
+pct1 <- function(x) sprintf('%.1f', 100 * x)
+tab <- function(x, caption, scale = TRUE, ...) {
+  k <- kable(x, format = 'latex', booktabs = TRUE, caption = caption,
+             escape = FALSE, row.names = FALSE, ...)
+  if (scale) kableExtra::kable_styling(k, latex_options = c('hold_position',
+                                       'scale_down')) else
+    kableExtra::kable_styling(k, latex_options = 'hold_position')
+}
+bt <- function(x) paste0('\\texttt{', gsub('_', '\\\\_', x), '}')
+```
+
+```{r load-data}
+pre <- rd('missing-presets.csv')
+spf <- rd('missing-spec-fields.csv')
+cal <- rd('missing-calibration.csv')
+pop <- rd('missing-population.csv')
+p02 <- rd('missing-paper02-dropout-reps1500.csv')
+s77 <- rd('missing-script77-reps2500.csv')
+f4d <- rd('missing-figure4-published-reps2000.csv')
+
+stopifnot(nrow(pre) == 15, nrow(spf) == 10, nrow(cal) == 72,
+          nrow(pop) == 16, nrow(p02) == 48, nrow(s77) == 12,
+          nrow(f4d) == 140, all(cal$preset %in% pre$preset))
+
+## Provenance recorded in the stored files
+prov_commit <- unique(c(pre$gxn1_commit, spf$gxn1_commit))
+prov_version <- unique(c(pre$gxn1_version, spf$gxn1_version))
+stopifnot(length(prov_version) == 1, length(prov_commit) == 1)
+
+## Calibration
+cal$form <- pre$form[match(cal$preset, pre$preset)]
+cal$d <- cal$trial_mean - cal$target
+cal$z <- cal$d / cal$trial_mcse
+cal_ref_max <- max(abs(cal$series - cal$target))
+cal_zmax <- max(abs(cal$z))
+cal_worst <- cal[which.max(abs(cal$z)), ]
+cal_nz2 <- sum(abs(cal$z) > 2)
+cal_nz3 <- sum(abs(cal$z) > 3)
+cal_meand <- mean(cal$d)
+cal_meanz <- mean(cal$z)
+cal_sdz <- sd(cal$z)
+cal_mcse <- range(cal$trial_mcse)
+nrate <- cal |>
+  filter(form != 'hendrickson') |>
+  group_by(preset, target) |>
+  summarise(dr = max(rate) - min(rate), .groups = 'drop')
+nrate_max <- max(nrate$dr)
+cal_by_form <- cal |>
+  group_by(form) |>
+  summarise(n = n(), n_preset = n_distinct(preset),
+            ref = max(abs(series - target)), zmax = max(abs(z)),
+            nz2 = sum(abs(z) > 2), .groups = 'drop')
+
+## Population run
+pop$bias_cc <- pop$cc_last
+pop$bias_ml <- pop$ml_last
+N_POP <- 400000
+se_full <- pop$sd_last[1] / sqrt(N_POP)
+pg <- function(lab) pop[pop$label == lab, ]
+
+## Stored cells of paper 02, parsed from the cell id
+p02$mech <- sub('^drop-([A-Z]+)[0-9.]+-.*$', '\\1', p02$cell_id)
+p02$rt <- as.numeric(sub('^drop-[A-Z]+([0-9.]+)-cbm.*$', '\\1', p02$cell_id))
+p02$cbm <- as.numeric(sub('^.*-cbm([0-9.]+)-N.*$', '\\1', p02$cell_id))
+p02$N <- as.numeric(sub('^.*-N([0-9]+)-pt$', '\\1', p02$cell_id))
+stopifnot(!anyNA(p02$mech), !anyNA(p02$rt), !anyNA(p02$cbm), !anyNA(p02$N))
+p02$lab <- ifelse(p02$analysis == 'A5', 'A4b', p02$analysis)
+p02_big <- p02[abs(p02$z) > 2, ]
+p02_null <- function(a) {
+  x <- p02[p02$lab == a & p02$cbm == 0, ]
+  c(d = mean(x$rate_new - x$rate_old), se = sqrt(sum(x$se^2)) / nrow(x),
+    new = mean(x$rate_new), old = mean(x$rate_old), n = nrow(x))
+}
+n_a4 <- p02_null('A4')
+n_a4b <- p02_null('A4b')
+p02_share <- p02 |>
+  filter(lab == 'A4') |>
+  group_by(mech, rt) |>
+  summarise(share = mean(miss_series), .groups = 'drop')
+p02_mar_short <- p02_share |> filter(mech == 'MAR') |>
+  mutate(short = rt - share)
+p02_mcar_short <- p02_share |> filter(mech == 'MCAR') |>
+  mutate(short = rt - share)
+p02_grp <- p02 |>
+  mutate(cell = ifelse(cbm == 0, 'null', 'power')) |>
+  group_by(lab, cell) |>
+  summarise(n = n(), md = mean(diff), mz = mean(z), .groups = 'drop')
+
+## Script 77: complete data
+s77$lab <- s77$analysis
+s77_big <- s77[abs(s77$z) > 2, ]
+
+## Figure 4
+f4d <- f4d |> mutate(ran = n_ok > 0)
+f4r <- f4d[f4d$ran, ]
+k4 <- paste(f4r$design, f4r$N, f4r$c_bm, f4r$carryover)
+b4 <- f4r[f4r$censor == 'none', ]
+kb <- paste(b4$design, b4$N, b4$c_bm, b4$carryover)
+f4r$pub0 <- b4$power_pub[match(k4, kb)]
+f4r$new0 <- b4$power_new[match(k4, kb)]
+s4 <- f4r[f4r$censor != 'none' & !is.na(f4r$pub0) & f4r$pub0 >= 0.30, ]
+s4$dpub <- s4$power_pub - s4$pub0
+s4$dnew <- s4$power_new - s4$new0
+ag4 <- aggregate(cbind(dpub, dnew) ~ censor, s4, mean)
+ag4 <- ag4[match(c('balanced', 'biased', 'flat', 'high'), ag4$censor), ]
+f4_share <- f4r |> filter(censor != 'none') |>
+  group_by(censor) |> summarise(s = mean(miss_series), .groups = 'drop')
+f4_rng <- function(cs) {
+  x <- f4_share$s[f4_share$censor %in% cs]
+  paste(f3(min(x)), 'to', f3(max(x)))
+}
+f4_cor <- cor(f4r$power_pub, f4r$power_new)
+f4_md <- mean(f4r$diff)
+f4_md0 <- mean(f4r$diff[f4r$c_bm == 0])
+f4_md1 <- mean(f4r$diff[f4r$c_bm > 0])
+f4_byc <- f4r |> filter(c_bm > 0) |>
+  group_by(design, c_bm) |> summarise(md = mean(diff), .groups = 'drop')
+```
+
+# Abstract {-}
+
+**Background.** Simulation studies of aggregated N-of-1 trials need a dropout process whose realized rate is known. Earlier studies in this series coded a separate process each time and did not report the rate they realized.
+
+**Methods.** We describe a monotone hazard process with three forms of the hazard: logistic, rank and Hendrickson. The usual mechanisms are settings of one specification. We solve the intercept of each hazard so that the share of incomplete series equals a target. We checked the process against the target rates, a known mean at one visit, the bias of the mean by mechanism, 24 stored dropout cells of paper 02 and the printed power of Figure 4 of Hendrickson et al.
+
+**Results.** All `r nrow(cal)` calibration solutions reproduced the target within `r f4(cal_ref_max)` on the reference draw. On 2,000 trials each, the mean realized dropout differed from the target by at most `r f1(cal_zmax)` Monte Carlo standard errors. The rank preset `p02_mar` and the Hendrickson presets did not give the nominal patient-level rate at their stated settings. Under dependence on the baseline, the complete-case mean was biased by `r f2(pg('mar_baseline')$cc_last)` outcome points and the likelihood-based mean by `r f2(pg('mar_baseline')$ml_last)`. Under dependence on the current outcome, the likelihood-based mean remained biased. Across the 48 comparisons with paper 02, the mean difference in rejection rate was `r fs(mean(p02$diff))`. The null rejection rates were higher here by `r f3(n_a4['d'])` for A4 and `r f3(n_a4b['d'])` for A4b, and we have no explanation. Of the 140 cells of Figure 4, `r sum(!f4d$ran)` could not be run.
+
+**Conclusions.** The process is calibrated for the logistic presets and agrees with the stored power cells within Monte Carlo error. The checks rest on one version of the software that is not yet released. The rank and Hendrickson presets need a calibrated rate before their dropout can be stated.
+
+# Introduction {#sec-intro}
+
+Dropout is common in trials with repeated measures. In an aggregated N-of-1 trial it also changes the design. A participant who leaves during a crossover block contributes an incomplete set of periods. The participants who remain may differ from those who left.
+
+Simulation studies of these trials need a dropout process. Paper 02 of this series simulated completely random dropout and dropout that depends on the rank of baseline severity, at three overall rates [@pmsimstats-paper02]. Paper 09 simulated dropout that depends on worsening since baseline in three designs. Each study coded its own process. The two processes share no parameters, and neither reports the dropout rate it realized.
+
+Guidance on simulation studies asks the analyst to state how the data were generated [@morris2019using]. Very few published simulation studies give enough detail to understand their design [@burton2006design]. For missing data in particular, there is little guidance on which values to delete, and rules for stating a mechanism and a pattern have been proposed [@zhang2023generate]. Multivariate amputation is one general procedure [@schouten2018generating]. We found no review of how simulation studies calibrate the dropout rate or report the rate that was realized. The search was bounded, and the statement means only that our searches returned none.
+
+Recent studies of intercurrent events generate outcomes in two stages. Outcomes are first generated as if every participant stayed on treatment. Discontinuation is then drawn from a logistic hazard in the baseline, the previous outcome and, for the not-at-random version, the current potential outcome [@drury2024estimation; @bell2025estimation; @nansereko2026bayesian; @liu2024retrieved]. Mitroiu and colleagues found no article that generates outcomes jointly with intercurrent events before 2023, and they developed four generators [@mitroiu2024possible]. These sources concern parallel-group trials.
+
+For aggregated N-of-1 trials, Hendrickson and colleagues simulated dropout as a censoring filter [@hendrickson2020optimizing]. The hazard has a flat part and a part in the squared change in symptoms. Increased censoring lowered power in every design. Gärtner and colleagues added dropout and a block of missing days to a simulation of aggregated N-of-1 trials with carryover [@gartner2023comparison]. We found no simulation of these designs with a calibrated rate and a reported realized rate.
+
+This paper has three aims. The first is to describe one dropout process in which the standard mechanisms are settings and not separate functions. The second is to state how each setting is calibrated to a target rate. The third is to check the process against references that are known in advance. These references are the target rate, the analytic mean of the outcome at one visit, the stored dropout cells of paper 02 and the printed power of Figure 4 of Hendrickson et al.
+
+The paper does not repeat three topics. The Rubin hierarchy, the standard methods, a decision guide and a worked example are in the companion tutorial [@pmsimstats-t1]. The bias of the interaction estimate by mechanism, inverse-probability weighting and a first doubly robust analysis belong to a companion paper on dropout, bias and design choice [@pmsimstats-m6]. The process here is a single stage. It generates dropout and does not generate outcomes after discontinuation. It does not separate discontinuation of treatment from withdrawal from the study, as the estimand-aligned generators above do [@ich2019e9r1].
+
+Section \@ref(sec-process) defines the process. Section \@ref(sec-calibration) states the calibration and reports it. Section \@ref(sec-knownmean) reports the known-mean check and the bias of the mean by mechanism. Section \@ref(sec-paper02) compares the process with the stored cells of paper 02. Section \@ref(sec-figure4) compares it with Figure 4 of Hendrickson et al. Section \@ref(sec-software) describes the software. Section \@ref(sec-discussion) gives the limits. The studies are exploratory. We do not call them pre-specified or confirmatory.
+
+# The dropout process {#sec-process}
+
+## Design of the study
+
+We asked three questions. Does the process produce the dropout rate that is stated? Does it behave as theory predicts under each mechanism? Does it reproduce the dropout cells already stored for paper 02 and the printed effect of dropout in Figure 4 of Hendrickson et al.?
+
+The outcome comes from the extended data-generating process (DGP) of paper 01 in the Hybrid design. The Hybrid design is open-label titration, blinded discontinuation and then a brief crossover. The parameters are those of Hendrickson et al. The biomarker-response correlation is 0.25 unless stated. The correlation between components at the same visit is $c_1 = 0.2$ in every study here. Table \@ref(tab:settings) gives the settings that differ between studies. Two of them differ from the base specification of the manuscript series, which has $\rho = 0.7$ and $c_1 = 0.2$ at every lag.
+
+```{r settings}
+st <- tibble(
+  Study = c('Calibration, known mean, population', 'Paper 02 comparison',
+            'Figure 4 comparison', 'Base specification'),
+  `$\\rho$` = c('0.8', '0.7', 'original DGP', '0.7'),
+  `$c_\\times$` = c('0.1', '0.2', 'original DGP', '0.2'),
+  Estimand = c('Mean outcome by visit', 'Rejection rate of A4 and A4b',
+               'Power of a random-intercept model', 'Not applicable'))
+tab(st, paste0('Settings of the DGP by study, as stated in paper 16. $\\rho$ is the ',
+  'first-order autoregressive correlation within a component. $c_\\times$ is the ',
+  'correlation between components at different visits. The values were read from ',
+  'the text of paper 16 and not from the stored files, which do not record them.'),
+  scale = FALSE, align = 'llll')
+```
+
+Dropout is monotone. A participant who is missing at one visit is missing at every later visit. The baseline is never missing. By default every post-baseline visit is eligible, so a participant can leave before the first post-baseline visit. The `start` setting delays the first eligible visit and keeps the earlier visits observed.
+
+The performance measures are the difference between the realized and the target dropout, the bias of the estimated mean and the difference in rejection rate from a stored cell. Each is reported with its Monte Carlo standard error (MCSE) or the replicate count. The estimand for the process checks is the mean outcome at each visit. The estimand for the comparisons with paper 02 and with Figure 4 is the rejection rate of the interaction test.
+
+## Hazard and specification
+
+At each eligible visit $t$ the probability that participant $i$ leaves is a hazard $h_{it}$. A Bernoulli draw for each participant and visit decides who leaves. The specification has four parts.
+
+1. The form of the hazard: logistic, rank or Hendrickson.
+2. The coefficients $c_j$ on the predictors. The predictors are the baseline score, the biomarker, the previous outcome, the current outcome, the drug state, the previous outcome in off-drug visits only, the previous outcome in on-drug visits only, and a latent drug-response effect. An absent coefficient is zero.
+3. The unit of the rate. With the patient unit, the rate is the share of participants whose series is incomplete. With the occasion unit, it is the average hazard at each eligible visit.
+4. The first eligible visit.
+
+Table \@ref(tab:fields) states which fields apply to each form. The table is read from the output of the code and is not typed.
+
+```{r fields}
+ft <- spf
+ft$field <- bt(ft$field)
+tab(ft[, c('field', 'logistic', 'rank', 'hendrickson')],
+    'Fields of the specification by form, from the output of `gxn1`.',
+    scale = FALSE, align = 'lp{3.4cm}p{3.4cm}p{3.8cm}',
+    col.names = c('Field', 'Logistic', 'Rank', 'Hendrickson'))
+```
+
+**The logistic form.** The hazard is
+$$
+\operatorname{logit} h_{it} = a + \sum_{j} c_j\, z_{ijt},
+$$
+where $z_{ijt}$ is predictor $j$ at visit $t$, standardized with the mean and standard deviation of a reference draw. The intercept $a$ is solved for the target rate.
+
+**The rank form.** The form scales a base hazard $h$ by a rank fraction $r_{it}$:
+$$
+h_{it} = h \quad \text{(no rank)}, \qquad
+h_{it} = \min(2\,h\,r_{it},\, 1) \quad \text{(rank of the baseline or of the previous worsening)}.
+$$
+The rank fraction is taken among the participants of the reference draw. The worsening at the previous visit is $y_{i,t-1} - BL_i$. The first eligible visit keeps $h$. With the occasion unit, $h$ is the rate. With the patient unit, $h = 1 - (1 - \text{rate})^{1/n_e}$, where $n_e$ is the number of eligible visits.
+
+**The Hendrickson form.** The form combines a flat part and a part that follows the outcome:
+$$
+h_{it} = 1 - (1 - h_{1t})(1 - h_{2it}), \qquad
+h_{1t} = \beta_0 (1 - \beta_1)\,\frac{w_t}{\bar w}, \qquad
+h_{2it} = \beta_0 \beta_1\,\frac{p_{it}}{\bar p},
+$$
+$$
+p_{it} = w_t\,(100 + D_{it})^{e}, \qquad D_{it} = BL_i - Y_{it}.
+$$
+Here $w_t$ is the number of weeks since the previous visit and $D_{it}$ is the improvement from baseline. The exponent $e$ is 2 in every preset. The mean $\bar w$ is taken over the visits and $\bar p$ over the participants and visits of the reference draw. Both parts are capped at 1. The second part depends on the current outcome $Y_{it}$, so it is not at random. The parameter $\beta_0$ is a per-visit parameter. It is not a calibrated target, so the realized rate depends on the design and the outcomes.
+
+## Mechanisms and presets
+
+A preset is a named setting of the specification. Table \@ref(tab:presets) lists the 15 presets, with the form, the class of mechanism and the stated rate. The presets that begin with `p02` reproduce the processes coded in paper 02. Table \@ref(tab:hend) gives the parameters of the five Hendrickson presets.
+
+```{r presets}
+pt <- pre
+pt$depends_on <- ifelse(pt$origin == 'paper 02',
+                        paste0(pt$depends_on, ' (paper 02)'), pt$depends_on)
+hd <- pt$origin == 'Hendrickson'
+pt$preset[hd] <- 'hendrickson_*'
+pt <- pt[!duplicated(pt$preset), ]
+mech <- tibble(Preset = bt(pt$preset), Form = pt$form, Class = pt$class,
+               `Hazard depends on` = pt$depends_on,
+               Unit = pt$unit,
+               Rate = ifelse(pt$form == 'hendrickson', 'see below',
+                             f2(pt$rate)))
+tab(mech, paste0('Dropout presets. The row \\texttt{hendrickson\\_*} stands for five ',
+  'presets, none, balanced, flat, biased and high. Their class is a mixture of a ',
+  'completely random part and a part that depends on the current outcome. The code of ',
+  'commit 58b32a9, which this paper uses, raises that part with improvement from ',
+  'baseline. Hendrickson et al. describe it as rising with worsening. The rate is ',
+  'the stated rate of the preset.'),
+  scale = TRUE, align = 'lllp{4.2cm}ll')
+```
+
+```{r hend}
+hp <- pre[pre$form == 'hendrickson', ]
+stopifnot(nrow(hp) == 5, !anyNA(hp$beta1), !anyNA(hp$eb1))
+tab(tibble(Preset = bt(hp$preset), `$\\beta_0$` = f2(hp$rate),
+           `$\\beta_1$` = f1(hp$beta1), `$e$` = sprintf('%.0f', hp$eb1)),
+    'Parameters of the five Hendrickson presets, from the output of `gxn1`.',
+    scale = FALSE, align = 'lrrr')
+```
+
+The three forms share one specification and one calibration step. A function combines complete specifications as competing causes. A participant leaves at the first visit at which any cause fires, so the hazard is $1 - \prod_c (1 - h_c)$. Each cause keeps its own form, predictors, rate and calibration. Tests check that one cause reproduces the single specification draw for draw. They also check that two patient-level causes with rates $p_1$ and $p_2$ give an incomplete share near $1 - (1 - p_1)(1 - p_2)$. We have not used a combination in a study, and no result here depends on one.
+
+# Calibration {#sec-calibration}
+
+## Method
+
+The logistic rate has no closed form. We solve for the intercept so that the mean probability over a large reference draw equals the target. The reference draw has about 200,000 participants, as stated in paper 16. The stored files do not record its size. The draw fixes the intercept, the standardization constants and the rank distributions. These are functions of the specification and not of the number of replicates drawn. The ranks are therefore population ranks. Paper 02 used ranks within each trial. Section \@ref(sec-paper02) examines whether the difference matters.
+
+We solved the rate for each of 12 presets at target dropout of 0.10, 0.20 and 0.30 and at total sample sizes of 35 and 70. The 12 are the logistic and rank presets with a calibrated rate and the Hendrickson presets with a solved $\beta_0$. That gives `r nrow(cal)` solutions. We then drew 2,000 independent trials of each size, as stated in paper 16, and compared the mean realized dropout with the target. The target is the share of participants whose series is incomplete.
+
+## Results
+
+We solved the `r nrow(cal)` rates and compared each with its target on the reference draw and on 2,000 trials. All solutions reproduced the target within `r f4(cal_ref_max)` on the reference draw. On the 2,000 trials, the largest difference between the mean realized dropout and the target was `r f1(cal_zmax)` MCSE. It occurred for `r bt(cal_worst$preset)` at a target of `r f2(cal_worst$target)` and $N = `r cal_worst$n`$, where the mean realized dropout was `r f4(cal_worst$trial_mean)` (MCSE `r f4(cal_worst$trial_mcse)`). The MCSE ranged from `r f4(cal_mcse[1])` to `r f4(cal_mcse[2])`. There were `r cal_nz2` solutions with an absolute standardized difference above 2 and `r cal_nz3` above 3. About `r f1(0.0455 * nrow(cal))` are expected above 2 by chance in `r nrow(cal)`. The mean standardized difference was `r f2(cal_meanz)` with a standard deviation of `r f2(cal_sdz)`. The mean of the signed difference between the realized and the target dropout was `r fs(cal_meand)`, so the realized dropout fell slightly below the target on average. Table \@ref(tab:calform) gives the results by form.
+
+```{r calform}
+cf <- cal_by_form |>
+  mutate(form = factor(form, levels = c('logistic', 'rank', 'hendrickson'))) |>
+  arrange(form)
+tab(tibble(Form = as.character(cf$form), Presets = cf$n_preset,
+           Solutions = cf$n, `Largest error, reference draw` = f4(cf$ref),
+           `Largest $|z|$, 2,000 trials` = f2(cf$zmax),
+           `$|z| > 2$` = cf$nz2),
+    paste0('Calibration of the patient-level dropout rate by form. $z$ is the mean ',
+      'realized dropout minus the target, divided by its MCSE.'),
+    scale = FALSE, align = 'lrrrrr')
+```
+
+The solved rates at the two sample sizes differed by at most `r f4(nrate_max)` for the logistic and rank presets. The rate solved with the patient unit is therefore the overall dropout for these presets, and it does not depend on $N$ at these two sizes. The Hendrickson presets differ. The solved $\beta_0$ of the Hendrickson presets ranged from `r f4(min(cal$rate[cal$form == 'hendrickson']))` to `r f4(max(cal$rate[cal$form == 'hendrickson']))` across the three targets. The four presets with dropout in Table \@ref(tab:hend) have $\beta_0$ of `r f2(min(hp$rate[hp$rate > 0]))` to `r f2(max(hp$rate))`, which realized `r f3(min(rl$series[rl$form == 'hendrickson' & rl$label != 'hendrickson_none']))` to `r f3(max(rl$series[rl$form == 'hendrickson']))` incomplete series. All of these exceed the largest target of 0.30.
+
+The calibration has three limits. The reference draw and the 2,000 trials are stated in the text of paper 16 and are not recorded in the stored files. The test tolerances in the package tests are 4 MCSE, 0.012 and 0.02, as stated in paper 16. They would not detect a calibration error below about 0.01. The checks used one seed and one design. Reruns of the calibration with several seeds, three designs and $N = 35$, 70 and 140 are needed [RERUN R2: calibration on the base DGP at $\rho = 0.7$ and $c_1 = 0.2$, three targets, three designs, several seeds]. A test with tolerances near 0.005 is also needed [RERUN R8: tighten the test tolerances to detect a calibration error near 0.005].
+
+## Presets at their stated settings
+
+The presets as stated differ from the calibrated settings. We drew 400,000 participants per preset, in four paths of 100,000, with one seed and the stated rate. Table \@ref(tab:realized) gives the realized share of incomplete series. The standard error uses the binomial formula with 400,000 independent participants. That formula is an approximation, because the participants of one path share a design.
+
+```{r realized}
+rl <- pop |>
+  filter(label %in% pre$preset | label == 'mnar_current_strong') |>
+  mutate(nominal = ifelse(label %in% pre$preset,
+                          pre$rate[match(label, pre$preset)], 0.2),
+         form = pre$form[match(label, pre$preset)],
+         se = sqrt(series * (1 - series) / N_POP))
+rl$form[rl$label == 'mnar_current_strong'] <- 'logistic'
+rl$nom_lab <- ifelse(rl$form == 'hendrickson', paste0('$\\beta_0 = ', f2(rl$nominal), '$'),
+                     f2(rl$nominal))
+tab(tibble(Preset = bt(rl$label), Form = rl$form, `Stated rate` = rl$nom_lab,
+           `Incomplete series` = paste0(f3(rl$series), ' (', f4(rl$se), ')'),
+           `Missing outcomes` = f3(rl$outcomes)),
+    paste0('Realized share of incomplete series at the stated setting, 400,000 ',
+      'participants and one seed. The standard error is in parentheses. Missing outcomes ',
+      'is the share of scheduled post-baseline outcomes that are missing. Its meaning is ',
+      'inferred from the column name in the stored file.'),
+    scale = TRUE, align = 'llrrr')
+```
+
+The logistic presets and `p02_mcar` and `p02_resp` realized `r f3(min(rl$series[rl$form %in% c('logistic', 'rank') & rl$label != 'p02_mar']))` to `r f3(max(rl$series[rl$form %in% c('logistic', 'rank') & rl$label != 'p02_mar']))` at the stated rate of 0.20. The rank preset `p02_mar` realized `r f3(rl$series[rl$label == 'p02_mar'])` (SE `r f4(rl$se[rl$label == 'p02_mar'])`). The five Hendrickson presets realized `r f3(min(rl$series[rl$form == 'hendrickson' & rl$label != 'hendrickson_none']))` to `r f3(max(rl$series[rl$form == 'hendrickson']))`. The three balanced, flat and biased presets realized `r f3(rl$series[rl$label == 'hendrickson_balanced'])`, `r f3(rl$series[rl$label == 'hendrickson_flat'])` and `r f3(rl$series[rl$label == 'hendrickson_biased'])`, and the high preset `r f3(rl$series[rl$label == 'hendrickson_high'])`.
+
+The rank shortfall also appears in the stored cells of paper 02. In the 1,500-replicate rerun, the share of incomplete series under the MAR preset was `r f3(p02_share$share[p02_share$mech == 'MAR' & p02_share$rt == 0.1])`, `r f3(p02_share$share[p02_share$mech == 'MAR' & p02_share$rt == 0.2])` and `r f3(p02_share$share[p02_share$mech == 'MAR' & p02_share$rt == 0.3])` at nominal rates 0.1, 0.2 and 0.3. The shortfall was `r f3(min(p02_mar_short$short))` to `r f3(max(p02_mar_short$short))`. Under the MCAR preset the shortfall was at most `r f3(max(abs(p02_mcar_short$short)))` in absolute value. Paper 16 infers that the realized share is below the nominal one because the hazard varies across participants. The probability of remaining observed over seven visits is convex in the hazard, so the share of incomplete series falls below the value for a constant hazard. We did not test the inference [RERUN R3: realized patient-level rate against the nominal rate, with the convexity explanation tested directly].
+
+Paper 16 also states that the rank preset `p02_resp` missed the nominal rate. The stored population run does not show it. At the stated rate of 0.20, `p02_resp` realized `r f3(rl$series[rl$label == 'p02_resp'])`. The statement in paper 16 refers to a nominal rate of 0.30, for which no stored file exists.
+
+The measured rate of the stored cells of paper 02 under its own driver was not recorded. We therefore cannot say whether the stored cells have the same shortfall [RERUN R4: realized rate of the MAR preset in the driver of paper 02]. Paper 02 is fixed. If the shortfall is present, this paper reports it as a property of the stored cells and does not change paper 02.
+
+# Known means and bias by mechanism {#sec-knownmean}
+
+## Known-mean property
+
+We drew `r fn(N_POP)` participants for one post-baseline visit with 30 percent dropout. We compared the complete-case mean and a likelihood-based mean with the analytic mean of the outcome. The likelihood-based mean is the maximum likelihood estimate for a multivariate normal outcome with a monotone pattern. It regresses each visit on the baseline, the biomarker and the earlier visits among those observed. It is our own estimator and is not one of the analyses of paper 02. The outcome SD was `r f1(pop$sd_last[pop$label == 'one-visit mcar'])`. We report each bias in outcome points and as a multiple of the approximate standard error `r f3(pop$sd_last[pop$label == 'one-visit mcar'] / sqrt(N_POP))` of a mean of `r fn(N_POP)` independent draws.
+
+```{r knownmean}
+kmr <- pop[grepl('^one-visit', pop$label), ]
+stopifnot(nrow(kmr) == 3)
+se1 <- kmr$sd_last / sqrt(N_POP)
+tab(tibble(Mechanism = c('MCAR', 'MAR on the baseline', 'MNAR on the outcome'),
+           `Incomplete series` = f3(kmr$series),
+           `Full data` = f3(kmr$full_last),
+           `Complete case` = f3(kmr$cc_last),
+           `Likelihood based` = f3(kmr$ml_last)),
+    paste0('Bias of the mean at one visit in outcome points, ', fn(N_POP),
+      ' participants, 30 percent dropout, one seed.'),
+    scale = FALSE, align = 'lrrrr')
+```
+
+The full-data mean differed from the analytic mean by `r f3(kmr$full_last[1])`, which is `r f2(abs(kmr$full_last[1]) / se1[1])` approximate standard errors. The complete-case mean was unbiased under MCAR, with a bias of `r f3(kmr$cc_last[1])`. It was biased under MAR by `r f2(kmr$cc_last[2])` and under MNAR by `r f2(kmr$cc_last[3])` points. The likelihood-based mean recovered the analytic mean under MAR, with a bias of `r f3(kmr$ml_last[2])`. It did not under MNAR, with a bias of `r f2(kmr$ml_last[3])` points. This is the expected behavior. A likelihood-based mean is valid when the dropout depends only on the observed history, and the current outcome is not observed.
+
+## Bias of the mean by mechanism
+
+We drew 100,000 participants per path and `r fn(N_POP)` per preset, with one seed. Dropout was set at 0.20 for the logistic and rank presets. Table \@ref(tab:population) gives the average over four paths of the bias of the mean at the last visit. The full-data row is the sampling-noise reference. Its approximate standard error is `r f3(se_full)`.
+
+```{r population}
+pp <- pop[!grepl('^one-visit', pop$label), ]
+ord <- c('mcar', 'mar_baseline', 'mar_previous', 'mnar_current',
+         'mnar_current_strong', 'shared_br', 'p02_mcar', 'p02_mar', 'p02_resp',
+         'hendrickson_balanced', 'hendrickson_flat', 'hendrickson_biased',
+         'hendrickson_high')
+pp <- pp[match(ord, pp$label), ]
+stopifnot(!anyNA(pp$label))
+tab(bind_rows(
+  tibble(Preset = 'full data', Series = '0', cc = f3(pop$full_last[1]),
+         ml = f3(pop$full_last[1])),
+  tibble(Preset = bt(pp$label), Series = f3(pp$series), cc = f2(pp$cc_last),
+         ml = f2(pp$ml_last))) |>
+    rename(`Incomplete series` = Series, `Complete case` = cc,
+           `Likelihood based` = ml),
+  paste0('Bias of the mean at the last visit in outcome points, average over four paths, ',
+    'one seed. The outcome SD is ', f1(pp$sd_last[1]), '.'),
+  scale = FALSE, align = 'lrrr')
+```
+
+Under MCAR, both estimates were within sampling noise of the analytic mean. Under dependence on the baseline or the previous outcome, the complete-case bias was `r f2(pg('mar_baseline')$cc_last)` and `r f2(pg('mar_previous')$cc_last)` points, which is `r f2(abs(pg('mar_baseline')$cc_last) / pg('mar_baseline')$sd_last)` and `r f2(abs(pg('mar_previous')$cc_last) / pg('mar_previous')$sd_last)` outcome SDs. The likelihood-based bias was `r f2(pg('mar_baseline')$ml_last)` and `r f2(pg('mar_previous')$ml_last)`, within sampling noise. Under dependence on the current outcome at 1 and 2 log odds per SD, the likelihood-based bias was `r f2(pg('mnar_current')$ml_last)` and `r f2(pg('mnar_current_strong')$ml_last)` points. The complete-case bias was `r f2(pg('mnar_current')$cc_last)` and `r f2(pg('mnar_current_strong')$cc_last)`. Under the shared latent response, the two biases were close, at `r f2(pg('shared_br')$cc_last)` and `r f2(pg('shared_br')$ml_last)`. The coefficient values of 1 and 2 per SD are those stated in paper 16 and are not recorded in the stored file.
+
+The bias depends on what the hazard follows and not on the form. The five Hendrickson presets had complete-case biases between `r f2(min(pp$cc_last[grepl('hendrickson', pp$label)]))` and `r f2(max(pp$cc_last[grepl('hendrickson', pp$label)]))` points. The sign is consistent with the code of commit 58b32a9, which raises the second part with improvement. We did not test this reading.
+
+This run used one seed and one design, and it measured the mean outcome by visit. It did not measure the interaction, which is the subject of the companion paper on bias [@pmsimstats-m6]. A second design and several seeds are needed to attach a standard error to each entry of Table \@ref(tab:population) [RERUN R7: population run with several seeds and a second design]. The stored file also contains three standard deviation columns whose definition the file does not state. We did not use them.
+
+# Agreement with the stored cells of paper 02 {#sec-paper02}
+
+## Comparison
+
+Paper 02 stored the rejection rates of two analyses for 24 dropout cells. The analyses are A4 and A4b. A4b adds the baseline row to A4. The stored files name them A4 and A5, and this paper uses the label A4b for the second. The cells cross MCAR and MAR, rates of 0.1, 0.2 and 0.3, a biomarker-response correlation $c_{bm}$ of 0 and 0.45, and total sample sizes of 35 and 70. Each stored cell has 500 trials.
+
+We ran the process on the same 24 cells with `r unique(p02$reps)` replicates each and a different random stream. This comparison sets the first eligible visit to the second post-baseline visit, so the first post-baseline visit is observed. The other results in this paper use the default of the first visit. We compared the rejection rates with a two-sample $z$ statistic. The standard error was floored, as stated in paper 16, so that null rates near zero do not give a vanishing standard error. The standard error in the stored comparison ranged from `r f4(min(p02$se))` to `r f4(max(p02$se))`.
+
+## Results
+
+We compared `r nrow(p02)` pairs of rejection rates. The mean difference, this process minus the stored cells, was `r fs(mean(p02$diff))`. The mean of $z$ was `r f2(mean(p02$z))` and its standard deviation was `r f2(sd(p02$z))`. There were `r nrow(p02_big)` comparisons with $|z|$ above 2 and `r sum(abs(p02$z) > 3)` above 3. About `r f1(0.0455 * nrow(p02))` are expected above 2 by chance in `r nrow(p02)`. Table \@ref(tab:p02grp) gives the mean difference by analysis and by whether the cell is null or has power.
+
+```{r p02grp}
+g <- p02_grp |> arrange(lab, cell)
+tab(tibble(Analysis = g$lab, Cells = ifelse(g$cell == 'null', 'Null ($c_{bm} = 0$)',
+                                            'Power ($c_{bm} = 0.45$)'),
+           n = g$n, `Mean difference` = fs(g$md), `Mean $z$` = f2(g$mz)),
+    paste0('Rejection rate of this process minus the stored cell, ', unique(p02$reps),
+      ' replicates against 500 trials, by analysis and type of cell.'),
+    scale = FALSE, align = 'llrrr')
+```
+
+The comparisons above 2 were `r paste0(p02_big$lab, ' at ', p02_big$mech, ' ', p02_big$rt, ', $c_{bm} = ', p02_big$cbm, '$, $N = ', p02_big$N, '$ (', f3(p02_big$rate_new), ' against ', f3(p02_big$rate_old), ')', collapse = '; ')`. `r sum(p02_big$cbm == 0)` of them were null cells and `r sum(p02_big$cbm > 0)` was a power cell. The mean difference in the power cells was `r fs(mean(p02$diff[p02$cbm > 0]))`, which is within Monte Carlo error. The stored side has 500 trials per cell, so the combined standard error of a difference is limited by the stored side. A difference below about 0.04 in a power cell cannot be resolved.
+
+The null cells differed systematically. The stored null rates average `r f3(n_a4['old'])` for A4 and `r f3(n_a4b['old'])` for A4b, and the rates here average `r f3(n_a4['new'])` and `r f3(n_a4b['new'])`. The pooled differences are `r f4(n_a4['d'])` (standard error `r f4(n_a4['se'])`) for A4 and `r f4(n_a4b['d'])` (`r f4(n_a4b['se'])`) for A4b. These use the 12 null cells and treat them as independent. Both pooled differences are positive, and the A4b difference is `r f1(n_a4b['d'] / n_a4b['se'])` standard errors. We have no explanation. A run with 500 replicates showed the same pattern, as stated in paper 16, and its output was not kept. Both runs share the stored cells, so more replicates on our side cannot resolve the difference [RERUN R10: store the output of the 500-replicate comparison] [RERUN R6: locate the source of the null-rate difference, by rerunning the stored cells in the driver of paper 02 with the stored seeds].
+
+The realized share of incomplete series was `r paste(f3(p02_share$share[p02_share$mech == 'MCAR']), collapse = ', ')` under MCAR and `r paste(f3(p02_share$share[p02_share$mech == 'MAR']), collapse = ', ')` under MAR, at nominal rates `r paste(unique(p02_share$rt), collapse = ', ')`. The stored cells use ranks within each trial, and this process uses population ranks. The agreement of the rejection rates indicates that the difference does not matter at these settings. This is an inference from the agreement of rejection rates. We did not compare the ranks directly.
+
+A larger comparison is needed. It would use 1,500 or more trials on the stored side, with the same random stream where possible [RERUN R5: comparison with 1,500 or more stored-side trials and a shared stream].
+
+## Complete data at higher precision
+
+The stored cells of paper 02 from its baseline-visit run contain no dropout. They are complete-data Hybrid cells at $N = 70$, with $\rho \in \{0.5, 0.7, 0.9\}$, $c_{bm} \in \{0, 0.3\}$ and 1,000 trials each. We compared the complete-data rejection rates of A4 and A4b with the corresponding analyses in the package. We used `r unique(s77$reps)` replicates, so the MCSE of a rate was at most `r f3(sqrt(0.25 / unique(s77$reps)))`.
+
+There were `r nrow(s77)` comparisons. The mean difference, package minus stored, was `r fs(mean(s77$diff))`, the mean $z$ was `r f2(mean(s77$z))` and the standard deviation of $z$ was `r f2(sd(s77$z))`. There were `r nrow(s77_big)` comparison above 2 in absolute value and none above 3. It was `r s77_big$lab` at `r sub('hybrid-', '', sub('-N70', '', s77_big$cell_id))`, with a stored rate of `r f3(s77_big$rate_old)` and a rate here of `r f3(s77_big$rate_new)` ($z = `r f2(s77_big$z)`$). The rate here is at the nominal 0.05. The stored rate is below it by `r f1((0.05 - s77_big$rate_old) / sqrt(0.05 * 0.95 / s77_big$n_old))` of its own standard errors. We read the difference as noise in the stored draw. This reading is inferred and was not tested. The null cells of this run differ from those of the dropout comparison. The mean difference in the six null cells here was `r fs(mean(s77$diff[grepl('cbm0.00', s77$cell_id)]))`. The difference is also positive in complete data. Six cells are too few to decide whether the null-cell difference is specific to dropout.
+
+# Figure 4 of Hendrickson et al. {#sec-figure4}
+
+## Comparison
+
+Figure 4 of Hendrickson et al. is a power heat map for five dropout patterns. It is not a table of dropout rates. It reports no realized dropout rates, so only power can be compared. We transcribed the printed cell values by hand from the figure. A transcription error is possible, and we did not check each cell a second time. The setting was the original DGP, which has a compound-symmetry kernel, a constant cross-component correlation, a step rule and recursive carryover. We used the censoring variant of Hendrickson et al. and a random-intercept mixed model, with 2,000 replicates per cell. The realized shares of incomplete series were `r f4_rng(c('balanced', 'biased', 'flat'))` for the balanced, biased and flat patterns and `r f4_rng('high')` for high dropout.
+
+Only `r sum(f4d$ran)` of the `r nrow(f4d)` cells could be run. The original process cannot be built at $c_{bm} = 0.6$ in the Hybrid, OL+BDC and CO designs without repairing a non-positive-definite covariance matrix, and the package refuses the repair. All cells with carryover in the second panel fail for the same reason. The `r sum(f4d$ran)` cells run are $c_{bm} \in \{0, 0.3\}$ in all four designs and $c_{bm} = 0.6$ in the OL design. All of them have no carryover. The `r sum(!f4d$ran)` refused cells are not reported in Table \@ref(tab:fig4). They are a limit of this comparison [RERUN R9: run the cells that can run under the base DGP, document the refusals and state the remaining power difference as open].
+
+## Results
+
+The levels of power did not agree with the printed values within sampling error. The correlation across the `r nrow(f4r)` cells between the printed and the package power was `r f3(f4_cor)`. The mean difference, package minus printed, was `r fs(f4_md)`, with `r fs(f4_md0)` in the null cells and `r fs(f4_md1)` in the power cells. There were `r sum(abs(f4r$z) > 2)` cells with $|z|$ above 2 and `r sum(abs(f4r$z) > 3)` above 3. The printed values come from 500 replicates, so their standard error is up to 0.022.
+
+The effect of the dropout patterns is the part that concerns this paper. Table \@ref(tab:fig4) gives the mean change in power from no dropout in the `r nrow(s4) / 4` power cells per pattern where the printed no-dropout power is at least 0.30.
+
+```{r fig4}
+t4 <- tibble(Pattern = c('Balanced', 'Biased', 'Flat', 'High'),
+             Printed = f3(ag4$dpub), Package = f3(ag4$dnew))
+tab(t4, paste0('Mean change in power from no dropout in the power cells with printed ',
+  'no-dropout power of at least 0.30. The correlation of the ', nrow(s4),
+  ' changes between the two sources is ', f2(cor(s4$dpub, s4$dnew)), '.'),
+  scale = FALSE, align = 'lrr')
+```
+
+The patterns are reproduced in their effect. Balanced, flat and biased dropout, with about one third of the series incomplete, changed power by `r f3(min(ag4$dnew[ag4$censor != 'high']))` to `r f3(max(ag4$dnew[ag4$censor != 'high']))` in the package output against `r f3(min(ag4$dpub[ag4$censor != 'high']))` to `r f3(max(ag4$dpub[ag4$censor != 'high']))` printed. High dropout changed power by `r f3(ag4$dnew[ag4$censor == 'high'])` against `r f3(ag4$dpub[ag4$censor == 'high'])` printed.
+
+The package power in the power cells was `r f3(abs(f4_md1))` lower than the printed values on average, and we did not find the cause. The difference was largest for `r paste0(f4_byc$design[which.min(f4_byc$md)], ' at $c_{bm} = ', f4_byc$c_bm[which.min(f4_byc$md)], '$ (', fs(min(f4_byc$md)), ')')`. The candidates are untested. The printed analysis was described as a repeated-measures model, and our analysis is a random-intercept mixed model. The printed figure used extracted parameter objects, and we used the stored parameters of the original DGP. A separate run with the extended DGP gave much lower power. It is not comparable with the printed figure, because the extended DGP differs from the one that produced it.
+
+# The software {#sec-software}
+
+The process is implemented in the `gxn1` package. The code is in `R/missing.R` and `R/missing-study.R`. A front end, `missing_process()`, builds a process from one call. It does not merge the three forms, and no result in this paper depends on a combination of causes. The calibration used the Hybrid design, the specification `spec_arm('F', 0.25)` and a carryover half-life of 0.5 week. Every simulated number in this paper comes from the package and from its scripts. The simulation code is not in the repository of this paper.
+
+The package carries tests of the calibration and of the known-mean property in `inst/tinytest/test-missing-validation.R`. The stored files record `gxn1` version `r prov_version`. All `r nrow(pre) + nrow(spf)` rows of the two files that record a commit name commit `r prov_commit`. The other data files record no commit and no seed. Paper 16 states that the working tree was at commit 726ab5c with uncommitted changes when its availability section was written on 2026-12-10. The two commits differ. We cannot say which commit produced the files without a release. This is a limit on the claim that the numbers are reproducible. The release is a prerequisite for citing the software [RERUN R1: tag a release of `gxn1` and record the commit, the version, the license and the seeds]. The release address is [GXN1 RELEASE URL].
+
+An interactive application, `gxn1shiny`, exposes the pattern, the model after the event, the choice of target, the tipping point and a study grid. It is not part of the validation here.
+
+Results from a container and from a local session are not draw-for-draw identical, because the numerical libraries differ. A comparison with a stored run therefore agrees in distribution and not in each draw [RERUN R11: container rerun with commit and package versions recorded].
+
+# Discussion and limits {#sec-discussion}
+
+We described a dropout process in which the standard mechanisms are settings of one specification, and we checked it against five references. The logistic presets realized the target to within the Monte Carlo error stated in Section \@ref(sec-calibration). The likelihood-based mean recovered the analytic mean under dependence on the observed history and did not under dependence on the current outcome, as theory predicts. The process reproduced the power cells of paper 02 within Monte Carlo error and reproduced the change in power from dropout in Figure 4 of Hendrickson et al. It did not reproduce the null rejection rates of paper 02, which were higher here by `r f3(n_a4['d'])` for A4 and `r f3(n_a4b['d'])` for A4b. It did not reproduce the level of power in Figure 4, which was lower here by `r f3(abs(f4_md1))` in the power cells.
+
+Two sets of presets do not give the stated patient-level rate at their stated settings. The rank preset `p02_mar` realized `r f3(rl$series[rl$label == 'p02_mar'])` at a stated rate of 0.20. The Hendrickson presets realized `r f3(min(rl$series[rl$form == 'hendrickson' & rl$label != 'hendrickson_none']))` to `r f3(max(rl$series[rl$form == 'hendrickson']))`. Paper 02 described its MAR rates as patient-level rates. We state the shortfall as a finding about the stored cells and do not change paper 02.
+
+The checks have limits.
+
+1. The population run used one seed and one design.
+2. The population run measured the mean outcome by visit. The interaction is measured in the companion paper on bias with two designs and one dropout rate.
+3. The likelihood-based mean is our own estimator. It is not one of the analyses of paper 02.
+4. The calibration targets of 0.10, 0.20 and 0.30 are our choice.
+5. The rank presets do not give the nominal patient-level rate, and the reason is inferred.
+6. The tolerances of the package tests are 4 MCSE, 0.012 and 0.02. They would not detect a calibration error below about 0.01.
+7. The comparison with paper 02 does not resolve differences below 0.04 in the power cells. The null cells differ by about 0.01, and we do not know why.
+8. Of the 140 cells of Figure 4, `r sum(!f4d$ran)` could not be run. The printed values were transcribed by hand. The power shortfall of `r f3(abs(f4_md1))` is unexplained.
+9. The calibration and interaction studies use $\rho = 0.8$ and $c_\times = 0.1$. The comparison with paper 02 uses $\rho = 0.7$ and $c_\times = 0.2$. Neither is the base specification, which has $c_1 = 0.2$ at every lag. We state the values as in paper 16 and did not check them in the package scripts.
+10. The stored files do not record seeds or the commit of every file.
+
+The process is a single stage. It does not generate outcomes after discontinuation and it does not separate discontinuation from withdrawal from the study. The estimand-aligned generators of Section \@ref(sec-intro) do. The mechanisms are assumptions and not fitted models. The data cannot choose among them [@mitroiu2024possible]. All checks here use the Hybrid design, with the exception of the calibration check for three designs that is listed as a rerun. The checks target the dropout process and not the analysis of any one estimand [@ich2019e9r1].
+
+Three extensions are implemented as first versions and are not validated beyond the checks of this paper. They are a combination of causes, outcomes after discontinuation with a tipping-point output, and intermittent missingness. A study that uses any of them must report its own checks. The bias of the interaction estimate, inverse-probability weighting and a doubly robust analysis are in the companion paper.
+
+# Conclusions {#sec-conclusions}
+
+We draw three conclusions.
+
+1. A logistic hazard with a solved intercept gives a stated patient-level dropout rate. All `r nrow(cal)` solutions met the target within `r f4(cal_ref_max)` on the reference draw.
+2. The rank preset `p02_mar` and the Hendrickson presets need a calibrated rate before their dropout can be stated. At their stated settings they realized `r f3(rl$series[rl$label == 'p02_mar'])` and `r f3(min(rl$series[rl$form == 'hendrickson' & rl$label != 'hendrickson_none']))` to `r f3(max(rl$series[rl$form == 'hendrickson']))` against stated rates of 0.20 for the rank preset and a per-visit $\beta_0$ for the others.
+3. The process agrees with the power cells of paper 02 and with the effect of dropout in Figure 4 of Hendrickson et al. It does not yet explain the null rejection rates of paper 02 or the level of power in Figure 4, and a release with recorded seeds is needed before the validation can be repeated.
+
+# Availability of code and data {#sec-avail}
+
+The Rmd runs no simulation. It reads copies of the output files of `gxn1` in `analysis/report/16-missing-data-process/data/`. These are `missing-presets.csv`, `missing-spec-fields.csv`, `missing-calibration.csv`, `missing-population.csv`, `missing-paper02-dropout-reps1500.csv`, `missing-script77-reps2500.csv` and `missing-figure4-published-reps2000.csv`. The scripts that produced them are `01-missing-calibration.R`, `02-missing-population.R`, `03-missing-paper02-dropout.R`, `05-missing-paper02-script77.R`, `06-missing-figure4.R` and `09-missing-presets.R` in `analysis/scripts` of `gxn1`. The stored cells of paper 02 are in `analysis/data/carryover-sensitivity/published/a5-baseline/all.rds`. The code is in `gxn1` version `r prov_version`, at [GXN1 RELEASE URL]. The data files do not record seeds, and only the preset and field files record commit `r prov_commit`. The output of the 500-replicate comparison with paper 02 is not available, and neither is a code DOI.
+
+The markers in the text are these.
+
+```{r marker-list}
+mk <- tibble(
+  ID = paste0('R', 1:11),
+  Item = c('Tag a release of gxn1 and record commit, version, license and seeds',
+           'Calibration on the base DGP, N = 35, 70, 140, three targets, three designs, several seeds',
+           'Rank-preset shortfall: realized against nominal patient-level rate, convexity tested',
+           'Realized rate of the MAR preset in the driver of paper 02',
+           'Paper 02 comparison with 1,500 or more stored-side trials and a shared stream',
+           'Source of the null-rate difference against the stored cells',
+           'Population run with several seeds and a second design',
+           'Tighter test tolerances, near 0.005',
+           'Figure 4: cells that can run under the base DGP, refusals documented',
+           'Store the output of the 500-replicate comparison with paper 02',
+           'Container rerun with commit and package versions recorded'))
+tab(mk, paste0('Rerun markers in this draft. R1 to R11 are the identifiers of docs/102. ',
+  'None has been run.'), align = 'll', scale = FALSE) |>
+  kableExtra::column_spec(2, width = '11cm')
+```
+
+# Glossary {-}
+
+**A4, A4b.** Analyses of paper 02. A4 chooses the half-life by AIC on the null model and tests with a cluster-robust standard error. A4b adds the baseline row. The stored files call A4b by the name A5.
+
+**Calibrated rate.** The intercept or base hazard solved so that the share of incomplete series equals a target.
+
+**Complete-case mean.** The mean of the participants observed at a visit.
+
+**Hybrid design, OL+BDC, CO.** The Hybrid design is open-label titration, blinded discontinuation and then a brief crossover. OL+BDC is open-label with blinded discontinuation. CO is the crossover design. OL is the open-label design.
+
+**Incomplete series.** A participant who is missing at one or more post-baseline visits.
+
+**Likelihood-based mean.** The maximum likelihood estimate of the mean for a multivariate normal outcome with a monotone pattern.
+
+**Missing outcomes.** The share of scheduled post-baseline outcomes that are missing. The meaning is inferred from the column name `outcomes`.
+
+**Patient unit, occasion unit.** The unit of the stated rate: the share of incomplete series, or the average hazard at each eligible visit.
+
+**Population ranks.** Ranks taken among the participants of a large reference draw and not within each trial.
+
+**Preset.** A named setting of the dropout specification.
+
+**Reference draw.** A large draw used to fix the intercept, the standardization constants and the rank distributions.
+
+# Abbreviations {-}
+
+DGP, data-generating process. MAR, missing at random. MCAR, missing completely at random. MCSE, Monte Carlo standard error. MNAR, missing not at random. SD, standard deviation.
+
+# References {-}
+
+<div id="refs"></div>

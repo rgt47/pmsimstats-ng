@@ -1,0 +1,1195 @@
+---
+title: "Structural choices in the data-generating process of aggregated N-of-1
+  power simulations: the encoding of the interaction, the number of
+  response components and the response-curve family"
+subtitle: 'First draft of manuscript M4'
+author: 'pmsimstats team'
+date: '`r format(Sys.Date(), "%B %d, %Y")`'
+output:
+  bookdown::pdf_document2:
+    latex_engine: xelatex
+    toc: false
+    number_sections: true
+    keep_tex: true
+    highlight: tango
+    includes:
+      in_header: ../sim-preamble.tex
+lof: false
+lot: false
+fontsize: 11pt
+linestretch: 1.1
+geometry: 'left=3cm,right=3cm,top=2.5cm,bottom=2.5cm'
+bibliography: references.bib
+csl: statistics-in-medicine.csl
+link-citations: true
+header-includes:
+  - \usepackage{amsmath}
+  - \usepackage{amssymb}
+  - \usepackage{booktabs}
+  - \usepackage{array}
+  - \usepackage{longtable}
+  - \usepackage{float}
+knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path(d, 'tools', 'stamp-render.R')) && d != dirname(d)) d <- dirname(d); source(file.path(d, 'tools', 'stamp-render.R'))$value(input) })
+---
+
+<!--
+  STATUS (2026-12-12)
+  ===================
+  First draft of manuscript M4 of docs/97, written to the outline of
+  docs/101. It merges papers 13 and 14 (one grid, two reductions), takes
+  the dual-channel material of paper 11 and the response-curve family
+  comparison of paper 07. The Rmd runs no simulation. Every number is
+  computed at render time from a stored file. The sources are:
+    analysis/data/dgp-combined/                   (paper 11)
+    analysis/data/13-drop-pb-grid.rds             (paper 13)
+    analysis/data/14-drop-tv-grid.rds             (paper 14)
+    analysis/data/quick-sim/07-gompertz-crn-*.rds (paper 07)
+  A number that needs a rerun of docs/101 carries a visible marker of the
+  form [RERUN Rn: ...]. Nothing was interpolated. R13 is new in this draft
+  (OL design and N = 35 and 140, from the decision of 2026-12-12) and is
+  not yet in docs/101.
+
+  The matched-N comparison of the two encodings (docs/101 R1) has not been
+  rerun. Section 4 therefore reports (a) the figure recorded in
+  NOTATION.md Part 2, which predates the refined process, labeled
+  historical, and (b) the carryover loss at a common total N = 70 from the
+  stored paper 11 run, which uses the extended DGP but not A4b.
+
+  Open items.
+    1. The RERUN markers (list in the Availability section).
+    2. Appendix C of paper 13 (feasibility bound) is not carried. It moves
+       to M3.
+    3. References were merged from the M2 bibliography and the
+       bibliographies of papers 07, 11 and 13 and were not rechecked.
+    4. Authors, declarations and journal fit are not set.
+-->
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
+                      fig.align = 'center')
+suppressPackageStartupMessages({
+  library(dplyr); library(tidyr); library(tibble); library(purrr)
+  library(ggplot2); library(knitr); library(data.table)
+})
+select <- dplyr::select
+filter <- dplyr::filter
+root <- here::here()
+
+f2 <- function(x) sprintf('%.2f', x)
+f3 <- function(x) sprintf('%.3f', x)
+f4 <- function(x) sprintf('%.4f', x)
+fs <- function(x) sprintf('%+.3f', x)
+pct <- function(x) sprintf('%.1f', 100 * x)
+pct0 <- function(x) sprintf('%.0f', 100 * x)
+fn <- function(x) format(x, big.mark = ',')
+mc <- function(x, m) sprintf('%s (MCSE %s)', f3(x), f3(m))
+mcs <- function(x, m) sprintf('%s (MCSE %s)', fs(x), f3(m))
+rr <- function(x, fmt = f3) {
+  if (fmt(min(x)) == fmt(max(x))) fmt(min(x)) else
+    paste(fmt(min(x)), 'to', fmt(max(x)))
+}
+dname <- function(d) ifelse(d %in% c('OLBDC', 'OL+BDC'), 'OL+BDC', d)
+tab <- function(x, caption, scale = TRUE, ...) {
+  k <- kable(x, format = 'latex', booktabs = TRUE, caption = caption,
+             escape = FALSE, ...)
+  if (scale) kableExtra::kable_styling(k, latex_options = c('hold_position',
+                                       'scale_down')) else
+    kableExtra::kable_styling(k, latex_options = 'hold_position')
+}
+theme_paper <- theme_bw(base_size = 10) +
+  theme(panel.grid.minor = element_blank(),
+        strip.background = element_rect(fill = 'grey92', colour = NA),
+        legend.position = 'top')
+```
+
+```{r load-p11}
+## Paper 11: the dual-channel factorial under the extended DGP.
+dd <- file.path(root, 'analysis/data/dgp-combined')
+rd <- function(f) readRDS(file.path(dd, f))
+bench <- rd('02-benchmarks.rds')
+analytic <- rd('03-analytic.rds')
+gate <- rd('01-combined-gate.rds')
+meta11 <- rd('01-combined-meta.rds')
+stopifnot(isTRUE(meta11$n_reps == 1000), nrow(gate) > 0,
+          all(c('E2', 'E2cr2') %in% bench$cell_summary$method))
+gate_hl02 <- rd('01-combined-gate-hl02.rds')
+cs <- bench$cell_summary
+cell <- function(design, hl, a, b, method = 'E2', what = 'power') {
+  r <- cs[cs$design == design & cs$t1half == hl &
+            abs(cs$c_bm_a - a) < 1e-9 & abs(cs$c_bm_b - b) < 1e-9 &
+            cs$method == method, ]
+  if (nrow(r) != 1) return(NA_real_)
+  r[[what]]
+}
+pw <- function(design, hl, a, b, method = 'E2')
+  mc(cell(design, hl, a, b, method),
+     cell(design, hl, a, b, method, 'mcse_power'))
+ctr <- function(design, hl, name, method = 'E2', what = 'value') {
+  r <- bench$contrasts
+  v <- r[[what]][r$design == design & r$t1half == hl &
+                   r$method == method & r$contrast == name]
+  if (length(v) != 1) NA_real_ else v
+}
+sd_bm <- analytic$sd_bm
+sd_br <- analytic$sd_br
+nominal <- 0.45 * sd_br / sd_bm
+hl_main <- c(0, 0.5, 1)
+designs <- c('CO', 'Hybrid', 'OLBDC')
+nr <- bench$null_rej
+cl <- bench$carry_loss
+```
+
+```{r load-grids}
+## Papers 13 and 14: one driver, two reductions of the three-component DGP.
+load_grid <- function(f, dropped, keep) {
+  x <- readRDS(file.path(root, 'analysis/data', f))
+  stopifnot(isTRUE(x$meta$n_reps == 500), nrow(x$summary) == 108,
+            setequal(x$meta$components, keep),
+            isTRUE(x$meta$seed == 20260908))
+  if (!is.null(x$meta$dropped)) stopifnot(identical(x$meta$dropped, dropped))
+  x
+}
+G13 <- load_grid('13-drop-pb-grid.rds', 'pb', c('tv', 'br'))
+G14 <- load_grid('14-drop-tv-grid.rds', 'tv', c('pb', 'br'))
+S13 <- G13$summary
+S14 <- G14$summary
+NR <- 500
+stopifnot(abs(sd_br - 8) < 1e-9, abs(sd_bm - 15.36) < 0.01)
+gv <- function(S, arch, design, N, cb, hl, what = 'power') {
+  r <- S[S$arch == arch & S$design == design & S$N == N &
+           abs(S$c_bm - cb) < 1e-8 & abs(S$t1half - hl) < 1e-8, ]
+  stopifnot(nrow(r) == 1)
+  r[[what]]
+}
+gcost <- function(S, arch, design, N, cb) {
+  list(est = gv(S, arch, design, N, cb, 0) - gv(S, arch, design, N, cb, 1),
+       se = sqrt(gv(S, arch, design, N, cb, 0, 'mc_se_power')^2 +
+                   gv(S, arch, design, N, cb, 1, 'mc_se_power')^2))
+}
+gcost_txt <- function(S, arch, design, N, cb) {
+  z <- gcost(S, arch, design, N, cb)
+  mcs(z$est, z$se)
+}
+gdiff <- function(S, design, N, cb) {
+  a <- gcost(S, 'mean_moderation', design, N, cb)
+  b <- gcost(S, 'mvn', design, N, cb)
+  list(est = a$est - b$est, se = sqrt(a$se^2 + b$se^2))
+}
+t1_design <- function(S, d) {
+  r <- S[S$c_bm == 0 & S$design == d, ]
+  p <- mean(r$power)
+  n <- nrow(r) * NR
+  list(rate = p, mcse = sqrt(p * (1 - p) / n), n = n, cells = nrow(r))
+}
+kap_design <- function(S, d) {
+  k <- S[S$c_bm == 0 & S$design == d, ]
+  mean(k$mean_model_se / k$empirical_se)
+}
+bias_pct <- function(S, arch, design, cb = 0.30, N = 70) {
+  tgt <- -cb * sd_br / sd_bm
+  r <- S[S$arch == arch & S$design == design & S$N == N &
+           abs(S$c_bm - cb) < 1e-8 & S$t1half == 1, ]
+  100 * (abs(r$beta) - abs(tgt)) / abs(tgt)
+}
+bias_mcse_pct <- function(S, arch, design, cb = 0.30, N = 70) {
+  tgt <- -cb * sd_br / sd_bm
+  r <- S[S$arch == arch & S$design == design & S$N == N &
+           abs(S$c_bm - cb) < 1e-8 & S$t1half == 1, ]
+  100 * (r$empirical_se / sqrt(NR)) / abs(tgt)
+}
+```
+
+```{r load-p07}
+## Paper 07: response-curve families under common random numbers.
+d07 <- file.path(root, 'analysis/data/quick-sim')
+pair07 <- readRDS(file.path(d07, '07-gompertz-crn-paired.rds'))
+meta07 <- readRDS(file.path(d07, '07-gompertz-crn-meta.rds'))
+summ07 <- as.data.table(pair07$summary)
+pd07 <- as.data.table(pair07$paired)
+disc07 <- as.data.table(pair07$discordant)
+stopifnot(meta07$n_alt == 1000, meta07$n_null == 2000, meta07$N_total == 70)
+fam_lab <- c(gompertz = 'Gompertz', logistic = 'Logistic',
+             hyperbolic_tangent = 'Hyperbolic tangent',
+             piecewise_linear_breakpoint = 'Piecewise linear')
+p07 <- function(a, f) summ07[architecture == a & family == f & c.bm == 0.45]
+q07 <- function(a, f) pd07[architecture == a & c.bm == 0.45 & family == f]
+nul07 <- summ07[c.bm == 0]
+```
+
+```{r compute-sec3-5}
+ovA <- function(d) analytic$kappas$overshoot_A[analytic$kappas$design == d &
+                                                 analytic$kappas$t1half == 1]
+ovA02 <- analytic$kappas$overshoot_A[analytic$kappas$t1half == 0.2]
+vr <- local({
+  v <- analytic$visits
+  on <- v$on_drug
+  v$var_y_cond[v$c_bm_b == 0.45 & on] / v$var_y_cond[v$c_bm_b == 0 & on]
+})
+n_gate <- nrow(gate)
+gate_max <- max(gate$max_abs_data_diff)
+gate_est <- max(gate$max_abs_est_diff, na.rm = TRUE)
+cr <- bench$contrasts
+crng <- function(n, d = designs, h = hl_main, m = 'E2') {
+  v <- cr$value[cr$contrast == n & cr$design %in% d & cr$t1half %in% h &
+                  cr$method == m]
+  paste(f3(min(v)), 'to', f3(max(v)))
+}
+monotone_viol <- local({
+  n <- 0
+  for (m in c('E2', 'E2cr2')) for (d in designs) for (h in hl_main) {
+    g <- cs[cs$method == m & cs$design == d & cs$t1half == h, ]
+    for (i in seq_len(nrow(g))) for (j in seq_len(nrow(g))) {
+      if (i != j && g$c_bm_a[j] >= g$c_bm_a[i] &&
+          g$c_bm_b[j] >= g$c_bm_b[i] && g$power[i] > g$power[j]) n <- n + 1
+    }
+  }
+  n
+})
+est_pairs <- bench$est_pairs
+addit0 <- max(abs(est_pairs$additivity_dev[est_pairs$t1half == 0]))
+additA <- max(abs(est_pairs$additivity_dev))
+cs_main <- cs[cs$method == 'E2' & cs$t1half %in% hl_main, ]
+cor_dev <- max(abs(cs_main$mean_est[cs_main$c_bm_a == 0 & cs_main$c_bm_b > 0] /
+                     (-cs_main$c_bm_b[cs_main$c_bm_a == 0 & cs_main$c_bm_b > 0] *
+                        sd_br / sd_bm) - 1))
+over_sim <- function(d, h) cell(d, h, 0.45, 0, 'E2', 'mean_est') / -nominal - 1
+cal <- cr[cr$contrast == 'probitcal_excess_0.225_0.225' &
+            cr$t1half %in% hl_main, ]
+cal_z <- max(abs(cal$value / cal$mcse))
+cal_n <- nrow(cal)
+loss_diff <- function(d, m = 'E2') {
+  est <- ctr(d, 0, 'eqsum_A_minus_B', m) - ctr(d, 1, 'eqsum_A_minus_B', m)
+  se <- sqrt(ctr(d, 0, 'eqsum_A_minus_B', m, 'mcse')^2 +
+               ctr(d, 1, 'eqsum_A_minus_B', m, 'mcse')^2)
+  mcs(est, se)
+}
+loss_cr2 <- function(d, a, b) {
+  est <- cell(d, 0, a, b, 'E2cr2') - cell(d, 1, a, b, 'E2cr2')
+  se <- sqrt(cell(d, 0, a, b, 'E2cr2', 'mcse_power')^2 +
+               cell(d, 1, a, b, 'E2cr2', 'mcse_power')^2)
+  mcs(est, se)
+}
+lossv <- function(d, a, b, what = 'loss') {
+  cl[[what]][cl$design == d & abs(cl$c_bm_a - a) < 1e-9 &
+               abs(cl$c_bm_b - b) < 1e-9]
+}
+eq <- function(d, h, m = 'E2')
+  mcs(ctr(d, h, 'eqsum_A_minus_B', m), ctr(d, h, 'eqsum_A_minus_B', m, 'mcse'))
+t1_11 <- function(d, m = 'E2') {
+  v <- nr$power[nr$method == m & nr$design == d & nr$t1half %in% hl_main]
+  paste(f3(min(v)), 'to', f3(max(v)))
+}
+```
+
+# Abstract {-}
+
+**Background.** A simulation study of power for a biomarker-by-treatment
+interaction in aggregated N-of-1 trials fixes several structural choices
+of the data-generating process (DGP) before any analysis is run. We
+examined three of them. They are the encoding of the interaction, the
+number of latent response components and the family of the
+response-curve template.
+
+**Methods.** We reanalyzed four stored simulation studies of the extended
+DGP of the pmsimstats framework. The first compared a mean-shift
+encoding with a correlation encoding in a dual-channel DGP, with 1,000
+replicates in each of 81 cells (nine weight pairs, three designs and
+three half-lives) at a total of 70 participants. The second and third
+removed the placebo-response component or the time-varying component
+in a grid of 108 cells with 500 replicates. The fourth compared four
+response-curve families on common random numbers. No simulation was run
+for this manuscript.
+
+**Results.** `r sprintf('Under the Hybrid design at a carryover half-life of 1 week, the mean-shift encoding lost %s of power from the no-carryover cell and the correlation encoding lost %s. In OL+BDC the losses were %s and %s.', f3(lossv('Hybrid', 0.45, 0)), f3(lossv('Hybrid', 0, 0.45)), f3(lossv('OLBDC', 0.45, 0)), f3(lossv('OLBDC', 0, 0.45)))` `r sprintf('The paired difference in power, mean-shift minus correlation, was %s in Hybrid and %s in OL+BDC at that half-life. At half-lives of 0 and 0.2 week it ranged from %s to %s in those two designs.', mcs(ctr('Hybrid', 1, 'eqsum_A_minus_B'), ctr('Hybrid', 1, 'eqsum_A_minus_B', what = 'mcse')), mcs(ctr('OLBDC', 1, 'eqsum_A_minus_B'), ctr('OLBDC', 1, 'eqsum_A_minus_B', what = 'mcse')), f3(min(ctr('OLBDC', 0, 'eqsum_A_minus_B'), ctr('Hybrid', 0, 'eqsum_A_minus_B'), ctr('OLBDC', 0.2, 'eqsum_A_minus_B'), ctr('Hybrid', 0.2, 'eqsum_A_minus_B'))), f3(max(ctr('OLBDC', 0, 'eqsum_A_minus_B'), ctr('Hybrid', 0, 'eqsum_A_minus_B'), ctr('OLBDC', 0.2, 'eqsum_A_minus_B'), ctr('Hybrid', 0.2, 'eqsum_A_minus_B'))))` Removing either component left the carryover contrast between the encodings in place. The mean-shift estimate exceeded its nominal value by `r sprintf('%.0f to %.0f', min(bias_pct(S13, 'mean_moderation', 'Hybrid'), bias_pct(S14, 'mean_moderation', 'Hybrid')), max(bias_pct(S13, 'mean_moderation', 'OL+BDC'), bias_pct(S14, 'mean_moderation', 'OL+BDC')))` percent at a half-life of 1 week in the component grids. Any two of the four response-curve families disagreed on the decision in at most `r max(disc07[c.bm == 0.45]$n_discordant)` of `r fn(meta07$n_alt)` seeds, and the hyperbolic tangent lowered power by `r f3(-q07('mean_moderation', 'hyperbolic_tangent')$power_diff)` (paired MCSE `r f3(q07('mean_moderation', 'hyperbolic_tangent')$paired_se)`).
+
+**Conclusions.** The encoding of the interaction matters for power under
+carryover, and it matters most in designs with many off-drug visits.
+The component set and the response-curve family changed conclusions
+about the encodings little in the cells studied. Every stored study
+predates part of the refined process, and the reruns listed in this
+draft are needed before the figures are final.
+
+# Introduction
+
+A simulation of an aggregated N-of-1 trial has to say how the
+biomarker-by-treatment interaction enters the data. It has to say how
+many latent response components the outcome contains. It has to
+choose a template for the trajectory of the drug response. Each choice
+is made once, before the analysis is run, and every power figure that
+follows is conditional on it. The published process of Hendrickson et
+al. [@hendrickson2020] fixed these choices for the design family used
+here. A companion paper describes the extended DGP that this series
+uses [@pmsimstats-paper01].
+
+This manuscript examines three of the choices and asks which of them
+changes the answer. The first is the encoding of the interaction. The
+mean-shift encoding adds a biomarker-proportional shift to the
+drug-response component on drug. The correlation encoding makes the
+biomarker correlate with the drug response on drug and fade off drug.
+The second is the number of components. The extended DGP has three,
+which are the drug response (BR), the placebo response (PB) and a
+time-varying component (TV). We removed PB or TV in turn. The third is
+the family of the response curve. The framework uses a modified
+Gompertz curve, and we compared it with three alternatives.
+
+The moderator framework of Kraemer et al. [@kraemer2002] and the PATH
+statement [@kent2020path] define the estimand. Neither fixes the
+generating mechanism. We therefore treat the choices above as
+properties of a simulation study and not of a trial.
+
+The manuscript adds three things to the earlier papers of the series.
+First, it puts the encoding comparison at a common total sample size
+across designs. An earlier comparison held the per-path size fixed, and
+a correction of 2026-08-08 showed that this can produce a robustness
+finding from a ceiling effect (NOTATION.md Part 2). Second, it reports
+the two component reductions as two arms of one grid, with the analysis
+and settings stated. Third, it reports the dual-channel DGP as a
+two-parameter family of off-drug interaction profiles, and it verifies
+the stored power contrast between the encodings.
+
+Section \@ref(sec-setting) states the base DGP and the ladder labels.
+Section \@ref(sec-enc) describes the encodings. Section \@ref(sec-matched)
+reports the carryover loss of each encoding at a common total sample size.
+Section \@ref(sec-dual) reports the dual-channel grid. Section
+\@ref(sec-comp) reports the component reductions, and Section
+\@ref(sec-curve) the response-curve families. The Discussion follows in
+Section \@ref(sec-discussion).
+
+# Setting {#sec-setting}
+
+## The base process
+
+The refined process of paper 01 is the reference. It uses the published
+response and baseline parameters of Hendrickson et al., graded coupling
+of the biomarker to the drug response, a separable AR(1) correlation of
+$\rho = 0.7$ per week, a cross-component correlation of $c_1 = 0.2$ at
+every lag, carryover anchored at the last on-drug mean and a stop on a
+covariance matrix that is not positive definite [@pmsimstats-paper01].
+Path allocation is fixed. The drug-response mean follows a modified
+Gompertz curve in the time on drug.
+
+We write the outcome as $Y_{it} = \mathrm{BL}_i - TV_{it} - PB_{it} -
+BR_{it}$. The three components are reductions in symptom severity, so an
+interaction coefficient is negative and the channel weights are positive.
+The estimand is the coefficient $\beta_{bm:D}$ of the biomarker by the
+exposure-decayed drug indicator $D_{bc}$. Power is the probability of
+rejecting $\beta_{bm:D} = 0$ at two-sided $\alpha = 0.05$.
+
+## What each stored study used
+
+None of the four stored studies is a run of the refined process in every
+respect. Table \@ref(tab:departures) lists the departures. We state them
+because they limit what the numbers below can show.
+
+```{r departures}
+dep <- tibble(
+  Study = c('Paper 11 (dual channel)', 'Papers 13 and 14 (components)',
+            'Paper 07 (curve families)'),
+  `Cross-component correlation` = c('0.2 at every lag',
+                                    '0.2 same visit, 0.1 other visits',
+                                    '0.2 same visit, 0.1 other visits'),
+  `Analysis` = c('E2 and E2cr2, baseline row, no expectancy',
+                 'A0b, model-based standard errors',
+                 'Model-based Wald test, no expectancy term'),
+  Designs = c('CO, Hybrid, OL+BDC', 'CO, Hybrid, OL+BDC', 'OL+BDC'),
+  Carryover = c('Half-lives 0, 0.2, 0.5, 1 week', 'Half-lives 0, 0.5, 1 week',
+                'None'),
+  `Replicates per cell` = c('1,000', '500', '1,000 alternative, 2,000 null'))
+tab(dep, paste('Settings of the stored studies. None fits A4b.',
+               'The analysis codes E2 and E2cr2 are described in Section',
+               '\\ref{sec-analysis}.'), align = 'lllll')
+```
+
+## Analysis labels {#sec-analysis}
+
+Papers 01 and 02 define the ladder A0b to A4b, where the suffix b means
+a baseline row. A4b chooses the analysis half-life by AIC on the model
+without the interaction, refits by REML and tests with a CR2 standard
+error and Satterthwaite degrees of freedom [@pmsimstats-paper02;
+@pustejovsky2018]. The model fitted in the stored runs of this manuscript
+is narrower. E2 is `Sx ~ bm + t + Dbc + bm:Dbc` fitted by `nlme::lme`
+with a random intercept and `corCAR1` residual correlation. It carries the
+baseline row and uses $D_{bc}$ at the true half-life, with a model-based
+standard error. E2cr2 is the same fit with a CR2 standard error and a
+Satterthwaite test, which corresponds to A3b. The analysis A0b of
+papers 13 and 14 has the same form as E2, with the model-based standard
+error. We did not confirm that the two give identical results on the
+same data. No stored run fits A4b to these studies [RERUN R1: fit A4b
+with the baseline row to the cells of Sections \@ref(sec-matched) to
+\@ref(sec-comp)].
+
+# The encodings {#sec-enc}
+
+## Two encodings and one law
+
+Under a normally distributed biomarker the two encodings are two
+parameterizations of one multivariate normal law. Let $b_i$ be the
+biomarker standardized at its population values. The dual-channel DGP
+gives the drug-response component
+
+\begin{equation}
+\mathbb{E}[BR_{it} \mid b_i] = \mu_{BR,t}
+  + \bigl(c_{bm,A}\, D_{it} + c_{bm,B}\, g_t\bigr)\,\sigma_{BR}\, b_i,
+(\#eq:condmean)
+\end{equation}
+
+\begin{equation}
+\mathrm{Var}[BR_{it} \mid b_i] = \sigma_{BR}^2
+  \bigl(1 - c_{bm,B}^2\, g_t^2\bigr).
+(\#eq:condvar)
+\end{equation}
+
+Here $c_{bm,A}$ is the weight of the mean-shift channel and $c_{bm,B}$ the
+weight of the correlation channel. The indicator $D_{it}$ is 1 on drug
+and 0 off drug. The profile $g_t$ is 1 on drug, $2^{-t_{sd}/t_{1/2}}$
+off drug after first exposure and 0 before first exposure, where $t_{sd}$
+is the time since discontinuation. Setting $c_{bm,B} = 0$ gives the
+mean-shift encoding and setting $c_{bm,A} = 0$ gives the correlation
+encoding.
+
+Both channels act on the conditional mean. Only the correlation channel
+changes the conditional variance, and it lowers it. At the parameters
+used here $\sigma_{BR} = `r sd_br`$ points and $\sigma_{bm} =
+`r f2(sd_bm)`$ units. The ratio of the on-drug conditional variance of the
+outcome at $c_{bm,B} = 0.45$ to its value at $c_{bm,B} = 0$ was
+`r rr(vr)` over the on-drug visits of the stored analytic table, which
+carries no design label. The
+two encodings coincide at $c_{bm} = 0$.
+
+Table \@ref(tab:encodings) summarizes the differences. On drug, a pair of
+weights with the same sum gives the same conditional slope. Off drug, the
+mean-shift channel has no interaction, because it is applied at on-drug
+visits only. The correlation channel's interaction decays with the drug
+effect. The drug-response mean carries over under both.
+
+```{r encodings}
+enc <- tibble(
+  Property = c('Where the interaction enters', 'On-drug conditional slope',
+               'Off-drug interaction', 'Conditional variance of BR',
+               'Feasibility bound on the weight', 'Label in code'),
+  `Mean-shift encoding` = c('Mean of BR at on-drug visits',
+                            '$c_{bm,A}\\,\\sigma_{BR}$ per standard deviation',
+                            'None', 'Unchanged',
+                            'None', '\\texttt{mean\\_moderation}'),
+  `Correlation encoding` = c('Biomarker-BR correlation in the covariance',
+                             '$c_{bm,B}\\,\\sigma_{BR}$ per standard deviation',
+                             'Decays as $2^{-t_{sd}/t_{1/2}}$',
+                             'Lowered by $1 - c_{bm,B}^2 g_t^2$',
+                             'Positive definiteness', '\\texttt{mvn}'))
+tab(enc, 'The two encodings of the interaction in a Gaussian DGP.',
+    align = 'lll', scale = FALSE) |>
+  kableExtra::column_spec(1, width = '4cm') |>
+  kableExtra::column_spec(2:3, width = '5.5cm')
+```
+
+## Which scale compares the encodings
+
+The weights $c_{bm,A}$ and $c_{bm,B}$ are calibrated to a common on-drug
+scale. One unit of either weight moves the on-drug conditional mean of BR
+by $\sigma_{BR}$ per standard deviation of the biomarker. Equal weights
+therefore give equal on-drug interaction. They do not give equal
+interaction off drug. The comparison of Sections \@ref(sec-matched) and
+\@ref(sec-dual) is on the on-drug scale. A comparison on another scale,
+for example equal power without carryover, would give another answer.
+
+The population value of the fitted coefficient is linear in the weights,
+$\beta_{bm:D} = c_{bm,A}\kappa_A + c_{bm,B}\kappa_B$, where
+$\kappa_B = -\sigma_{BR}/\sigma_{bm}$. The two coefficients are equal
+only when there is no carryover. For a half-life of 1 week the
+mean-shift coefficient exceeded the nominal value by
+`r pct0(ovA('CO'))` percent in CO, `r pct0(ovA('Hybrid'))` percent in
+Hybrid and `r pct0(ovA('OLBDC'))` percent in OL+BDC, under the true
+conditional covariance. The cause is that $D_{bc}$ decays off drug while
+the mean-shift interaction does not.
+
+```{r profile-fig, fig.height = 3.2, fig.width = 6.5, fig.cap = 'Share of the on-drug interaction present at a given time since discontinuation. The mean-shift channel is zero off drug. The correlation channel decays at the carryover half-life. The analysis regressor $D_{bc}$ decays at the analysis half-life, 0.2 week by policy.'}
+tt <- seq(0, 4, by = 0.05)
+prof <- bind_rows(
+  tibble(t = tt, v = 0, what = 'Mean-shift channel'),
+  tibble(t = tt, v = 2^(-tt / 0.5), what = 'Correlation channel, 0.5 week'),
+  tibble(t = tt, v = 2^(-tt / 1), what = 'Correlation channel, 1 week'),
+  tibble(t = tt, v = 2^(-tt / 0.2), what = 'Analysis regressor, 0.2 week'))
+ggplot(prof, aes(t, v, linetype = what, colour = what)) +
+  geom_line(linewidth = 0.7) +
+  scale_colour_manual(values = c('#1f78b4', '#e31a1c', '#e31a1c', 'grey30')) +
+  scale_linetype_manual(values = c(1, 2, 1, 3)) +
+  labs(x = 'Weeks since discontinuation',
+       y = 'Fraction of on-drug interaction', colour = NULL, linetype = NULL) +
+  guides(colour = guide_legend(nrow = 2)) + theme_paper
+```
+
+# Carryover loss of the encodings at a common sample size {#sec-matched}
+
+## What an earlier comparison found
+
+NOTATION.md Part 2 records a comparison of the encodings made for an
+earlier version of paper 01. After every design was held at a common
+total of $N = 70$, the measured carryover loss was 1.4 to 6.9 percent
+under mean moderation and 5.1 to 15.4 percent under covariance
+moderation [historical figure, recorded 2026-08-08]. That version of
+paper 01 predates the refined process. It also predates the graded
+coupling, the anchored carryover rule and $c_1 = 0.2$ at every lag. A
+referee pass of 2026-10-07 found that the absolute-power baselines were
+not comparable across encodings, and paper 01 removed the comparison.
+We therefore do not report 15.4 and 6.9 percent as results of this
+manuscript. The figures are shown here as a historical reference only
+[RERUN R1: matched-N comparison of the two encodings under the refined
+process, in Hybrid, CO and OL+BDC at a total of 70 participants, at
+half-lives of 0, 0.2, 0.5, 1 and 2 weeks, with A4b and A0b].
+
+## Loss at a common total size under the extended DGP {#sec-lossP11}
+
+The dual-channel study of paper 11 holds every design at a total of
+$N = 70$. We used its boundary cells as a matched-N comparison of the
+encodings. We took the carryover loss to be the power at a half-life of
+0 minus the power at a half-life of 1 week, at weight 0.45. The test is
+E2 with its model-based standard error. We also give E2cr2. Each cell has
+1,000 replicates and each half-life has an independent random stream, so
+the MCSE of a loss is the quadrature sum of two cell MCSEs. The two
+encodings within a design and half-life share random numbers, so the
+difference between their losses uses the stored paired MCSE.
+
+```{r loss-table}
+lt <- map_dfr(designs, function(d) {
+  tibble(
+    Design = dname(d),
+    `Mean-shift, E2` = mcs(lossv(d, 0.45, 0),
+                           lossv(d, 0.45, 0, 'loss_mcse')),
+    `Correlation, E2` = mcs(lossv(d, 0, 0.45),
+                            lossv(d, 0, 0.45, 'loss_mcse')),
+    `Difference, E2` = loss_diff(d),
+    `Mean-shift, E2cr2` = loss_cr2(d, 0.45, 0),
+    `Correlation, E2cr2` = loss_cr2(d, 0, 0.45),
+    `Difference, E2cr2` = loss_diff(d, 'E2cr2'))
+})
+tab(lt, paste0('Loss of power from a half-life of 0 to 1 week at weight 0.45, ',
+               'total N = 70, 1,000 replicates per cell. Mean-shift and ',
+               'correlation encodings. Difference: mean-shift loss minus ',
+               'correlation loss.'), align = 'lrrrrrr')
+```
+
+Table \@ref(tab:loss-table) gives the result. Under E2 the mean-shift
+encoding lost `r mcs(lossv('Hybrid', 0.45, 0), lossv('Hybrid', 0.45, 0, 'loss_mcse'))`
+in Hybrid and
+`r mcs(lossv('OLBDC', 0.45, 0), lossv('OLBDC', 0.45, 0, 'loss_mcse'))`
+in OL+BDC. The correlation encoding lost
+`r mcs(lossv('Hybrid', 0, 0.45), lossv('Hybrid', 0, 0.45, 'loss_mcse'))`
+and
+`r mcs(lossv('OLBDC', 0, 0.45), lossv('OLBDC', 0, 0.45, 'loss_mcse'))`.
+In relative terms the losses were `r pct(lossv('Hybrid', 0.45, 0, 'rel_loss'))`
+and `r pct(lossv('OLBDC', 0.45, 0, 'rel_loss'))` percent for the mean-shift
+encoding and `r pct(lossv('Hybrid', 0, 0.45, 'rel_loss'))` and
+`r pct(lossv('OLBDC', 0, 0.45, 'rel_loss'))` percent for the correlation
+encoding. In CO the losses were `r f3(min(cl$loss[cl$design == 'CO']))`
+to `r f3(max(cl$loss[cl$design == 'CO']))`, and the difference between the
+encodings was `r loss_diff('CO')`. Under E2cr2 the differences in Hybrid and
+OL+BDC were `r loss_diff('Hybrid', 'E2cr2')` and
+`r loss_diff('OLBDC', 'E2cr2')`, so the order of the encodings was the same.
+
+The relative losses of this run are not the historical figures quoted
+above. The two runs differ in the
+DGP version, the weight, the test and the replicate count, and we did not
+verify the weight or the analysis behind the historical figure. We
+describe the order and the factor between the encodings only. In Hybrid
+and OL+BDC the correlation encoding lost more than twice as much power as
+the mean-shift encoding under both tests. This holds on the on-drug
+scale of Section \@ref(sec-enc). Part of the E2 loss in OL+BDC reflects a
+conservative test, because E2 rejected at `r t1_11('OLBDC')` in the null
+cells of that design while E2cr2 rejected at `r t1_11('OLBDC', 'E2cr2')`
+[RERUN R2: null-cell check of both encodings at c_bm = 0 with the stored
+architecture-equivalence script].
+
+# The dual-channel grid {#sec-dual}
+
+## The validation gate
+
+For the first replicates of every design and half-life the driver
+regenerated the single-channel boundary cells under the single-encoding
+DGPs from the same seeds. That gave `r fn(n_gate)` comparisons. The
+largest absolute difference in the generated data was
+`r sprintf('%g', gate_max)` and in the fitted E2 estimate
+`r sprintf('%g', gate_est)`. The gate passed. The boundary cells of the grid
+are the two single-encoding DGPs of the driver. We did not compare them
+with the power of paper 01, which uses its own driver
+[RERUN R5: boundary-cell rerun of the dual-channel grid under the base
+specification and the production driver of paper 01].
+
+## Power over the weight grid
+
+We studied nine weight pairs, $c_{bm,A}, c_{bm,B} \in \{0, 0.225, 0.45\}$,
+in three designs and three half-lives (0, 0.5 and 1 week). A separate
+pass added a half-life of 0.2 week. The null cell of E2 rejected at
+`r t1_11('CO')` in CO, `r t1_11('Hybrid')` in Hybrid and
+`r t1_11('OLBDC')` in OL+BDC over the three half-lives, with an MCSE of
+about `r f3(sqrt(0.05 * 0.95 / meta11$n_reps))`. The size of E2 therefore
+depends on the design, and power comparisons across designs are
+descriptive. Comparisons across weight cells within one design and
+half-life are unaffected, because every weight cell has the same size.
+The CR2 test rejected at `r rr(nr$power[nr$method == 'E2cr2' & nr$t1half %in% hl_main])`.
+
+Power rose with each weight in every design, half-life and test. Among all
+ordered pairs of cells we found `r monotone_viol` exceptions. At a half-life of 0 the two
+single-channel cells at weight 0.45 had similar power. Under E2 they gave
+`r pw('CO', 0, 0.45, 0)` and `r pw('CO', 0, 0, 0.45)` in CO,
+`r pw('Hybrid', 0, 0.45, 0)` and `r pw('Hybrid', 0, 0, 0.45)` in Hybrid,
+and `r pw('OLBDC', 0, 0.45, 0)` and `r pw('OLBDC', 0, 0, 0.45)` in
+OL+BDC, for the mean-shift and correlation channels in that order.
+
+## The fitted coefficient
+
+At a half-life of 0 the fitted coefficient was additive in the two
+weights, replicate by replicate. The paired interaction contrast was at
+most `r sprintf('%.1e', addit0)` in absolute value, against estimates
+near `r f2(nominal)`. The reason is exact. At a half-life of 0 the mean
+shift is a linear combination of the fixed-effect columns. At positive
+half-lives the contrast was at most `r sprintf('%.1e', additA)`.
+
+The weights did not have equal coefficients at positive half-lives. The
+mean estimate of the correlation channel stayed within `r pct0(cor_dev)`
+percent of its nominal value in every design and half-life. The estimate of
+the mean-shift channel at weight 0.45 and a half-life of 1 week exceeded
+the nominal $-`r f3(nominal)`$ by `r pct0(over_sim('CO', 1))` percent in
+CO, `r pct0(over_sim('Hybrid', 1))` percent in Hybrid and
+`r pct0(over_sim('OLBDC', 1))` percent in OL+BDC. The MCSE of each mean
+estimate was `r f3(max(cs$mcse_est[cs$method == 'E2']))` or less.
+
+## Additivity of power
+
+Power is not additive in the weights, and the cause is the curvature of
+the power function. At the combined cell $(0.225, 0.225)$ the power
+exceeded the probability-scale benchmark
+$p(0.225, 0) + p(0, 0.225) - p(0, 0)$ by `r crng('prob_excess_0.225_0.225')`
+under E2. A single channel with its weight doubled showed the same
+excess, `r crng('double_A')` for the mean-shift channel and
+`r crng('double_B')` for the correlation channel. A probit-scale
+benchmark matched the combined cell within two MCSE in all `r cal_n`
+cells when the critical value was calibrated to the observed size. The
+largest ratio of departure to MCSE was `r f2(cal_z)`.
+
+## The equal-total line and carryover {#sec-eqsum}
+
+The pairs $(0.45, 0)$, $(0.225, 0.225)$ and $(0, 0.45)$ have the same total
+weight and the same on-drug slope. They differ only in the off-drug
+profile. Table \@ref(tab:eqsum) gives their power and the paired
+difference between the two ends.
+
+```{r eqsum-table}
+eqt <- map_dfr(designs, function(d) map_dfr(hl_main, function(h)
+  map_dfr(c('E2', 'E2cr2'), function(m) tibble(
+    Design = if (h == 0 && m == 'E2') dname(d) else '',
+    `$t_{1/2}$` = if (m == 'E2') as.character(h) else '',
+    Test = m,
+    `(0.45, 0)` = pw(d, h, 0.45, 0, m),
+    `(0.225, 0.225)` = pw(d, h, 0.225, 0.225, m),
+    `(0, 0.45)` = pw(d, h, 0, 0.45, m),
+    Difference = eq(d, h, m)))))
+tab(eqt, paste0('Power along the equal-total line, total N = 70, 1,000 ',
+                'replicates per cell. Difference: power at (0.45, 0) minus ',
+                'power at (0, 0.45), paired, with bootstrap MCSE. ',
+                'Half-lives in weeks.'), align = 'lllrrrr')
+```
+
+At a half-life of 0 the correlation end had slightly higher power. The
+paired E2 differences, mean-shift minus correlation, were
+`r crng('eqsum_A_minus_B', h = 0)`. At a half-life of 1 week the order
+reversed in Hybrid and OL+BDC. The E2 differences were
+`r eq('Hybrid', 1)` and `r eq('OLBDC', 1)`. In CO the difference stayed
+near zero at `r eq('CO', 1)`.
+
+**Verification of the power contrasts of paper 11.** An earlier review
+reported the contrasts as +0.095 in Hybrid and +0.181 in OL+BDC. We read
+them from the stored benchmark file. The E2 contrast at a half-life of 1
+week was `r f4(ctr('Hybrid', 1, 'eqsum_A_minus_B'))` in Hybrid and
+`r f4(ctr('OLBDC', 1, 'eqsum_A_minus_B'))` in OL+BDC, which round to
+`r fs(round(ctr('Hybrid', 1, 'eqsum_A_minus_B'), 3))` and
+`r fs(round(ctr('OLBDC', 1, 'eqsum_A_minus_B'), 3))`. The reported values
+hold for the E2 test at a half-life of 1 week, at weight 0.45, total
+$N = 70$ and 1,000 replicates. They do not hold for E2cr2,
+where the contrasts were `r f3(ctr('Hybrid', 1, 'eqsum_A_minus_B', 'E2cr2'))` and
+`r f3(ctr('OLBDC', 1, 'eqsum_A_minus_B', 'E2cr2'))`. Part of the E2
+contrast in OL+BDC reflects the conservative size of E2 in that design.
+The stored run came from commit `r substr(meta11$git_head, 1, 9)` on
+`r meta11$created`, and
+`r if (length(meta11$git_dirty_relevant) > 0) 'the driver and its sourced files had uncommitted changes at the time.' else 'the driver and its sourced files had no uncommitted changes.'`
+
+## A pharmacological half-life
+
+The pharmacological range of the prazosin half-life is 0.1 to 0.2 week. A
+separate pass of the driver ran the full grid at 0.2 week, with
+`r fn(nrow(gate_hl02))` further gate comparisons. The paired E2 difference
+between the encodings at weight 0.45 was `r eq('CO', 0.2)` in CO,
+`r eq('Hybrid', 0.2)` in Hybrid and `r eq('OLBDC', 0.2)` in OL+BDC. The
+projected overshoot of the mean-shift coefficient was
+`r pct0(min(ovA02))` to `r pct0(max(ovA02))` percent. At a pharmacological
+half-life the two channels were therefore close to interchangeable in
+these cells. Behavioral half-lives of 0.5 and 1 week separate them.
+
+## Use of the dual-channel DGP
+
+The dual-channel DGP does not represent two mechanisms. It describes one
+conditional-mean slope and how much of it persists after discontinuation.
+It is useful as a two-parameter family of off-drug profiles. A sweep along
+the equal-total line at a fixed total weight shows how power depends on a
+profile that a study often does not know. The sweep is nearly flat at a
+half-life of 0, so it is informative only when carryover is plausible
+[RERUN R7: the analytic super-additivity result for the dual channel]
+[RERUN R8: MCSE columns and the 0.2 week panel in the stored summary
+tables of the dual-channel run].
+
+# Component set {#sec-comp}
+
+## The grid
+
+We removed one component at a time from the DGP. Papers 13 and 14 used one
+driver and one grid. The grid crossed two encodings, three designs, two
+sample sizes (35 and 70), interaction strengths of 0, 0.30 and 0.45, and
+half-lives of 0, 0.5 and 1 week. That gives 108 cells with 500 replicates
+each. Removing PB left BR and TV. Removing TV left BR and PB. The
+correlation matrix at eight occasions fell from $26 \times 26$ to
+$18 \times 18$. Appendix A gives the structure.
+
+Three features of the grid limit its results. The driver set the
+cross-component correlation at different occasions to $c_{\times} = 0.1$
+and not to 0.2. Every cell used analysis A0b with model-based standard
+errors. Each cell used its own seed, the master seed 20260908 plus the
+cell index, so the contrasts between cells are unpaired. The two
+grids used the same master seed and the same cell indices. They have
+different matrix dimensions. We therefore treat the two grids as
+unpaired with each other.
+
+Each reduction has a consequence for the DGP. Removing PB makes the
+expectancy weight inert, because the weight enters the DGP only through
+PB. The open-label and blinded visits then differ only through the pattern
+of drug exposure. Removing TV keeps the weight, and it keeps the
+open-label versus blinded contrast. The AR(1) week gaps in every component
+use calendar time, so unequal visit spacing remains in both reductions. A
+reduction also deletes the correlation of the biomarker with the removed
+component. The package has optional parameters that correlate the
+biomarker with PB (`c.bm.pb`) and TV (`c.bm.tv`, `b.bm.tv` and
+`b.bm.tv.trend`). All were zero in this grid.
+
+## Carryover loss in each reduction
+
+Table \@ref(tab:comp-cost) gives the loss of power from a half-life of 0 to
+1 week at $c_{bm} = 0.30$ and $N = 70$, in the two reductions and for both
+encodings. The cells are unpaired, so each MCSE is the quadrature sum of
+two cell MCSEs.
+
+```{r comp-cost}
+ct <- map_dfr(c('CO', 'Hybrid', 'OL+BDC'), function(d) tibble(
+  Design = d,
+  `BR+TV, mean-shift` = gcost_txt(S13, 'mean_moderation', d, 70, 0.30),
+  `BR+TV, correlation` = gcost_txt(S13, 'mvn', d, 70, 0.30),
+  `BR+PB, mean-shift` = gcost_txt(S14, 'mean_moderation', d, 70, 0.30),
+  `BR+PB, correlation` = gcost_txt(S14, 'mvn', d, 70, 0.30)))
+tab(ct, paste0('Loss of power from a half-life of 0 to 1 week at ',
+               '$c_{bm} = 0.30$, $N = 70$, 500 replicates per cell, in the ',
+               'BR+TV reduction (PB removed) and the BR+PB reduction (TV ',
+               'removed). Unpaired cells.'), align = 'lrrrr')
+```
+
+In both reductions the correlation encoding lost more power than the
+mean-shift encoding in Hybrid and OL+BDC. Removing PB, the difference in
+loss between the mean-shift and the correlation encoding was
+`r mcs(gdiff(S13, 'Hybrid', 70, 0.30)$est, gdiff(S13, 'Hybrid', 70, 0.30)$se)`
+in Hybrid and
+`r mcs(gdiff(S13, 'OL+BDC', 70, 0.30)$est, gdiff(S13, 'OL+BDC', 70, 0.30)$se)`
+in OL+BDC. Removing TV it was
+`r mcs(gdiff(S14, 'Hybrid', 70, 0.30)$est, gdiff(S14, 'Hybrid', 70, 0.30)$se)`
+and
+`r mcs(gdiff(S14, 'OL+BDC', 70, 0.30)$est, gdiff(S14, 'OL+BDC', 70, 0.30)$se)`.
+The contrast between the encodings therefore survived either removal, as
+it did in the three-component run of Section \@ref(sec-lossP11).
+
+The crossover design behaved differently in the two reductions. At
+$N = 70$ the correlation encoding lost
+`r gcost_txt(S13, 'mvn', 'CO', 70, 0.30)` with PB removed and
+`r gcost_txt(S14, 'mvn', 'CO', 70, 0.30)` with TV removed. At $N = 35$ it
+lost `r gcost_txt(S13, 'mvn', 'CO', 35, 0.30)` and
+`r gcost_txt(S14, 'mvn', 'CO', 35, 0.30)`. The loss in CO therefore
+depended on the sample size in both reductions, and we did not diagnose why.
+At $c_{bm} = 0.45$
+and $N = 70$ power was near 1 in several cells, so the loss has little room
+to register there. The smallest power in that panel was
+`r f3(min(S13$power[S13$c_bm == 0.45 & S13$N == 70]))` with PB removed and
+`r f3(min(S14$power[S14$c_bm == 0.45 & S14$N == 70]))` with TV removed.
+
+## Size and bias
+
+Pooled over both encodings, both sample sizes and all three half-lives,
+the null rejection rate of A0b was `r f3(t1_design(S13, 'CO')$rate)`,
+`r f3(t1_design(S13, 'Hybrid')$rate)` and `r f3(t1_design(S13, 'OL+BDC')$rate)`
+in CO, Hybrid and OL+BDC with PB removed. With TV removed it was
+`r f3(t1_design(S14, 'CO')$rate)`, `r f3(t1_design(S14, 'Hybrid')$rate)` and
+`r f3(t1_design(S14, 'OL+BDC')$rate)`. The pooled MCSE was about
+`r f3(t1_design(S13, 'Hybrid')$mcse)`. The mean ratio $\kappa$ of the
+model-based standard error to the empirical standard deviation in the null
+cells was `r f2(kap_design(S13, 'CO'))`, `r f2(kap_design(S13, 'Hybrid'))` and
+`r f2(kap_design(S13, 'OL+BDC'))` with PB removed. A value above 1 makes the
+test conservative. The pattern runs from a liberal test in CO to a
+conservative test in OL+BDC. It does not depend on the encoding, because
+the two encodings generate the same data at $c_{bm} = 0$. We did not test
+whether CR2 standard errors remove the dependence on the design in these
+grids [RERUN R4: rerun of the grid with $c_1 = 0.2$ at every lag, CR2 and
+common seeds, with A4b].
+
+The mean-shift estimate exceeded its nominal magnitude at a half-life of
+1 week. At $c_{bm} = 0.30$ and $N = 70$ the excess was
+`r sprintf('%.0f', bias_pct(S13, 'mean_moderation', 'Hybrid'))` percent
+(MCSE `r sprintf('%.0f', bias_mcse_pct(S13, 'mean_moderation', 'Hybrid'))`)
+in Hybrid and `r sprintf('%.0f', bias_pct(S13, 'mean_moderation', 'OL+BDC'))`
+percent in OL+BDC with PB removed. With TV removed it was
+`r sprintf('%.0f', bias_pct(S14, 'mean_moderation', 'Hybrid'))` and
+`r sprintf('%.0f', bias_pct(S14, 'mean_moderation', 'OL+BDC'))` percent.
+The correlation encoding showed
+`r sprintf('%.0f', bias_pct(S13, 'mvn', 'Hybrid'))` and
+`r sprintf('%.0f', bias_pct(S13, 'mvn', 'OL+BDC'))` percent with PB removed.
+The cause is that the mean shift stops at discontinuation while the
+regressor $D_{bc}$ decays, as Section \@ref(sec-enc) states. The cost of
+carryover for the mean-shift encoding therefore mixes a loss of power with
+a bias of the estimator. We did not compute coverage.
+
+## An informal comparison with the three-component run
+
+Papers 13 and 14 state that they ran no matched three-component grid. The
+dual-channel run has three components, and its cells at weight 0.45 and
+$N = 70$ share a design and a half-life with the grid. Table
+\@ref(tab:comp-cross) puts the three sets side by side. The runs are not
+matched. They differ in the cross-component correlation at other visits
+(0.2 against 0.1), the driver, the seed structure and the replicate count.
+We do not attribute any difference in power to the number of components
+[RERUN R3: a matched three-component arm run with the grid of this section,
+under the base specification, on one seed stream].
+
+```{r comp-cross}
+cc <- map_dfr(designs, function(d) map_dfr(hl_main, function(h) {
+  dg <- dname(d)
+  tibble(Design = if (h == 0) dg else '', `$t_{1/2}$` = as.character(h),
+         `3 components, mean-shift` = pw(d, h, 0.45, 0),
+         `BR+TV, mean-shift` = mc(gv(S13, 'mean_moderation', dg, 70, 0.45, h),
+                                  gv(S13, 'mean_moderation', dg, 70, 0.45, h, 'mc_se_power')),
+         `BR+PB, mean-shift` = mc(gv(S14, 'mean_moderation', dg, 70, 0.45, h),
+                                  gv(S14, 'mean_moderation', dg, 70, 0.45, h, 'mc_se_power')),
+         `3 components, correlation` = pw(d, h, 0, 0.45),
+         `BR+TV, correlation` = mc(gv(S13, 'mvn', dg, 70, 0.45, h),
+                                   gv(S13, 'mvn', dg, 70, 0.45, h, 'mc_se_power')),
+         `BR+PB, correlation` = mc(gv(S14, 'mvn', dg, 70, 0.45, h),
+                                   gv(S14, 'mvn', dg, 70, 0.45, h, 'mc_se_power')))
+}))
+tab(cc, paste0('Power at $c_{bm} = 0.45$ and $N = 70$ with three components ',
+               '(dual-channel run, E2, 1,000 replicates) and with one ',
+               'component removed (A0b, 500 replicates). The runs differ in ',
+               'settings and are not matched.'), align = 'llrrrrrr')
+```
+
+## Which component to remove
+
+The choice of the component to remove rests on two points that point in
+opposite directions. A time trend is standard in crossover and N-of-1
+models and a modeled placebo-response trajectory is not
+[@senn2019samplesize; @senn2016mastering; @schmid2022bayesian]. Removing
+PB gives a model close to the crossover literature. Hróbjartsson and
+Gøtzsche reviewed trials that compared placebo with no treatment, and they
+found that placebo response cannot be separated from regression to the mean
+and natural history without a no-treatment arm
+[@hrobjartsson2001; @hrobjartsson2004; @hrobjartsson2010]. The second point
+is that removing PB makes the expectancy weight inert, which removes the
+open-label versus blinded contrast from the DGP. A study of blinding or of
+expectancy needs PB. It should flatten the PB mean and not remove the
+component. We recommend that a study state which component it removed and
+why. Neither removal is safe when a biomarker may correlate with the
+removed component.
+
+# Response-curve family {#sec-curve}
+
+The framework uses a modified Gompertz curve for the drug-response
+trajectory. We compared it with a symmetric logistic curve, a hyperbolic
+tangent and a piecewise-linear breakpoint curve. Each was matched to the
+Gompertz curve at the asymptote and at a week-5 anchor. The study used the
+two-path OL+BDC design at a total of 70 participants, with no carryover and
+the prazosin reference parameters. Every family and both encodings used the
+same seed for the same replicate, so the contrasts are paired. The
+cross-component correlation at other visits was 0.1. The analysis is a
+model-based Wald test of $\beta_{bm:D}$ without an expectancy term.
+
+```{r curve-table}
+ctab <- map_dfr(names(fam_lab), function(f) {
+  a <- p07('mean_moderation', f); b <- p07('mvn', f)
+  qa <- q07('mean_moderation', f); qb <- q07('mvn', f)
+  tibble(Family = fam_lab[[f]],
+         `Mean-shift power` = mc(a$power, a$mcse_power),
+         `Difference from Gompertz` = if (f == 'gompertz') '' else
+           mcs(qa$power_diff, qa$paired_se),
+         `Correlation power` = mc(b$power, b$mcse_power),
+         `Difference ` = if (f == 'gompertz') '' else
+           mcs(qb$power_diff, qb$paired_se))
+})
+tab(ctab, paste0('Power at $c_{bm} = 0.45$ by response-curve family and ',
+                 'encoding, OL+BDC, total N = 70, no carryover, ',
+                 fn(meta07$n_alt), ' common seeds per cell. Differences are ',
+                 'paired, with the paired MCSE $\\sqrt{b + c}/n$.'),
+    align = 'lrrrr')
+```
+
+Table \@ref(tab:curve-table) gives the result. Under the mean-shift
+encoding the Gompertz and logistic families returned the same decision in
+all `r fn(meta07$n_alt)` seeds. The piecewise-linear family differed from
+Gompertz in
+`r q07('mean_moderation', 'piecewise_linear_breakpoint')$discordant_up + q07('mean_moderation', 'piecewise_linear_breakpoint')$discordant_down`
+seeds. The hyperbolic tangent lowered power by
+`r mcs(q07('mean_moderation', 'hyperbolic_tangent')$power_diff, q07('mean_moderation', 'hyperbolic_tangent')$paired_se)`.
+Under the correlation encoding the logistic family was again identical, the
+piecewise-linear family differed in
+`r q07('mvn', 'piecewise_linear_breakpoint')$discordant_up + q07('mvn', 'piecewise_linear_breakpoint')$discordant_down`
+seeds and the hyperbolic tangent lowered power by
+`r mcs(q07('mvn', 'hyperbolic_tangent')$power_diff, q07('mvn', 'hyperbolic_tangent')$paired_se)`.
+The family effect was therefore about one percentage point, confined to
+the hyperbolic tangent, and it had the same direction under both encodings.
+The correlation encoding gave higher power than the mean-shift encoding
+within every family in this run, as it did at a half-life of 0 in Section
+\@ref(sec-eqsum).
+
+The null rejection rate was `r f3(min(nul07$power))` to
+`r f3(max(nul07$power))` across families, in `r fn(meta07$n_null)` seeds
+each, and it was `r f3(mean(nul07$power))` on average. The test was
+conservative in this design. The families disagreed on the decision at
+the null in `r disc07[c.bm == 0]$n_discordant` of `r fn(meta07$n_null)` seeds.
+
+An earlier unpaired version of this study gave each cell its own seed
+stream and reported a spread of 0.039 across families. The paired
+comparison shows that this spread was Monte Carlo noise, because a
+difference of two independent proportions near 0.78 at 1,000 replicates
+has a standard error near 0.019. We use the paired design throughout. The
+result is conditional on a visit schedule that samples the discriminating
+region of the curves at two visits, and on no carryover. A design with
+weekly visits in the first weeks, a carryover half-life above 0, or a
+curve that peaks and declines could give another answer
+[RERUN R9: curve-family sweep under the refined process, with carryover
+on and at a second design]
+[RERUN R10: the null cells of the curve-family study with the
+cross-component correlation at 0.2 at every lag].
+
+# Discussion {#sec-discussion}
+
+## What the stored evidence shows
+
+The encoding of the interaction changed power under carryover. At a
+half-life of 1 week the correlation encoding lost more power than the
+mean-shift encoding in Hybrid and OL+BDC, in the three-component run and in
+both component reductions. The two encodings were close in CO and at a
+pharmacological half-life. The reason is in the mechanism. The mean-shift
+interaction stops at discontinuation, so the off-drug visits keep their
+contrast with the on-drug visits. The correlation interaction decays with
+the drug effect, so the off-drug visits carry less of it. A design with
+many off-drug visits is therefore more sensitive to the encoding.
+
+The component set and the response-curve family changed the conclusion
+about the encodings little. Removing PB or TV left the contrast in place,
+and four curve families gave the same decision in nearly every seed. These
+results hold at the settings in Table \@ref(tab:departures). They are not
+a statement that the choices are immaterial in general.
+
+## What a power study may and may not fix
+
+A study may choose the encoding as a statement about the biomarker. The
+mean-shift encoding says that the biomarker fixes the drug effect of a
+participant. The correlation encoding says that the biomarker predicts
+response only probabilistically. A study should state the choice and give
+its scale. Equal weights give equal on-drug interaction and unequal
+off-drug interaction.
+
+A study that reports a power calculation under carryover should report it
+under both encodings, or it should report a sweep along the equal-total
+line. The sweep shows how power depends on the unknown off-drug profile. The
+correlation encoding is the conservative choice for a single calculation,
+because it gave the lower power in Hybrid and OL+BDC at a half-life of 1
+week.
+
+A study of blinding or expectancy should not remove PB. A study of a
+prognostic biomarker that tracks natural history should not remove TV. A
+comparison of encodings, designs or analyses may use a reduction, and it
+should say which one.
+
+## Limits
+
+The study has these limits.
+
+1. Every stored run predates part of the refined process. The component
+   grids used $c_{\times} = 0.1$, A0b and unpaired seeds. The curve study
+   used $c_{\times} = 0.1$ and no carryover. The dual-channel run used the
+   extended DGP, but it fitted E2 and E2cr2 and not A4b.
+2. The matched-N figure of the earlier comparison was not reproduced. The
+   stored run of Section \@ref(sec-lossP11) is the nearest evidence.
+3. The three-component comparison of Table \@ref(tab:comp-cross) is
+   informal.
+4. The biomarker is normal, so the two channels share the conditional
+   mean by construction. A skewed or discrete biomarker would break the
+   equivalence.
+5. The runs used the covariance matrices of the prazosin calibration. The
+   absolute power is illustrative, and the order of the encodings is the
+   more portable result.
+6. The analysis was fixed across encodings so that the encodings differ
+   only in the DGP. The fixed analysis is biased under the mean-shift
+   encoding at positive half-lives.
+7. The component grids were run with the repair of a non-positive-definite
+   matrix permitted by the driver. The grid predates the stop-on-non-PD
+   default of 2026-10-26. We did not check that no cell was repaired.
+
+The studies are exploratory and were not pre-specified.
+
+# Conclusions {#sec-conclusions}
+
+In conclusion, four points are to be emphasized. Each refers to the cells
+studied.
+
+First, the carryover loss depended on the encoding in the Hybrid and
+OL+BDC designs. At a half-life of 1 week and a total of 70 participants,
+the correlation encoding lost `r f3(lossv('Hybrid', 0, 0.45))` in Hybrid
+and `r f3(lossv('OLBDC', 0, 0.45))` in OL+BDC, and the mean-shift encoding
+lost `r f3(lossv('Hybrid', 0.45, 0))` and `r f3(lossv('OLBDC', 0.45, 0))`.
+The figures of 15.4 and 6.9 percent from the earlier comparison predate the
+refined process and are not reproduced here.
+
+Second, the two encodings are two parameterizations of one Gaussian model.
+They differ in the interaction that persists off drug. The paired power
+contrasts of +0.095 in Hybrid and +0.181 in OL+BDC hold for the E2 test at a
+half-life of 1 week. Under CR2 they were `r f3(ctr('Hybrid', 1, 'eqsum_A_minus_B', 'E2cr2'))`
+and `r f3(ctr('OLBDC', 1, 'eqsum_A_minus_B', 'E2cr2'))`.
+
+Third, removing PB or TV left the contrast between the encodings in place.
+Removing PB makes the expectancy weight inert, and removing TV keeps it.
+The study should state which component it removed.
+
+Fourth, four response-curve families gave nearly the same decisions. The
+hyperbolic tangent lowered power by about one percentage point. Between-DGP
+comparisons should be paired by common random numbers.
+
+# Availability of code and data {#sec-avail}
+
+The Rmd runs no simulation. It reads the stored files listed in the header
+comment. The drivers are `analysis/scripts/dgp-combined/`
+(paper 11), `analysis/scripts/two-component-dgp/01-run-grid.R`
+(papers 13 and 14) and `analysis/scripts/gompertz-evaluation/`
+(paper 07). The paper 11 file records the run date, the commit
+`r substr(meta11$git_head, 1, 9)` and the worker count
+(`r meta11$workers`). The grid files of papers 13 and 14 record the commits
+`r G13$meta$git_sha` and `r G14$meta$git_sha`. The grid files record that
+`empirical_se` was recomputed on 2026-09-09 from the per-replicate results
+because of an ordering error in the driver summary. We did not test whether
+results depend on the number of workers
+[RERUN R11: dependence of the dual-channel results on the number of
+workers]. We did not rerun the studies in the container
+[RERUN R12: container rerun with commit and package versions recorded].
+
+The markers in the text are these.
+
+```{r marker-list}
+mk <- tibble(
+  ID = c('R1', 'R2', 'R3', 'R4', 'R5', 'R7', 'R8', 'R9', 'R10', 'R11',
+         'R12', 'R13'),
+  Item = c('Matched-N comparison of the encodings under the refined process, with A4b and A0b, half-lives 0, 0.2, 0.5, 1, 2',
+           'Null-cell check of both encodings at c_bm = 0',
+           'Matched three-component arm for the component grid',
+           'Component grid with c_1 = 0.2 at every lag, CR2, common seeds, A4b',
+           'Boundary cells of the dual-channel grid under the base specification',
+           'Analytic super-additivity result for the dual channel',
+           'MCSE columns and the 0.2 week panel of the dual-channel tables',
+           'Curve-family sweep with carryover on and at a second design',
+           'Curve-family null cells with c_1 = 0.2 at every lag',
+           'Dependence of results on the number of workers',
+           'Container rerun with commit and package versions',
+           'OL design and N = 35, 140 across the encoding, component and curve studies (new, not in docs/101)'))
+tab(mk, paste('Rerun markers in this draft. R1 to R12 are the identifiers',
+              'of docs/101. R6, the lookup of the paper 11 contrasts, was',
+              'done in Section \\ref{sec-eqsum} and is not a marker.'),
+    align = 'll', scale = FALSE) |>
+  kableExtra::column_spec(2, width = '11cm')
+```
+
+[RERUN R13: add the OL design and sample sizes of 35 and 140 to the encoding
+comparison, the component grid and the curve study, as decided on
+2026-12-12].
+
+# Appendix A. Correlation structure under the reduction {-}
+
+Each participant's trajectory is drawn from one multivariate normal over
+an ordered variable list. With $n$ occasions at cumulative weeks
+$w_1 < \cdots < w_n$ the full vector is $(\mathrm{BM}, \mathrm{BL},
+TV_1, \ldots, TV_n, PB_1, \ldots, PB_n, BR_1, \ldots, BR_n)$ with
+dimension $2 + 3n$. A reduction deletes the $n$ rows and columns of the
+removed component. At $n = 8$ the matrix falls from $26 \times 26$ to
+$18 \times 18$. It deletes one within-component block and two
+cross-component blocks.
+
+The biomarker is correlated only with BR, through a vector $b$ of $n$
+entries. Under the correlation encoding $b_p = c_{bm}$ on drug and
+$b_p = c_{bm}\,e^{-\lambda t_{sd,p}}$ off drug, with $\lambda = \ln 2 /
+t_{1/2}$. Under the mean-shift encoding $b \equiv 0$ and the interaction
+is carried by the mean. The biomarker rows of the removed component are
+zero while the optional parameters `c.bm.pb`, `c.bm.tv`, `b.bm.tv` and
+`b.bm.tv.trend` are at their default of zero. A reduction then deletes only
+zeros from the biomarker row and leaves $b$ unchanged, entry for entry. If
+one of the parameters were positive, a reduction would delete part of the
+biomarker's correlation and would change the estimand.
+
+Within-component blocks are $[A_c]_{ij} = \rho_c^{|w_i - w_j|}$, so
+unequal visit spacing gives unequal decay. The feasibility bound on
+$c_{bm}$ and its dependence on the number of components are treated in
+M3.
+
+# Glossary {-}
+
+**BR, PB, TV.** The drug-response, placebo-response and time-varying
+components of the outcome.
+
+**Mean-shift encoding.** The interaction as a shift of the drug-response
+mean at on-drug visits, proportional to the centered biomarker. Code label
+`mean_moderation`.
+
+**Correlation encoding.** The interaction as a correlation between the
+biomarker and the drug response, present on drug and decaying off drug.
+Code label `mvn`.
+
+**Dual-channel DGP.** The DGP with both encodings active, with weights
+$c_{bm,A}$ (mean shift) and $c_{bm,B}$ (correlation). Code label
+`combined`.
+
+**Equal-total line.** The weight pairs with $c_{bm,A} + c_{bm,B} = 0.45$.
+
+**$\kappa$.** The calibration ratio. The mean model-based standard error
+divided by the empirical standard deviation of the estimates. Above 1 the
+test is conservative.
+
+**Carryover loss.** Power at a half-life of 0 minus power at a half-life of
+1 week, in one cell.
+
+**E2, E2cr2.** Analysis codes. E2 is `Sx ~ bm + t + Dbc + bm:Dbc` with a
+model-based test. E2cr2 is the same fit with a CR2 test, which corresponds
+to A3b of paper 02.
+
+**A0b, A3b, A4b.** Analysis labels of papers 01 and 02, each with a
+baseline row. A0b is the analysis of Hendrickson et al. A4b chooses the
+analysis half-life by AIC on the model without the interaction and uses a
+CR2 test.
+
+**Expectancy weight ($\eta$).** The probability, by design, that a
+participant is on drug at an occasion. It enters the DGP only through PB.
+
+**Hybrid design.** Open-label titration, blinded discontinuation, then a
+brief crossover. **OL+BDC.** Open-label titration followed by blinded
+discontinuation. **CO.** A two-period crossover.
+
+**Common random numbers.** The same random deviates used for every cell of
+a replicate, so that contrasts between cells are paired.
+
+# Abbreviations {-}
+
+AIC, Akaike information criterion. AR(1), first-order autoregressive.
+CR2, bias-reduced cluster-robust variance estimator. DGP, data-generating
+process. MCSE, Monte Carlo standard error. PTSD, posttraumatic stress
+disorder. REML, restricted maximum likelihood.
+
+# References {-}
+
+::: {#refs}
+:::

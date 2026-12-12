@@ -1,0 +1,1237 @@
+---
+title: "A prognostic biomarker can bias the interaction test in aggregated
+  N-of-1 trials, and which analyses remove the bias"
+subtitle: 'First draft of manuscript M3'
+author: 'pmsimstats team'
+date: '`r format(Sys.Date(), "%B %d, %Y")`'
+output:
+  bookdown::pdf_document2:
+    latex_engine: xelatex
+    toc: false
+    number_sections: true
+    keep_tex: true
+    highlight: tango
+    includes:
+      in_header: ../sim-preamble.tex
+lof: false
+lot: false
+fontsize: 11pt
+linestretch: 1.1
+geometry: 'left=3cm,right=3cm,top=2.5cm,bottom=2.5cm'
+bibliography: references.bib
+csl: statistics-in-medicine.csl
+link-citations: true
+header-includes:
+  - \usepackage{amsmath}
+  - \usepackage{amssymb}
+  - \usepackage{booktabs}
+  - \usepackage{array}
+  - \usepackage{longtable}
+  - \usepackage{float}
+knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path(d, 'tools', 'stamp-render.R')) && d != dirname(d)) d <- dirname(d); source(file.path(d, 'tools', 'stamp-render.R'))$value(input) })
+---
+
+<!--
+  STATUS (2026-12-12)
+  ===================
+  First draft of manuscript M3 of docs/97, written to the outline of
+  docs/100. It merges paper 15 (prognostic biomarker) and paper 06
+  (component decomposition), takes the feasibility bound of paper 13
+  Appendix C, and takes the F-family bootstrap of paper 17. The Rmd
+  runs no simulation. Every number is computed at render time from a
+  stored file. The sources are:
+    analysis/data/carryover-sensitivity/published/   (paper 15 runs,
+      read through analysis/report/15-prognostic-biomarker/helpers.R)
+    analysis/data/carryover-sensitivity/g9-prognostic-stress/
+      (historical exhibit: simcore2026 set, silent repair)
+    analysis/data/carryover-sensitivity/f1a0b-evaluation/
+    analysis/data/analysis-model-evaluation/f1a0b-full-bootstrap/
+    analysis/data/derived_data/component-decomposition/
+      (paper 06: fixture runs and the published-set reruns)
+    analysis/data/quick-sim/carryover-closed-form/rho-stage/
+      prognostic-joint-ceilings.csv
+  A number that needs a rerun of docs/100 carries a visible marker of
+  the form [RERUN Pn: ...]. Nothing was interpolated.
+
+  Ladder labels follow analysis/report/BASE-SPEC.md. A5 is A4 plus the
+  expectancy terms. A4b and A5b carry the baseline row. The published
+  runs under published/g9-prognostic-stress, g9-gap-fill and
+  referee-variants do not have the row, so their E7null_cr2 is A4 and
+  their F1A0 is A5. The bmt-block runs have both. The folders named
+  a5-* under published/ hold A4b in this labeling (paper 02 stored
+  column) and are not read here.
+
+  Open items.
+    1. The RERUN markers (list in the Availability section).
+    2. References were merged from the bibliographies of papers 15, 06
+       and M2 and were not rechecked.
+    3. Authors, declarations and journal fit are not set.
+    4. The identity of Section 3 is checked on three designs of paper
+       06. Paper 15's Hybrid and OL+BDC loadings are not stored.
+-->
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
+                      fig.align = 'center')
+suppressPackageStartupMessages({
+  library(dplyr); library(tidyr); library(tibble); library(purrr)
+  library(knitr); library(data.table)
+})
+repo_root <- here::here()
+source(file.path(repo_root, 'analysis/report/15-prognostic-biomarker/helpers.R'))
+select <- dplyr::select
+filter <- dplyr::filter
+
+pct <- function(x) sprintf('%.1f', 100 * x)
+mcs <- function(p, n) sqrt(p * (1 - p) / n)
+rm3 <- function(p, n) sprintf('%.3f (%.3f)', p, mcs(p, n))
+band_hi <- function(n) 0.05 + 2 * sqrt(0.05 * 0.95 / n)
+band_lo <- function(n) 0.05 - 2 * sqrt(0.05 * 0.95 / n)
+flag <- function(p, n) ifelse(p > band_hi(n) | p < band_lo(n), '*', '')
+cell3 <- function(p, n) paste0(sprintf('%.3f', p), flag(p, n))
+tab <- function(x, caption, scale = TRUE, ...) {
+  k <- kable(x, format = 'latex', booktabs = TRUE, caption = caption,
+             escape = FALSE, ...)
+  if (scale) kableExtra::kable_styling(k, latex_options = c('hold_position',
+                                       'scale_down')) else
+    kableExtra::kable_styling(k, latex_options = 'hold_position')
+}
+```
+
+```{r load-p06}
+cd_dir <- file.path(repo_root, 'analysis/data/derived_data/component-decomposition')
+p6 <- function(d, f) readRDS(file.path(cd_dir, d, f))
+ps_of <- function(d) trimws(readLines(file.path(cd_dir, d, 'PARAM_SET'))[1])
+stopifnot(ps_of('study-2-feasible-published') == 'published',
+          ps_of('study-b-balanced-published') == 'published',
+          ps_of('feasibility-bounds-published') == 'published')
+s2p <- as.data.table(p6('study-2-feasible-published', 'study-2-summary.rds'))
+s2f <- as.data.table(p6('study-2-feasible', 'study-2-summary.rds'))
+s4p <- as.data.table(p6('study-b-balanced-published', 'study-b-balanced-summary.rds'))
+s4f <- as.data.table(p6('study-b-balanced', 'study-b-balanced-summary.rds'))
+fbp <- p6('feasibility-bounds-published', 'feasibility-bounds.rds')
+fbf <- readRDS(file.path(cd_dir, 'feasibility-bounds.rds'))
+stopifnot(nrow(s2p) == 84, all(s2p$n_gen_refused == 0), all(s2p$n_reps >= 1000))
+stopifnot(identical(fbp$meta$params$param_set, 'published'))
+sig_pb_pub <- fbp$meta$sigma_pb
+sig_br_pub <- fbp$meta$sigma_br
+stopifnot(sig_pb_pub == 10, sig_br_pub == 8)
+sig_pb_fix <- 2
+dlab <- c(simple = 'eight-visit', full = 'sixteen-visit',
+          balanced = 'balanced-placebo')
+cells_pub <- as.data.table(fbp$cells_design)
+load_pub <- as.data.table(fbp$loading)
+
+## Identity check: weighted least squares through the origin of the
+## one-component bias on c_bm,PB, against -sigma_PB * w_PB.
+id_slope <- function(s2, load, sig, dn) {
+  d <- s2[analysis == 'one_component' & design == dn]
+  w <- 1 / d$mcse_bias^2
+  sxx <- sum(w * d$c_bm_pb^2)
+  sl <- sum(w * d$c_bm_pb * d$bias) / sxx
+  pred <- -sig * load[design == dn, w_pb]
+  list(slope = sl, se = 1 / sqrt(sxx), pred = pred, ratio = sl / pred,
+       ratio_se = 1 / sqrt(sxx) / abs(pred))
+}
+idp <- map(c('simple', 'full', 'balanced'),
+           ~ id_slope(s2p, load_pub, sig_pb_pub, .x)) |>
+  setNames(c('simple', 'full', 'balanced'))
+idf <- map(c('simple', 'full', 'balanced'),
+           ~ id_slope(s2f, as.data.table(fbf$loading), sig_pb_fix, .x)) |>
+  setNames(c('simple', 'full', 'balanced'))
+## Cell-level sign check on the published rerun.
+oc <- merge(s2p[analysis == 'one_component' & c_bm_pb > 0],
+            cells_pub[, .(design, c_bm_pb, identity_approx)],
+            by = c('design', 'c_bm_pb'))
+sign_ok <- all(sign(oc$bias) == sign(oc$identity_approx))
+cell_ratio <- oc[, bias / identity_approx]
+zr <- map(c('simple', 'full', 'balanced'), ~ abs(idp[[.x]]$ratio - idf[[.x]]$ratio) /
+            sqrt(idp[[.x]]$ratio_se^2 + idf[[.x]]$ratio_se^2)) |>
+  setNames(c('simple', 'full', 'balanced'))
+f1p <- s2p[analysis == 'f1' & regime == 'alt']
+f1_within2 <- sum(abs(f1p$bias) <= 2 * f1p$mcse_bias)
+```
+
+```{r load-other}
+jc <- read.csv(file.path(repo_root, 'analysis/data/quick-sim/carryover-closed-form',
+                         'rho-stage/prognostic-joint-ceilings.csv'),
+               stringsAsFactors = FALSE)
+jcv <- function(d, h, cp, g) jc$ceiling[jc$design == d & jc$t1half == h &
+                                          jc$coupling == cp & jc$given == g]
+ff <- readRDS(file.path(cs_dir, 'f1a0b-evaluation', 'summary.rds'))
+fb <- readRDS(file.path(repo_root, 'analysis/data/analysis-model-evaluation',
+                        'f1a0b-full-bootstrap', 'summary.rds'))
+ff_w <- ff |> select(cell, method, reject) |>
+  pivot_wider(names_from = method, values_from = reject)
+ff_n <- ff |> group_by(cell) |> summarise(n = min(n), .groups = 'drop')
+stopifnot(all(pub_ok(bk_m), pub_ok(gfC_m), pub_ok(st_p_m), pub_ok(rvT_m)))
+stopifnot(all(is.na(jc$ceiling[jc$coupling == 'c_bm' & jc$given == 'c_pb = 0.6'])))
+```
+
+# Abstract {-}
+
+**Background.** A baseline biomarker that is also prognostic can bias the
+test of a biomarker-by-treatment interaction in an aggregated N-of-1 trial.
+The bias arises when the biomarker is correlated with the placebo-response
+or natural-history component of the outcome. We asked which analyses keep
+the size of the test and the meaning of the estimate, and what each remedy
+costs in power.
+
+**Methods.** We derived the displacement of a one-component interaction
+estimate and tested it on three designs. We then simulated the Hybrid design
+under the extended data-generating process with the published parameter
+values. We examined correlations of the biomarker with the baseline level,
+the natural-history component and the placebo-response component, and a
+biomarker that predicts the natural-history trend. We compared an analysis
+that chooses the carryover half-life by AIC (A4) with versions that add the
+design-expectancy terms (A5) and a baseline row (A4b, A5b).
+
+**Results.** `r sprintf('%.2f', idp$simple$ratio)` and
+`r sprintf('%.2f', idp$full$ratio)` times the predicted displacement
+appeared on the two hybrid designs, and `r sprintf('%.2f', idp$balanced$ratio)`
+times on the balanced-placebo design, with the sign as predicted in
+`r sum(sign(oc$bias) == sign(oc$identity_approx))` of `r nrow(oc)` cells. At
+$N = 280$ under a placebo-response correlation of 0.45, A4 rejected a true
+null at `r sprintf('%.3f', gfC$reject[gfC$sub == 'C2-largeN' & gfC$method == 'E7null_cr2' & gfC$N == 280 & gfC$c_pb == 0.45])`
+(1,000 replicates) and A5 at
+`r sprintf('%.3f', gfC$reject[gfC$sub == 'C2-largeN' & gfC$method == 'F1A0' & gfC$N == 280 & gfC$c_pb == 0.45])`.
+A trend-predicting biomarker biased A4, A4b and A5 when no time term was fitted,
+and A5b was within 1 MCSE of zero at a half-life of 0.5 week. The bias did not
+shrink with $N$. The power loss once
+attributed to a strong prognostic correlation came from repaired covariance
+matrices.
+
+**Conclusions.** For a biomarker that may be prognostic, the expectancy terms
+remove the placebo-response channel at a cost in power that we report. For a
+biomarker that may predict the trend, a baseline row with A5 removes the bias.
+Reruns listed in the text are needed before the numbers are final.
+
+# Introduction {#sec-intro}
+
+An aggregated N-of-1 trial gives each participant repeated periods on and off
+drug. Pooling the participants permits a test of whether a baseline biomarker
+modifies the drug effect. That test targets a predictive biomarker. A
+biomarker-by-treatment interaction test in a parallel-group trial already
+needs a large sample [@brookes2004]. The N-of-1 design lowers that cost by
+comparing each participant with themselves [@senn2002; @araujo2016].
+
+A biomarker can also be prognostic. It may track the severity at baseline,
+the natural course of the illness or the response to placebo. In a design
+whose expectancy varies between open-label and blinded phases, on-drug and
+off-drug visits differ in more than drug exposure. A prognostic association
+that differs between those visits can then project onto the interaction term.
+The test reports moderation of the drug effect where there is none. Such a
+bias is known when the analysis model omits or misrepresents the prognostic
+effect [@haller2018; @kent2020path].
+
+We found no published N-of-1 trial that decomposed the response into drug,
+placebo and time-varying components. Two earlier drafts of this series
+studied the problem from two sides. One derived the displacement of a
+one-component slope and tested it on a fixture parameter set that the project
+later judged unfounded [@pmsimstats-paper06]. The other examined five
+prognostic pathways under the published parameter set [@pmsimstats-paper15].
+This manuscript merges them. It adds the feasibility bound on a prognostic
+correlation, a rerun of the identity on the published set, and the
+bootstrap-calibrated half-life test under a confound.
+
+The companion paper on carryover studies a predictive-only biomarker and
+recommends A4b [@pmsimstats-paper02]. That analysis uses an exposure-weighted
+drug indicator, selects the half-life by AIC on the model without the
+interaction, includes the baseline row and tests with CR2. Paper 02 states
+that it did not examine a prognostic biomarker with the row. This manuscript
+asks what changes when the biomarker is prognostic. The studies are
+exploratory and were not pre-specified.
+
+We proceed as follows. Section \@ref(sec-setting) states the data-generating
+process, the analyses and the pathways. Section \@ref(sec-identity) gives the
+omitted-variable identity and the bound on a prognostic correlation.
+Section \@ref(sec-feasible) reports which cells are feasible. Sections
+\@ref(sec-pathways) and \@ref(sec-trend) test the predictions on the
+published set. Section \@ref(sec-expectancy) reports what the expectancy
+terms cost. Section \@ref(sec-halflife) asks whether a data-chosen half-life
+changes the answer.
+
+# Setting {#sec-setting}
+
+## Data-generating process
+
+All published-set cells use the extended data-generating process of paper 01
+[@pmsimstats-paper01] under the correlation encoding of the interaction. The
+design is Hybrid unless stated, with a true half-life of 0.5 week. The
+component means and standard deviations are those of Hendrickson et al.
+[@hendrickson2020]. The drug-response SD is $\sigma_{BR} = `r sigma_br`$ and the
+placebo-response SD is $\sigma_{PB} = `r sigma_pb`$ (read from the stored run
+metadata). The true interaction at $c_{bm}$ is $-c_{bm}\sigma_{BR}$ per SD of the
+biomarker, which is `r sprintf('%+.2f', -0.45 * sigma_br)` at $c_{bm} = 0.45$ and
+`r sprintf('%+.2f', -0.30 * sigma_br)` at $c_{bm} = 0.30$. The components are
+reductions in symptom severity, so an increase in any component lowers the
+outcome and the interaction coefficients are negative.
+
+Three prognostic correlations are entries in the biomarker row of the joint
+correlation matrix. Each sets one correlation with the others at zero. They
+are the correlation with the baseline level $c_{bm,BL}$, with the
+natural-history component at every visit $c_{bm,TV}$, and with the
+placebo-response component at every visit $c_{bm,PB}$. Two further pathways
+are mean shifts. The constant shift adds a fixed multiple of the standardized
+biomarker to the natural-history mean at every visit. The biomarker main effect
+absorbs it exactly, and we use it only as a check. The trend pathway adds
+$b^{\mathrm{tr}}_{TV}\sigma_{TV}z_i\,g(w_t)$, where $z_i$ is the standardized
+biomarker and $g$ is the natural-history mean course scaled to peak 1. It
+describes a biomarker that predicts the rate of natural-history change.
+
+## Analyses and labels {#sec-labels}
+
+All analyses fit a linear mixed model with a participant random intercept and
+continuous-time AR(1) residual correlation. They test the biomarker-by-drug
+coefficient with CR2 standard errors and Satterthwaite degrees of freedom.
+A4 chooses the analysis half-life from $\{0.25, 0.5, 1, 2\}$ weeks by
+maximum-likelihood AIC on the model without the interaction and refits by
+REML. G9 makes the same choice on the model with the interaction. The
+selection then depends on the coefficient under test, which is a risk of
+post-selection inference [@berk2013valid; @leeb2005].
+
+G8 fits the true half-life with CR2. It is an oracle benchmark and not a
+candidate analysis, and it is the third rung of the ladder of
+`NOTATION.md`. We write G8 here because the lint rule of that file reserves
+the bare ladder labels below A4 for paper 02.
+
+A5 adds the design expectancy $\eta_t$ and its product with the centered
+biomarker. A5 and A4 differ only in those two terms. F1 is A5 with the
+half-life fixed at 0.2 week. F1A0B calibrates A5 by a parametric bootstrap
+that repeats the selection. $\eta_t$ is constant within every path of the
+crossover design, so the expectancy terms are not estimable under CO, and we
+do not study CO.
+
+Table \@ref(tab:labels) maps the labels of this manuscript to the stored codes.
+The suffix b marks a fit with the baseline row. The runs of Sections
+\@ref(sec-pathways) to \@ref(sec-expectancy) other than the trend block fit
+post-baseline rows only, so their E7null_cr2 is A4 and not A4b. The trend
+block fits both. Stored folders under `published/` named `a5-*` hold A4b in
+the labeling of `BASE-SPEC.md` and are not read here.
+
+```{r labels}
+lab <- tibble(
+  `Label` = c('G8', 'A4', 'A4b', 'G9', 'A5', 'A5b', 'F1', 'F1A0B'),
+  `Stored code` = c('E2cr2', 'E7null_cr2 (G10)', 'E7null_cr2 (G10), row',
+                    'E7cr2', 'F1A0', 'F1A0, row', 'F1', 'F1A0B'),
+  `Half-life` = c('true value', 'AIC, null model', 'AIC, null model',
+                  'AIC, full model', 'AIC, null model', 'AIC, null model',
+                  '0.2 week fixed', 'AIC, bootstrap-calibrated'),
+  `Expectancy terms` = c('no', 'no', 'no', 'no', 'yes', 'yes', 'yes', 'yes'),
+  `Baseline row` = c('no', 'no', 'yes', 'no', 'no', 'yes', 'no', 'no'))
+tab(lab, 'Analysis labels of this manuscript and the stored codes they map to.',
+    align = 'lllcc')
+```
+
+## Performance measures
+
+We report the rejection rate at $\alpha = 0.05$ with its Monte Carlo standard
+error (MCSE), the mean interaction estimate with its MCSE, and the replicate
+count. Under the null the rejection rate is the Type I error. We compare it
+with a two-MCSE band around 0.05 at the replicate count of the cell. The band
+checks for gross departures and does not demonstrate nominal size
+[@morris2019simulation]. Cells of one job at the same design and $N$ share
+random-number streams, and every analysis fits the same trials. Contrasts
+within a job are paired. Comparisons across jobs are unpaired. Runs from
+different hosts are not draw-for-draw identical.
+
+The stored runs use two parameter sets. The published set is that of
+Hendrickson et al., with a stop on non-positive-definite matrices. The
+exhibit of Section \@ref(sec-artifact) uses the earlier project set
+(`simcore2026`, derived from a test fixture) with silent repair of
+non-positive-definite matrices. No number of the exhibit enters a result about
+an analysis.
+
+# The omitted-variable identity and the feasibility bound {#sec-identity}
+
+## The identity
+
+Write the symptom reduction as
+$R_{it} = \mathrm{BL}_i - Y_{it} = BR_{it} + PB_{it} + TV_{it} - \varepsilon_{it}$.
+A one-component analysis fits
+$R_{it} = \alpha + \beta_D D_{bc,it} + g(t) + u_i + e_{it}$ and tests the
+interaction of the biomarker with $D_{bc}$. The probability limit of the
+biomarker-by-drug coefficient is a sum of three covariances divided by the
+biomarker variance. We write it as
+$$
+\beta^{\text{one}}_{bm} = \beta^{BR}_{bm} + w_{PB}\,\beta^{PB}_{bm}
+  + w_{TV}\,\beta^{TV}_{bm},
+$$
+where $\beta^{C}_{bm} = \mathrm{Cov}(m_C, B)/\mathrm{Var}(B)$ is the
+regression of the amplitude of component $C$ on the biomarker $B$, and
+$w_{PB}, w_{TV}$ are loadings fixed by the design. A biomarker correlated with
+a non-drug component therefore gives a non-zero slope even when $\beta^{BR}_{bm}$
+is zero.
+
+Under the correlation encoding, $\mathrm{Cov}(B, PB_{it}) = c_{bm,PB}\,\sigma_{PB}\,\eta_t$
+at every visit. The on-minus-off contrast of the biomarker slope then has a
+displacement
+$$
+-c_{bm,PB}\,\sigma_{PB}\,\bigl(\bar\eta_{\text{on}} - \bar\eta_{\text{off}}\bigr),
+\qquad w_{PB} = \bar\eta_{\text{on}} - \bar\eta_{\text{off}},
+$$
+where the bars are the mean expectancy over on-drug and off-drug visits. The
+sign is a property of the design. It is negative when belief is higher on drug
+than off, as in the hybrid designs, and positive in a balanced-placebo design.
+The size does not involve the placebo mean. The approximation ignores the decay
+of $D_{bc}$ at off-drug visits and the weighting of the mixed-model contrast.
+
+Two consequences follow. The displacement moves the location of the estimand
+and not its variability. The test of nullity cannot tell a displaced coefficient
+from a true effect of that size, and the displacement does not shrink as $N$
+grows. A study of this bias must therefore read it from the coefficient and
+not from power.
+
+## Why a bound applies
+
+The correlation matrix of the data-generating process must be positive
+definite. Writing the biomarker row as
+$r = c_{bm}g + c_{PB}p + c_{TV}q + c_{BL}b$, the full matrix is positive
+definite if and only if the component block $R_0$ is and $c^\top A c < 1$,
+where $A_{jk} = x_j^\top R_0^{-1}x_k$ and $x$ are the unit-scaled patterns of
+the four correlations. The bound on one correlation given the others is the
+positive root of a quadratic. A design's bound is the minimum over its paths.
+For a single correlation the condition is the Schur-complement bound
+$c^*_{bm} = (v^\top M^{-1} v)^{-1/2}$ of paper 13, Appendix C. With two
+correlations it is joint. A larger prognostic correlation therefore leaves less
+room for $c_{bm}$.
+
+```{r tab-bounds}
+bt <- tibble(
+  Design = c('Hybrid', 'OL+BDC', 'CO'),
+  `$c_{bm}$ alone` = map_chr(c('Hybrid', 'OLBDC', 'CO'),
+      ~ sprintf('%.3f', jcv(.x, 0.5, 'c_bm', 'alone'))),
+  `$c_{PB}$ alone` = map_chr(c('Hybrid', 'OLBDC', 'CO'),
+      ~ sprintf('%.3f', jcv(.x, 0.5, 'c_pb', 'alone'))),
+  `$c_{PB}$ given $c_{bm} = 0.30$` = map_chr(c('Hybrid', 'OLBDC', 'CO'),
+      ~ sprintf('%.3f', jcv(.x, 0.5, 'c_pb', 'c_bm = 0.3'))),
+  `$c_{PB}$ given $c_{bm} = 0.45$` = map_chr(c('Hybrid', 'OLBDC', 'CO'),
+      ~ sprintf('%.3f', jcv(.x, 0.5, 'c_pb', 'c_bm = 0.45'))),
+  `$c_{BL}$ given $c_{bm} = 0.45$` = map_chr(c('Hybrid', 'OLBDC', 'CO'),
+      ~ sprintf('%.3f', jcv(.x, 0.5, 'c_bl', 'c_bm = 0.45'))),
+  `$c_{bm}$ given $c_{PB} = 0.30$` = map_chr(c('Hybrid', 'OLBDC', 'CO'),
+      ~ sprintf('%.3f', jcv(.x, 0.5, 'c_bm', 'c_pb = 0.3'))))
+tab(bt, 'Feasibility bounds on one correlation of the biomarker with the outcome components, given another, under separable AR(1) with $\\rho = 0.7$, $c_1 = 0.2$ and a true half-life of 0.5 week. The bound is the minimum over randomization paths. Analytic values from the stored file prognostic-joint-ceilings.csv. The file also holds half-lives 0 and 0.2 week.',
+    align = 'lcccccc')
+```
+
+Table \@ref(tab:tab-bounds) gives the bounds. A placebo-response correlation of
+0.3 fits alongside $c_{bm} = 0.45$ in the Hybrid design, because the bound is
+`r sprintf('%.3f', jcv('Hybrid', 0.5, 'c_pb', 'c_bm = 0.45'))`. A value of 0.6 does
+not. No $c_{bm}$ is feasible with $c_{PB} = 0.6$ at any of the three designs
+and half-lives of the file, since the stored bound is missing for every one of
+those `r sum(jc$coupling == 'c_bm' & jc$given == 'c_pb = 0.6')` rows. The bound on $c_{PB}$ given $c_{bm} = 0.45$ is
+`r sprintf('%.3f', jcv('Hybrid', 0.5, 'c_pb', 'c_bm = 0.45'))` in the Hybrid design and
+`r sprintf('%.3f', jcv('CO', 0.5, 'c_pb', 'c_bm = 0.45'))` in CO, so the room left for
+a prognostic correlation depends on the design.
+
+## The bound in the literature of this series
+
+Paper 13 reports a different set of single-correlation bounds for $c_{bm}$ in
+Appendix C.4. Its table, typed in the paper and not stored, gives 0.456 (three
+components) and 0.469 (two components) for the Hybrid design at a half-life of
+0 week, against `r sprintf('%.3f', jcv('Hybrid', 0, 'c_bm', 'alone'))` in the stored file
+at the same half-life. The appendix uses $c_\times = 0.1$ and the stored file uses 0.2 for both
+cross-component constants. The two may also differ in the matrix construction.
+We did not trace the difference. `CLAUDE.md` reports 0.474, and 0.480 for the
+Hybrid design, under $\rho = 0.7$ and cites the compendium. The stored value at
+half-life 0 equals the second.
+[RERUN P5: reproduce the single and joint bounds for Hybrid and OL+BDC from the
+closed form and check each against a grid search of the smallest eigenvalue.]
+[RERUN P6: recompute the bound with the production `buildSigma` in place of the
+reimplemented builder.] The bound is the same quantity in every source. The
+sources differ in the matrix it is computed from, so we report the file of the
+base specification in Table \@ref(tab:tab-bounds) and no other.
+
+The bound is a property of the correlation matrix only. It is unaffected by the
+standard deviations, so it does not depend on the choice between the published
+and the earlier project parameter set. It is also unaffected by the mean-shift
+encoding, under which the biomarker row of the matrix is zero.
+
+# Feasible cells and the repair artifact {#sec-feasible}
+
+## A prognostic correlation shares the bound with the interaction
+
+We examined which cells of the earlier grids lay outside the bound. A
+strength-0.6 cell of the stress test has a prognostic correlation of 0.6. The
+stored run of the published set refused the infeasible cells, and it ran every
+cell at strength 0.3.
+
+```{r refused}
+cells <- st_p |> group_by(cell_id, pathway, strength, c_bm, N) |>
+  summarise(nmax = max(n, na.rm = TRUE), .groups = 'drop')
+six <- cells |> filter(strength == 0.6, pathway != 'progtvgrow')
+n6_refused <- sum(six$nmax == 0)
+n6_cells <- nrow(six)
+```
+
+In the stress job, `r n6_refused` of `r n6_cells` strength-0.6 cells were refused with
+stop-on-non-positive-definite on. The historical job of the earlier project set
+repaired those cells and reported the result.
+
+## What the repair did {#sec-artifact}
+
+The historical job fitted every analysis to matrices that a projection had made
+positive definite. Table \@ref(tab:tab-art) gives the check. In the cells that
+the published run refused, the projection shrank the realized interaction
+contrast. For a placebo-response correlation of 0.6 at $c_{bm} = 0.45$ the
+contrast fell from
+`r sprintf('%+.2f', pdc$summary$contrast_raw[pdc$summary$pathway == 'progpb' & pdc$summary$strength == 0.6 & pdc$summary$c_bm == 0.45])`
+to
+`r sprintf('%+.2f', pdc$summary$contrast_repaired[pdc$summary$pathway == 'progpb' & pdc$summary$strength == 0.6 & pdc$summary$c_bm == 0.45])`,
+which is
+`r pct(pdc$summary$attenuation[pdc$summary$pathway == 'progpb' & pdc$summary$strength == 0.6 & pdc$summary$c_bm == 0.45])`
+percent of the specified value.
+
+```{r tab-art}
+ref_h <- re_h |> filter(pathway == 'none', c_bm == 0.45, method == 'G9') |>
+  select(N, ref = reject)
+hh <- st_h |>
+  filter(c_bm == 0.45, method == 'E7cr2',
+         pathway %in% c('progpb', 'progtvconst')) |>
+  left_join(ref_h, by = 'N') |>
+  mutate(loss = ref - reject)
+ar <- hh |> filter(N == 70) |>
+  transmute(Pathway = ifelse(pathway == 'progpb', 'placebo response',
+                             'natural history'),
+            Strength = sprintf('%.1f', strength),
+            `Power, G9` = sprintf('%.3f', reject),
+            `Power, no prognostic correlation` = sprintf('%.3f', ref),
+            Loss = sprintf('%.3f', loss))
+tab(ar, sprintf('Historical exhibit: power of G9 at $c_{bm} = 0.45$ and $N = 70$ with and without a prognostic correlation, earlier project set with silent repair. Replicates per cell: %s. The check file pd-check.rds records the repaired paths of each cell.', fn(st_h_m$n_reps)),
+    align = 'lcccc')
+```
+
+Power of G9 fell by
+`r sprintf('%.0f', 100 * min(hh$loss[hh$strength == 0.6]))` to
+`r sprintf('%.0f', 100 * max(hh$loss[hh$strength == 0.6]))` percentage points at
+strength 0.6 in the historical job, and by at most
+`r sprintf('%.3f', max(abs(hh$loss[hh$strength == 0.3])))` at strength 0.3. The loss followed the
+shrunken contrast and not the prognostic effect. We therefore do not report any
+power loss under a strong prognostic correlation. Such a loss belongs to the
+repair and not to the analysis. A study that wishes to examine a correlation
+above the bound needs a data-generating process that is feasible there.
+
+# Correlation pathways {#sec-pathways}
+
+## The stress test at strength 0.3
+
+We simulated the Hybrid design at $N = 35$ and 70 with each prognostic
+correlation at 0.3, with $c_{bm} = 0$ and 0.45, `r min(st_p$n[st_p$n > 0])` to
+`r max(st_p$n)` replicates per cell. Table \@ref(tab:tab-stress-null) gives the
+rejection rates under the null. A star marks a rate outside the two-MCSE band
+of the cell.
+
+```{r tab-stress-null}
+n_st <- min(st_p$n[st_p$n > 0])
+ml <- c(E2cr2 = 'G8', E7cr2 = 'G9', E7null_cr2 = 'A4', F1 = 'F1',
+        F1A0 = 'A5', F1A0B = 'F1A0B')
+sp <- st_p |>
+  filter(strength == 0.3, method %in% names(ml)) |>
+  mutate(Pathway = recode(pathway, progbl = 'baseline level',
+                          progtvconst = 'natural history',
+                          progpb = 'placebo response',
+                          progtvgrow = 'constant shift'),
+         M = unname(ml[method]))
+nul <- sp |> filter(c_bm == 0) |>
+  mutate(v = cell3(reject, n)) |>
+  select(Pathway, N, M, v) |>
+  pivot_wider(names_from = M, values_from = v) |>
+  arrange(Pathway, N) |>
+  select(Pathway, N, G8, G9, A4, F1, A5, F1A0B)
+tab(nul, sprintf('Type I error at strength 0.3, Hybrid design, $c_{bm} = 0$. About %d replicates per cell, so the MCSE is %.3f at 0.05. A star marks a rate outside the two-MCSE band. These cells have no baseline row.', n_st, mcs(0.05, n_st)),
+    align = 'lcrrrrrr')
+nul_raw <- sp |> filter(c_bm == 0, pathway != 'progtvgrow')
+out_g9 <- sum(nul_raw$method == 'E7cr2' & (nul_raw$reject > band_hi(nul_raw$n)))
+out_a4 <- sum(nul_raw$method == 'E7null_cr2' & (nul_raw$reject > band_hi(nul_raw$n)))
+```
+
+Over the six null cells of the three correlation pathways, G9 exceeded the band
+in `r out_g9` cells and A4 in `r out_a4`. The rates ranged from
+`r sprintf('%.3f', min(nul_raw$reject[nul_raw$method == 'E7null_cr2']))` to
+`r sprintf('%.3f', max(nul_raw$reject[nul_raw$method == 'E7null_cr2']))` for A4.
+The constant-shift cells reproduced the plain Hybrid null exactly at both
+strengths, which checks that the biomarker main effect absorbs the shift.
+The rejection rates under the null therefore do not separate the analyses at
+these sample sizes. Section \@ref(sec-large) shows that they separate at larger
+$N$.
+
+Power under $c_{bm} = 0.45$ differed more. In the placebo-response cells at
+$N = 70$, G8 rejected at
+`r sprintf('%.3f', sp$reject[sp$pathway == 'progpb' & sp$c_bm == 0.45 & sp$N == 70 & sp$method == 'E2cr2'])`,
+G9 at
+`r sprintf('%.3f', sp$reject[sp$pathway == 'progpb' & sp$c_bm == 0.45 & sp$N == 70 & sp$method == 'E7cr2'])`
+and A5 at
+`r sprintf('%.3f', sp$reject[sp$pathway == 'progpb' & sp$c_bm == 0.45 & sp$N == 70 & sp$method == 'F1A0'])`
+(MCSE about
+`r sprintf('%.3f', mcs(0.7, n_st))`). The placebo-response correlation raised the power of the
+analyses without expectancy terms, as the sign of the identity predicts, and
+the expectancy terms removed that gain. We do not read the gain as an advantage.
+It is the displacement of Section \@ref(sec-identity) added to the true
+interaction.
+
+## The feasible grid and larger samples {#sec-large}
+
+We ran a grid of feasible prognostic correlations from 0.4 to 0.8 at $N = 70$
+and the placebo-response pathway at $N = 140$ and 280. The null cells of the
+grid had `r fn(gfC_m$n_reps)` replicates and the large-$N$ cells had
+`r fn(gfC_m$n_reps_large)`. Table \@ref(tab:tab-large) gives the placebo-response
+cells.
+
+```{r tab-large}
+C1 <- gfC |> filter(sub == 'C1-ladder')
+C2 <- gfC |> filter(sub == 'C2-largeN')
+pbc <- bind_rows(C1 |> filter(c_bm == 0, c_pb %in% c(0.4, 0.45)),
+                 C2) |>
+  filter(method %in% c('E7cr2', 'E7null_cr2', 'F1', 'F1A0', 'F1A0B')) |>
+  mutate(M = unname(ml[method]),
+         v = sprintf('%s / %+.2f', cell3(reject, n), mean_est)) |>
+  select(N, c_pb, n, M, v) |>
+  pivot_wider(names_from = M, values_from = v) |>
+  arrange(c_pb, N) |>
+  transmute(N, `$c_{bm,PB}$` = sprintf('%.2f', c_pb), Replicates = n,
+            G9, A4, F1, A5, F1A0B)
+tab(pbc, 'Placebo-response correlation, $c_{bm} = 0$. Each cell gives the rejection rate and the mean interaction estimate. A star marks a rate outside the two-MCSE band of the cell. The true interaction is zero. No baseline row.',
+    align = 'rcrrrrrr')
+lg <- function(m, n_, cpb) row1(C2, method == m, N == n_, c_pb == cpb)
+pdl <- paired_diff(gfC_all, lg('E7cr2', 280, 0.45)$cell_id, 'E7cr2', 'F1')
+pdl2 <- paired_diff(gfC_all, lg('E7cr2', 280, 0.45)$cell_id, 'E7null_cr2', 'F1A0')
+```
+
+At $N = 280$ and $c_{bm,PB} = 0.45$, G9 rejected at
+`r rm3(lg('E7cr2', 280, 0.45)$reject, lg('E7cr2', 280, 0.45)$n)`, A4 at
+`r rm3(lg('E7null_cr2', 280, 0.45)$reject, lg('E7null_cr2', 280, 0.45)$n)`, A5 at
+`r rm3(lg('F1A0', 280, 0.45)$reject, lg('F1A0', 280, 0.45)$n)` and F1 at
+`r rm3(lg('F1', 280, 0.45)$reject, lg('F1', 280, 0.45)$n)`. The band is
+`r band_txt(gfC_m$n_reps_large)`. The mean G9 estimate was
+`r sprintf('%+.2f', lg('E7cr2', 280, 0.45)$mean_est)` against
+`r sprintf('%+.2f', lg('F1', 280, 0.45)$mean_est)` for F1 and a true value of zero.
+The paired difference in rejection between F1 and G9 on the same trials was
+`r sprintf('%+.3f', pdl[['diff']])` (paired SE `r sprintf('%.3f', pdl[['se']])`), and
+between A5 and A4 it was `r sprintf('%+.3f', pdl2[['diff']])`
+(paired SE `r sprintf('%.3f', pdl2[['se']])`). The inflation of the analyses
+without expectancy terms therefore grew with $N$ in the cells we ran, from
+`r sprintf('%.3f', C1$reject[C1$method == 'E7cr2' & C1$c_pb == 0.45 & C1$c_bm == 0])` at $N = 70$ to
+`r sprintf('%.3f', lg('E7cr2', 280, 0.45)$reject)` at $N = 280$. That growth is the
+pattern an identification bias produces. It does not shrink with the sample,
+and the standard error does.
+
+The shift of the null estimate differed between sample sizes. It was
+`r sprintf('%+.2f', C1$mean_est[C1$method == 'E7cr2' & C1$c_pb == 0.45 & C1$c_bm == 0])` at $N = 70$,
+`r sprintf('%+.2f', lg('E7cr2', 140, 0.45)$mean_est)` at $N = 140$ and
+`r sprintf('%+.2f', lg('E7cr2', 280, 0.45)$mean_est)` at $N = 280$. A
+displacement fixed by the design should not depend on $N$ in this way. We did
+not trace the difference, which may arise from the job, the selection of the
+half-life or the cell grid. [RERUN P3: A4b and A5b under the placebo-response
+pathway at $N = 70$, 140 and 280, null and alternative, with the row, in one job
+with paired seeds.] [RERUN P11: the placebo-response contrast under the
+published component SDs for the Hybrid and OL+BDC designs, to set the observed
+shift against the prediction of Section \@ref(sec-identity).]
+
+## The identity on three designs {#sec-p06}
+
+Paper 06 tested the identity on the eight-visit, sixteen-visit and
+balanced-placebo designs. Its stored runs used a fixture parameter set, with
+$\sigma_{PB} = `r sig_pb_fix`$, $c_1 = 0.1$ and $c_\times = 0.05$, which the project
+judged to have no scientific basis. Reruns of the same studies on the published
+set, with $\sigma_{PB} = `r sig_pb_pub`$, were made on 2026-11-04 and were not read
+by that paper. We read them here and report the published-set numbers. The rerun
+used the same cell grid and the same seed as the fixture run, with 1,000
+replicates in the alternative cells and 2,000 in the null cells. The rerun kept
+$c_1 = `r fbp$meta$c1`$ and $c_\times = `r fbp$meta$cx`$ and an analysis half-life of
+`r fbp$meta$t1half` week, so it departs from the base specification in those
+three values.
+
+```{r tab-id}
+idt <- map_dfr(c('simple', 'full', 'balanced'), function(dn) {
+  a <- idp[[dn]]; b <- idf[[dn]]
+  tibble(Design = dlab[[dn]],
+         `$w_{PB}$` = sprintf('%+.3f', load_pub[design == dn, w_pb]),
+         `Predicted slope` = sprintf('%+.2f', a$pred),
+         `Simulated slope (SE)` = sprintf('%+.2f (%.2f)', a$slope, a$se),
+         `Ratio (SE)` = sprintf('%.2f (%.2f)', a$ratio, a$ratio_se),
+         `Fixture ratio (SE)` = sprintf('%.2f (%.2f)', b$ratio, b$ratio_se))
+})
+tab(idt, 'Displacement of the one-component interaction estimate per unit of $c_{bm,PB}$, published-set rerun of paper 06 Study 2. The prediction is $-\\sigma_{PB}w_{PB}$ with $\\sigma_{PB} = 10$. The simulated slope is the weighted least squares fit through the origin over all cells of the design, alternative and null. The last column is the same ratio from the fixture run with $\\sigma_{PB} = 2$.',
+    align = 'lcccrr')
+```
+
+The sign of the one-component bias matched the sign of the prediction in
+`r sum(sign(oc$bias) == sign(oc$identity_approx))` of `r nrow(oc)` cells with
+$c_{bm,PB} > 0$. The simulated displacement was
+`r sprintf('%.2f', idp$simple$ratio)` times the prediction on the eight-visit design,
+`r sprintf('%.2f', idp$full$ratio)` times on the sixteen-visit design and
+`r sprintf('%.2f', idp$balanced$ratio)` times on the balanced-placebo design (Table
+\@ref(tab:tab-id)). The corresponding fixture ratios were
+`r sprintf('%.2f', idf$simple$ratio)`, `r sprintf('%.2f', idf$full$ratio)` and
+`r sprintf('%.2f', idf$balanced$ratio)`. The two sets of ratios differ by
+`r sprintf('%+.2f', idp$simple$ratio - idf$simple$ratio)`,
+`r sprintf('%+.2f', idp$full$ratio - idf$full$ratio)` and
+`r sprintf('%+.2f', idp$balanced$ratio - idf$balanced$ratio)`, which are
+`r sprintf('%.1f', zr$simple)`, `r sprintf('%.1f', zr$full)` and
+`r sprintf('%.1f', zr$balanced)` standard errors of the difference. A fivefold
+change in $\sigma_{PB}$ therefore did not change the ratios by more than their
+sampling error, which is the property the identity implies. The simulated displacement exceeded the
+prediction on the balanced-placebo design and fell short of it on the hybrid
+designs, so the identity predicts the sign and the order of magnitude and not
+the size.
+
+```{r tab-s2null}
+ctr <- s2p[design == 'balanced' & N == 150 & c_bm_pb == 0.3 &
+             analysis %in% c('one_component', 'f1')]
+ctr_alt <- ctr[regime == 'alt']; ctr_nul <- ctr[regime == 'null']
+```
+
+The null rate was the clearest consequence. On the balanced-placebo design at
+$N = 150$ and $c_{bm,PB} = 0.30$, with $c_{bm} = 0$, the one-component test
+rejected at `r rm3(ctr_nul$power[ctr_nul$analysis == 'one_component'], ctr_nul$n_reps[1])`.
+F1, which carries the expectancy terms, rejected at
+`r rm3(ctr_nul$power[ctr_nul$analysis == 'f1'], ctr_nul$n_reps[1])`. In the
+hybrid cells without a placebo-response correlation the one-component test
+rejected at
+`r sprintf('%.3f', s2p$power[s2p$design == 'simple' & s2p$N == 70 & s2p$c_bm_pb == 0 & s2p$regime == 'null' & s2p$analysis == 'one_component'])`
+and
+`r sprintf('%.3f', s2p$power[s2p$design == 'full' & s2p$N == 300 & s2p$c_bm_pb == 0 & s2p$regime == 'null' & s2p$analysis == 'one_component'])`
+(2,000 replicates), so a conservative size is the baseline of those two
+designs. F1 removed the displacement. Across the `r nrow(f1p)` alternative cells
+its bias was within two MCSE of zero in `r f1_within2`, and its largest absolute
+bias was `r sprintf('%.2f', max(abs(f1p$bias)))`.
+
+## Recovery on a balanced-placebo design {#sec-study4}
+
+Paper 06's Study 4 asked whether F1 removes the displacement on a design that
+varies drug exposure and belief separately. The balanced-placebo design has
+three open-label on-drug visits, six covert on-drug visits and six concealed
+placebo visits. It was run at $N = 70$ and 150 with 1,000 replicates per cell.
+The published-set rerun gave the numbers in Table \@ref(tab:tab-s4).
+
+```{r tab-s4}
+s4 <- merge(s4p, cells_pub[design == 'balanced', .(c_bm_pb, identity_approx)],
+            by = 'c_bm_pb')
+s4w <- dcast(s4, N + c_bm_pb + identity_approx ~ analysis,
+             value.var = c('bias', 'mcse_bias', 'coverage', 'power'))
+s4t <- s4w[order(N, c_bm_pb), .(
+  N = N, `$c_{bm,PB}$` = sprintf('%.2f', c_bm_pb),
+  `Predicted` = sprintf('%+.2f', identity_approx),
+  `One-component bias (MCSE)` = sprintf('%+.2f (%.2f)', bias_lumped, mcse_bias_lumped),
+  `One-component coverage` = sprintf('%.2f', coverage_lumped),
+  `F1 bias (MCSE)` = sprintf('%+.2f (%.2f)', bias_decomposition, mcse_bias_decomposition),
+  `F1 coverage` = sprintf('%.2f', coverage_decomposition))]
+tab(s4t, 'Balanced-placebo design, published-set rerun of paper 06 Study 4, 1,000 replicates per cell. Bias is the mean `bm:Dbc` estimate minus the true $-3.6$ per SD of the biomarker. The prediction is the identity displacement.',
+    align = 'rcrrrrr')
+z4 <- s4[analysis == 'decomposition', abs(bias) / mcse_bias]
+```
+
+The one-component estimate was displaced upward, as predicted, by
+`r sprintf('%+.2f', s4$bias[s4$analysis == 'lumped' & s4$N == 150 & s4$c_bm_pb == 0.3])`
+at $N = 150$ and $c_{bm,PB} = 0.30$, against a prediction of
+`r sprintf('%+.2f', s4$identity_approx[s4$analysis == 'lumped' & s4$N == 150 & s4$c_bm_pb == 0.3])`.
+Its coverage fell to
+`r sprintf('%.2f', s4$coverage[s4$analysis == 'lumped' & s4$N == 150 & s4$c_bm_pb == 0.3])`.
+F1 tracked the drug-specific slope across the grid. Its bias was within two MCSE
+of zero in `r sum(z4 <= 2)` of `r length(z4)` cells. The remaining cell, at
+$N = 70$ and $c_{bm,PB} = 0.2$, had a bias of
+`r sprintf('%+.3f', s4$bias[s4$analysis == 'decomposition' & s4$N == 70 & s4$c_bm_pb == 0.2])`
+(MCSE `r sprintf('%.3f', s4$mcse_bias[s4$analysis == 'decomposition' & s4$N == 70 & s4$c_bm_pb == 0.2])`),
+which is `r sprintf('%.1f', z4[s4[analysis == 'decomposition', N] == 70 & s4[analysis == 'decomposition', c_bm_pb] == 0.2])`
+MCSE from zero. Study 2 gives
+`r sprintf('%+.3f', s2p$bias[s2p$design == 'balanced' & s2p$N == 70 & s2p$c_bm_pb == 0.2 & s2p$analysis == 'f1' & s2p$regime == 'alt'])`
+for the same cell with an independent seed, and we read the Study 4 value as
+Monte Carlo variation. We did not test that reading.
+
+The recovery depends on the design, and the designs that supply it require
+concealment. The balanced-placebo design deceives participants in two of its
+four arms [@rohsenow1981]. The open-hidden paradigm gives drug without the
+participant's knowledge [@colloca2004]. A multi-week outpatient trial of an oral
+drug needs a consent procedure that authorizes being misinformed about
+allocation [@miller2005deception]. An open-hidden discontinuation protocol has
+been fielded in outpatients [@meissner2023]. Its participants in the hidden
+arms are told there is a 50 percent chance of discontinuation. That instruction
+induces $\eta = 0.5$ and not the $\eta = 0$ of a covert phase. Such a trial
+separates $D_{bc}$ from $\eta_t$ by crossing continuation with instruction, and
+the expectancy terms apply unchanged. We did not test recovery under the
+mean-shift encoding.
+
+# The trend pathway and the baseline row {#sec-trend}
+
+## A trend-predicting biomarker without the row
+
+A biomarker that predicts the rate of natural-history change gives a different
+displacement. A model with no biomarker-by-time term cannot absorb it. We
+simulated the Hybrid design at $N = 70$ with $b^{\mathrm{tr}}_{TV} = 0.3$ and
+no baseline row, with `r fn(rvT_m$reps_other)` replicates per cell and the
+true half-life of 0.5 week. Under the null, G8 rejected at
+`r rm3(row1(rvT, method == 'E2cr2', c_bm == 0)$reject, row1(rvT, method == 'E2cr2', c_bm == 0)$n)`,
+G9 at
+`r rm3(row1(rvT, method == 'E7cr2', c_bm == 0)$reject, row1(rvT, method == 'E7cr2', c_bm == 0)$n)`
+and F1 at
+`r rm3(row1(rvT, method == 'F1', c_bm == 0)$reject, row1(rvT, method == 'F1', c_bm == 0)$n)`.
+The mean null estimates were
+`r sprintf('%+.2f', row1(rvT, method == 'E2cr2', c_bm == 0)$mean_est)`,
+`r sprintf('%+.2f', row1(rvT, method == 'E7cr2', c_bm == 0)$mean_est)` and
+`r sprintf('%+.2f', row1(rvT, method == 'F1', c_bm == 0)$mean_est)`. The
+band for 1,000 replicates is `r band_txt(rvT_m$reps_other)`. The expectancy terms
+reduced the null estimate but did not remove it.
+
+## The biomarker-by-time block
+
+We then crossed the baseline row with three time terms and four analyses. The
+time terms were none, a biomarker-by-time term (bmt) and a biomarker-by-time
+term with a quadratic (bmt2). The cells were a null at $N = 70$ with
+`r fn(bk_m$grid$reps[bk_m$grid$cell_id == 'T3-null'])` replicates and a null at
+$N = 280$ with `r fn(bk_m$grid$reps[bk_m$grid$cell_id == 'T3-null-N280'])`. Table
+\@ref(tab:tab-bmt) gives the null results. In the stored labels A4 is G10 and
+A5 is F1A0.
+
+```{r tab-bmt}
+bkx <- bk |> filter(analysis %in% c('G10', 'F1A0'),
+                    cell_id %in% c('T3-null', 'T3-null-N280')) |>
+  mutate(M = paste0(ifelse(analysis == 'G10', 'A4', 'A5'),
+                    ifelse(bl == 1, 'b', '')),
+         v = sprintf('%s / %+.2f', cell3(reject, n), mean_est)) |>
+  select(cell_id, term, M, v) |>
+  pivot_wider(names_from = M, values_from = v) |>
+  mutate(N = ifelse(cell_id == 'T3-null', 70, 280),
+         Term = recode(term, none = 'none', bmt = 'bmt', bmt2 = 'bmt2')) |>
+  arrange(N, factor(term, levels = c('none', 'bmt', 'bmt2'))) |>
+  select(N, Term, A4, A4b, A5, A5b)
+tab(bkx, 'Trend pathway, $b^{tr}_{TV} = 0.3$, $c_{bm} = 0$, Hybrid design. Each cell gives the rejection rate and the mean estimate. A star marks a rate outside the two-MCSE band. The suffix b marks the baseline row. The N = 70 cells have about 5,000 replicates, the N = 280 cells 1,000.',
+    align = 'crrrrr')
+g <- function(cc, an, tm, b) {
+  x <- bk[bk$cell_id == cc & bk$analysis == an & bk$term == tm & bk$bl == b, ]
+  stopifnot(nrow(x) == 1)
+  x
+}
+zb <- function(x) x$mean_est / x$mcse_est
+a70 <- g('T3-null', 'G10', 'none', 0); a70b <- g('T3-null', 'G10', 'none', 1)
+a280 <- g('T3-null-N280', 'G10', 'none', 0); a280b <- g('T3-null-N280', 'G10', 'none', 1)
+```
+
+Without a time term and without the row, A4 rejected a true null at
+`r rm3(a70$reject, a70$n)` at $N = 70$ and
+`r rm3(a280$reject, a280$n)` at $N = 280$. Its mean estimate was
+`r sprintf('%+.2f', a70$mean_est)` (MCSE `r sprintf('%.3f', a70$mcse_est)`) and
+`r sprintf('%+.2f', a280$mean_est)` (MCSE `r sprintf('%.3f', a280$mcse_est)`). The bias
+changed little with $N$, and the rejection rate rose, as an identification bias
+does. The baseline row reversed its sign. A4b had a mean estimate of
+`r sprintf('%+.2f', a70b$mean_est)` at $N = 70$ and
+`r sprintf('%+.2f', a280b$mean_est)` at $N = 280$, with rejection rates
+`r sprintf('%.3f', a70b$reject)` and `r sprintf('%.3f', a280b$reject)`.
+
+A biomarker-by-time term removed most of the bias of A4 and A4b. With the
+linear term the A4 estimate was
+`r sprintf('%+.2f', g('T3-null', 'G10', 'bmt', 0)$mean_est)` and the A4b estimate
+`r sprintf('%+.2f', g('T3-null', 'G10', 'bmt', 1)$mean_est)` at $N = 70$. These are
+`r sprintf('%.1f', abs(zb(g('T3-null', 'G10', 'bmt', 0))))` and
+`r sprintf('%.1f', abs(zb(g('T3-null', 'G10', 'bmt', 1))))` MCSE from zero. A5b
+with no time term had a mean estimate of
+`r sprintf('%+.3f', g('T3-null', 'F1A0', 'none', 1)$mean_est)` at $N = 70$ and
+`r sprintf('%+.3f', g('T3-null-N280', 'F1A0', 'none', 1)$mean_est)` at $N = 280$
+(`r sprintf('%.1f', abs(zb(g('T3-null', 'F1A0', 'none', 1))))` and
+`r sprintf('%.1f', abs(zb(g('T3-null-N280', 'F1A0', 'none', 1))))` MCSE from zero)
+and rejection rates
+`r sprintf('%.3f', g('T3-null', 'F1A0', 'none', 1)$reject)` and
+`r sprintf('%.3f', g('T3-null-N280', 'F1A0', 'none', 1)$reject)`. A5 without the row
+and without a time term was biased upward
+(`r sprintf('%+.2f', g('T3-null', 'F1A0', 'none', 0)$mean_est)`, MCSE
+`r sprintf('%.3f', g('T3-null', 'F1A0', 'none', 0)$mcse_est)`). Neither the expectancy
+terms nor the row alone removed the trend bias. The terms alone left
+`r sprintf('%+.2f', g('T3-null', 'F1A0', 'none', 0)$mean_est)` and the row alone left
+`r sprintf('%+.2f', g('T3-null', 'G10', 'none', 1)$mean_est)`. Together they left
+`r sprintf('%+.3f', g('T3-null', 'F1A0', 'none', 1)$mean_est)`.
+
+```{r bkr}
+bkr_n <- bkr |> filter(analysis %in% c('G10', 'F1A0'), term == 'none',
+                       grepl('null', cell_id)) |>
+  mutate(M = paste0(ifelse(analysis == 'G10', 'A4', 'A5'),
+                    ifelse(bl == 1, 'b', '')),
+         v = sprintf('%s / %+.2f', cell3(reject, n), mean_est)) |>
+  select(cell_id, design, t1half, b_tv_trend, M, v) |>
+  pivot_wider(names_from = M, values_from = v) |>
+  transmute(Design = ifelse(design == 'OLBDC', 'OL+BDC', design),
+            `$t_{1/2}$` = t1half, `$b^{tr}_{TV}$` = b_tv_trend,
+            A4, A4b, A5, A5b) |>
+  arrange(Design, `$t_{1/2}$`, `$b^{tr}_{TV}$`)
+tab(bkr_n, 'Trend pathway, other trend sizes, design and half-life, $c_{bm} = 0$, no time term, $N = 70$, 1,000 replicates per cell. Each cell gives the rejection rate and the mean estimate. A star marks a rate outside the two-MCSE band.',
+    align = 'lcrrrrr')
+rb <- bkr |> filter(analysis == 'F1A0', bl == 1, term == 'none', grepl('null', cell_id))
+```
+
+Table \@ref(tab:bkr) gives the other trend sizes, the OL+BDC design and a true
+half-life of 1 week. Under the null, A5b had a mean estimate of
+`r sprintf('%+.2f', min(rb$mean_est))` to `r sprintf('%+.2f', max(rb$mean_est))`
+over the `r nrow(rb)` cells, and the largest absolute estimate was
+`r sprintf('%.2f', max(abs(rb$mean_est)))` in the cell with a true half-life of 1
+week. The estimate of A4b over the same cells ranged from
+`r sprintf('%+.2f', min(bkr$mean_est[bkr$analysis == 'G10' & bkr$bl == 1 & bkr$term == 'none' & grepl('null', bkr$cell_id)]))` to
+`r sprintf('%+.2f', max(bkr$mean_est[bkr$analysis == 'G10' & bkr$bl == 1 & bkr$term == 'none' & grepl('null', bkr$cell_id)]))`.
+A5b therefore removed most of the trend bias but not all of it when the true
+half-life was 1 week. The rows are unpaired across cells.
+[RERUN P4: A5 and A5b under the trend pathway at OL+BDC and a second half-life
+with 5,000 null replicates per cell, in one job.]
+
+## The baseline row has no visit-level noise {#sec-rownoise}
+
+The generated baseline outcome has no visit-level noise, because the data-generating
+process draws it from the baseline component alone. The row in a real trial is
+one measurement. A row without noise carries more information than a measured row,
+and that may flatter A4b and A5b. [RERUN P9: A4b and A5b with a noisy
+baseline row in the placebo-response and trend cells.] We do not report a
+correction.
+
+# What the expectancy terms cost {#sec-expectancy}
+
+## When no confound exists
+
+The terms of A5 add two coefficients that are not needed when the biomarker is
+only predictive. We measured the cost in the 30-cell grid of job 27, with
+`r fn(s27_m$n_reps)` replicates per cell, in the Hybrid and OL+BDC designs and
+without a prognostic correlation. Table \@ref(tab:tab-cost) gives the mean power over the
+eight alternative cells of each design.
+
+```{r tab-cost}
+alt <- s27 |> filter(design != 'CO', c_bm > 0)
+pool <- function(d, m) {
+  ids <- unique(alt$cell_id[alt$design == d])
+  x <- vapply(ids, function(i) paired_diff(s27_all, i, 'E7null_cr2', m)[c('diff', 'se')],
+              numeric(2))
+  c(diff = mean(x['diff', ]), se = sqrt(sum(x['se', ]^2)) / ncol(x))
+}
+ct <- map_dfr(c('Hybrid', 'OLBDC'), function(d) {
+  mp <- function(m) mean(alt$reject[alt$design == d & alt$method == m])
+  tibble(Design = ifelse(d == 'OLBDC', 'OL+BDC', d),
+         `A4` = sprintf('%.3f', mp('E7null_cr2')),
+         `A5` = sprintf('%.3f', mp('F1A0')),
+         `F1` = sprintf('%.3f', mp('F1')),
+         `F1A0B` = sprintf('%.3f', mp('F1A0B')),
+         `A5 minus A4 (paired SE)` = sprintf('%+.3f (%.3f)', pool(d, 'F1A0')[['diff']],
+                                             pool(d, 'F1A0')[['se']]),
+         `F1 minus A4 (paired SE)` = sprintf('%+.3f (%.3f)', pool(d, 'F1')[['diff']],
+                                             pool(d, 'F1')[['se']]))
+})
+tab(ct, sprintf('Mean power over eight alternative cells per design, job 27, %s replicates per cell, no prognostic correlation, no baseline row. The paired differences average the cell-wise paired differences. F1A0B has no per-replicate file, so it has no paired difference. The CO design is not estimable for the expectancy terms.', fn(s27_m$n_reps)),
+    align = 'lrrrrrr')
+```
+
+The cost of the terms was
+`r sprintf('%.3f', -pool('Hybrid', 'F1A0')[['diff']])` of power in the Hybrid design
+(paired SE `r sprintf('%.3f', pool('Hybrid', 'F1A0')[['se']])`) and
+`r sprintf('%.3f', -pool('OLBDC', 'F1A0')[['diff']])` in the OL+BDC design
+(paired SE `r sprintf('%.3f', pool('OLBDC', 'F1A0')[['se']])`). Fixing the half-life
+at 0.2 week (F1) cost
+`r sprintf('%.3f', -pool('Hybrid', 'F1')[['diff']])` and
+`r sprintf('%.3f', -pool('OLBDC', 'F1')[['diff']])`. The null rates of A5 were
+`r rng(s27$reject[s27$design != 'CO' & s27$c_bm == 0 & s27$method == 'F1A0'])` over the
+null cells and those of A4 were
+`r rng(s27$reject[s27$design != 'CO' & s27$c_bm == 0 & s27$method == 'E7null_cr2'])`.
+
+With the baseline row the cost was larger. In the cells of the trend block
+without a trend, A4b rejected at
+`r rm3(g('T0-alt', 'G10', 'none', 1)$reject, g('T0-alt', 'G10', 'none', 1)$n)` and
+A5b at `r rm3(g('T0-alt', 'F1A0', 'none', 1)$reject, g('T0-alt', 'F1A0', 'none', 1)$n)`,
+at $N = 70$ and $c_{bm} = 0.45$. The difference of
+`r sprintf('%.3f', g('T0-alt', 'G10', 'none', 1)$reject - g('T0-alt', 'F1A0', 'none', 1)$reject)`
+is unpaired. The cost of adding a linear time term to A4 without the row was
+`r sprintf('%.3f', g('T0-alt', 'G10', 'none', 0)$reject - g('T0-alt', 'G10', 'bmt', 0)$reject)`
+and that of a quadratic term
+`r sprintf('%.3f', g('T0-alt', 'G10', 'none', 0)$reject - g('T0-alt', 'G10', 'bmt2', 0)$reject)`
+(unpaired). A5b was almost insensitive to the time term, with power from
+`r sprintf('%.3f', min(sapply(c('none', 'bmt', 'bmt2'), function(tm) g('T0-alt', 'F1A0', tm, 1)$reject)))` to
+`r sprintf('%.3f', max(sapply(c('none', 'bmt', 'bmt2'), function(tm) g('T0-alt', 'F1A0', tm, 1)$reject)))`.
+The expectancy terms therefore cost power when no confound exists, and the
+cost is larger when the baseline row is present. We recommend the terms when a
+placebo-response correlation is plausible and not otherwise.
+
+## Random slopes {#sec-slopes}
+
+Paper 15 reported random-slope variants of G9 under the earlier project set with
+silent repair. Those cells are historical, and we do not use them.
+[RERUN P10: random-slope variants of A4b and A5b under the published set with
+the row and no repair.]
+
+## Calibration of the standard error
+
+In the trend block the calibration ratio $\kappa$ of A4b and A5b was between
+`r sprintf('%.2f', min(bk$kappa[bk$analysis %in% c('G10', 'F1A0') & bk$bl == 1 & grepl('alt', bk$cell_id)]))` and
+`r sprintf('%.2f', max(bk$kappa[bk$analysis %in% c('G10', 'F1A0') & bk$bl == 1 & grepl('alt', bk$cell_id)]))`
+in the alternative cells and between
+`r sprintf('%.2f', min(bk$kappa[bk$analysis %in% c('G10', 'F1A0') & bk$bl == 1 & grepl('null', bk$cell_id)]))` and
+`r sprintf('%.2f', max(bk$kappa[bk$analysis %in% c('G10', 'F1A0') & bk$bl == 1 & grepl('null', bk$cell_id)]))`
+in the null cells. A value below 1 means the standard error is smaller than the
+empirical spread of the estimates. These values do not locate the source of any
+inflation. That is the subject of the calibration manuscript of this series.
+
+# A data-chosen half-life under a confound {#sec-halflife}
+
+Choosing the half-life from the data and then testing at the chosen value as if
+it were fixed gives a $p$-value that does not account for the selection
+[@leeb2005]. A parametric bootstrap that repeats the selection on each
+resample repairs it. We compared F1, F1A, A5 and the calibrated test F1A0B in 20
+cells with about 500 replicates each, so the MCSE is near 0.010 at the null and
+0.022 at a rejection rate of 0.5. The cells cover the Hybrid and OL+BDC designs,
+the three correlation pathways, a true half-life of 2 weeks, a Weibull decay,
+the mean-shift encoding and several grids of candidate half-lives.
+
+```{r tab-fam}
+cl <- c(
+  hybrid_null = 'Hybrid, null', hybrid_alt = 'Hybrid, $c_{bm} = 0.45$',
+  hybrid_alt_lo = 'Hybrid, $c_{bm} = 0.25$', olbdc_null = 'OL+BDC, null',
+  olbdc_alt = 'OL+BDC, $c_{bm} = 0.45$',
+  progbl_null = 'Correlation with baseline level, null',
+  progtvconst_null = 'Correlation with natural history, null',
+  progtvgrow_null = 'Constant shift, null',
+  progpb_null = 'Correlation with placebo response, null',
+  t1hifhi_null = 'True half-life 2 weeks, null',
+  t1hifhi_alt = 'True half-life 2 weeks, $c_{bm} = 0.25$',
+  shapemis_null = 'Weibull decay, null',
+  shapemis_alt = 'Weibull decay, $c_{bm} = 0.25$',
+  meanmod_null = 'Mean-shift encoding, null',
+  meanmod_alt = 'Mean-shift encoding, $c_{bm} = 0.25$')
+xf <- ff_w |> filter(cell %in% names(cl)) |>
+  arrange(match(cell, names(cl))) |>
+  mutate(Cell = unname(cl[cell])) |>
+  select(Cell, F1, F1A, F1A0, F1A0B)
+xf[-1] <- lapply(xf[-1], function(v) sprintf('%.3f', v))
+names(xf) <- c('Cell', 'F1', 'F1A', 'A5', 'F1A0B')
+tab(xf, 'Rejection rate at $\\alpha = 0.05$ of four half-life strategies, about 500 replicates per cell, one bootstrap resample per replicate for F1A0B. Null cells give size and the others give power. No baseline row. Fifteen of the 20 cells are shown. The remaining five are grid and sample-size variants of the null.',
+    align = 'lrrrr')
+is_null <- grepl('null$', ff_w$cell)
+```
+
+Over the `r sum(is_null)` null cells, A5 rejected at
+`r rng(ff_w$F1A0[is_null])`, F1A at `r rng(ff_w$F1A[is_null])` and the calibrated test at
+`r rng(ff_w$F1A0B[is_null])`. The calibrated test was below 0.05 in
+`r sum(ff_w$F1A0B[is_null] < 0.05)` of the `r sum(is_null)` null cells. Its power was
+lower than that of A5 in `r sum(ff_w$F1A0B[!is_null] < ff_w$F1A0[!is_null])` of
+`r sum(!is_null)` alternative cells, and the largest drop was
+`r sprintf('%.3f', max(ff_w$F1A0[!is_null] - ff_w$F1A0B[!is_null]))`. In the long
+half-life cell, A5 and F1A rejected at
+`r sprintf('%.3f', ff_w$F1A0[ff_w$cell == 't1hifhi_null'])` and
+`r sprintf('%.3f', ff_w$F1A[ff_w$cell == 't1hifhi_null'])`, and the calibrated test
+at `r sprintf('%.3f', ff_w$F1A0B[ff_w$cell == 't1hifhi_null'])`. These are about 500
+replicates each, so a rate of 0.06 is within two MCSE of 0.05. We do not read
+any single null cell as evidence of inflation.
+
+With one resample per replicate the critical value is noisy. We reran five cells
+with 199 resamples counted as 49 per trial and 200 trials per cell, on the same
+seeds. The A5 statistic of the new run matched the stored one in every trial.
+
+```{r tab-fb}
+fbl <- c(hybrid_null = 'Hybrid, null', smalln_null = '$N = 30$, null',
+         t1hifhi_null = 'True half-life 2 weeks, null',
+         hybrid_alt_lo = 'Hybrid, $c_{bm} = 0.25$',
+         t1hifhi_alt = 'True half-life 2 weeks, $c_{bm} = 0.25$')
+zf <- fb |> arrange(match(cell, names(fbl))) |>
+  transmute(Cell = unname(fbl[cell]), Trials = n_valid,
+            `A5` = sprintf('%.3f', reject_f1a0),
+            `F1A0B, full bootstrap (MCSE)` = sprintf('%.3f (%.3f)', reject_f1a0b, mcse),
+            `Drop` = sprintf('%+.3f', reject_f1a0 - reject_f1a0b),
+            `F1A0B, one resample` = sprintf('%.3f', ff_w$F1A0B[match(cell, ff_w$cell)]))
+tab(zf, 'Rejection rate at $\\alpha = 0.05$ with a full bootstrap per trial, 200 trials per cell and 49 resamples. The A5 and full-bootstrap columns use the same trials. The last column is the stored one-resample run of the preceding table, with about 500 trials, and is not paired with the others. The MCSE is binomial.',
+    align = 'lrrrrr')
+```
+
+Under the null the fully calibrated test rejected at
+`r rng(fb$reject_f1a0b[grepl('null$', fb$cell)])` over the three null cells, and
+two MCSE contain 0.05 in each. In the long half-life null cell it rejected in
+`r sprintf('%.3f', fb$reject_f1a0b[fb$cell == 't1hifhi_null'])` of trials against
+`r sprintf('%.3f', fb$reject_f1a0[fb$cell == 't1hifhi_null'])` for A5 on the same trials.
+The full bootstrap lost more power than the one-resample version. In the Hybrid
+cell at $c_{bm} = 0.25$ the drop from A5 was
+`r sprintf('%.3f', fb$reject_f1a0[fb$cell == 'hybrid_alt_lo'] - fb$reject_f1a0b[fb$cell == 'hybrid_alt_lo'])`
+with the full bootstrap and
+`r sprintf('%.3f', ff_w$F1A0[ff_w$cell == 'hybrid_alt_lo'] - ff_w$F1A0B[ff_w$cell == 'hybrid_alt_lo'])`
+in the stored run. In the long half-life cell it was
+`r sprintf('%.3f', fb$reject_f1a0[fb$cell == 't1hifhi_alt'] - fb$reject_f1a0b[fb$cell == 't1hifhi_alt'])`
+and
+`r sprintf('%.3f', ff_w$F1A0[ff_w$cell == 't1hifhi_alt'] - ff_w$F1A0B[ff_w$cell == 't1hifhi_alt'])`.
+The noise of the one-resample critical value therefore did not account for the
+power loss. A critical value that is well estimated costs more power than the
+noisy one did. The paired differences have no standard error in the stored
+summary, and a drop of 0.05 is near two MCSE of one rate. We read the result as a
+cost of calibration of 0.05 to 0.09 in power at these two settings, with that
+caveat. [RERUN P8: F1A0B with 1,000 trials and a full bootstrap at the Hybrid
+null, Hybrid $c_{bm} = 0.25$ and a true half-life of 2 weeks, null and
+alternative, with paired differences and their standard errors.]
+
+The F-family evidence of this section is not about a prognostic biomarker.
+The bootstrap was run in cells with no confound, and the three correlation
+pathways appear only as null cells at about 500 replicates. A statement that
+the calibrated test is needed under a confound would go beyond the data. We
+report the section because the selection of the half-life and the confound
+interact in the stored runs only through A5 and F1.
+
+# Discussion {#sec-discussion}
+
+## What the expectancy terms are for
+
+The terms $\eta_t$ and $B^c_i\eta_t$ exist to absorb the placebo-response channel.
+The placebo-response amplitude scales with $\eta_t$, and $\eta_t$ differs between
+on-drug and off-drug visits in the Hybrid design. A biomarker correlated with the
+placebo response therefore acquires an on/off slope difference by construction.
+In the cells we ran, the terms kept A5 inside the band under that channel.
+They did not remove the trend channel alone. The terms and the row together
+removed it at a half-life of 0.5 week and left a bias at 1 week. The terms are
+also not estimable under CO.
+
+## Whether the analysis has a baseline row
+
+A4b is the recommended analysis of paper 02 and it includes the row. The runs of
+Sections \@ref(sec-pathways) and \@ref(sec-large) fit A4 without it. The two
+analyses differ by more than the row in a prognostic setting. The row reversed
+the sign of the bias under a trend, and it raised power without a trend. We
+cannot yet say that A4b is calibrated under a placebo-response correlation,
+because it was not run under that pathway at $N = 280$. [RERUN P3.]
+
+## The recommendation
+
+For a biomarker that may be prognostic, we suggest A5b as the analysis for the
+interaction test, with A4b as the reference. The suggestion rests on three
+findings. A5 stays inside the band under every pathway of Section
+\@ref(sec-pathways). A5b removes the trend bias to within
+`r sprintf('%.1f', max(abs(zb(rbind(g('T3-null', 'F1A0', 'none', 1), g('T3-null-N280', 'F1A0', 'none', 1))))))`
+MCSE at a half-life of 0.5 week. Neither terms nor row are needed when the biomarker is only
+predictive, and the cost of each is reported in Section \@ref(sec-expectancy).
+The trade-off is real. On the plus side, the terms and the row remove the two
+biases we found. On the minus side, they lower power by the amounts of Table
+\@ref(tab:tab-cost) and by the unpaired differences of Section \@ref(sec-expectancy).
+We recommend the analysis for the test and not for an interval estimate.
+
+## Limits {#sec-limits}
+
+The evidence has these limits.
+
+1. The correlation pathways use one design, one encoding and one parameter set.
+   The covariance and mean-shift encodings give different meanings to a
+   prognostic correlation, and we tested only the first.
+2. The trend and large-$N$ results rest on stored runs of one job each. The cells
+   of different jobs are unpaired.
+3. A4b and A5b were run under the trend pathway and not under the
+   placebo-response pathway at $N = 280$ [RERUN P3].
+4. The expectancy terms are not estimable under CO, so the recommendation
+   does not extend to a pure crossover design.
+5. The identity was checked on the three designs of paper 06. The loading
+   of the Hybrid and OL+BDC designs is not stored, so the identity is not
+   compared with the stress-test shifts [RERUN P11].
+6. The rerun of paper 06 used $c_1 = 0.1$, $c_\times = 0.05$ and an analysis
+   half-life of 1 week, which differ from the base specification.
+   [RERUN P2: check that the published-set reruns used the same code and cells as
+   the fixture runs, and rerun Study 3 if Section \@ref(sec-p06) needs it.]
+7. The generated baseline row has no visit-level noise [RERUN P9].
+8. The F-family bootstrap was run with 200 trials per cell [RERUN P8].
+9. Output files carry no commit and no package versions (Section \@ref(sec-avail)).
+
+The studies are exploratory and were not pre-specified.
+
+# Conclusions {#sec-conclusions}
+
+In conclusion, four points are to be emphasized. Each refers to the cells studied.
+
+First, a biomarker correlated with the placebo-response component displaced the
+one-component interaction estimate with the sign the identity predicts, on
+all three designs of paper 06. The simulated displacement was
+`r sprintf('%.2f', idp$simple$ratio)`, `r sprintf('%.2f', idp$full$ratio)` and
+`r sprintf('%.2f', idp$balanced$ratio)` times the prediction.
+
+Second, A4 rejected a true null above the band at $N = 280$ and
+$c_{bm,PB} = 0.45$, and A5 did not. The inflation grew from
+`r sprintf('%.3f', C1$reject[C1$method == 'E7null_cr2' & C1$c_pb == 0.45 & C1$c_bm == 0])` at
+$N = 70$ to `r sprintf('%.3f', lg('E7null_cr2', 280, 0.45)$reject)` at $N = 280$.
+
+Third, a biomarker that predicts the natural-history trend biased A4, A4b and A5
+when no time term was fitted, and the bias did not shrink with $N$. A baseline
+row reversed the sign for A4. A5b without a time term removed the bias at a
+half-life of 0.5 week, and left a bias at 1 week.
+
+Fourth, the power loss once attributed to a strong prognostic correlation came
+from repaired covariance matrices. The expectancy terms cost
+`r sprintf('%.3f', -pool('Hybrid', 'F1A0')[['diff']])` of power in the Hybrid design when
+no confound exists. The reruns of Section \@ref(sec-avail) are needed before the
+numbers are final.
+
+# Availability of code and data {#sec-avail}
+
+The Rmd runs no simulation. It reads the stored files listed in the header
+comment through `analysis/report/15-prognostic-biomarker/helpers.R`. The drivers
+are in `analysis/scripts/carryover-sensitivity/`,
+`analysis/scripts/quick-sim/carryover-closed-form/`,
+`analysis/scripts/prognostic-biomarker/` and
+`analysis/scripts/component-decomposition/`. The stored files of the published
+set record `param_set = published` in their metadata, and the draft stops if
+they do not. Several metadata files carry no commit, because the call to `git`
+failed in the run environment. [RERUN P12: rerun the stored cells in the
+container with commit and package versions recorded.] The trend block records
+commit `r bk_m$git_sha` and R version `r bk_m$r_version`.
+
+The markers in the text are these.
+
+```{r marker-list}
+mk <- tibble(
+  ID = c('P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P8', 'P9', 'P10', 'P11', 'P12'),
+  Item = c(
+    'Read the published-set reruns of paper 06 (done at render time in Section 4.3, read only)',
+    'Check that the published-set reruns used the same code and cells as the fixture runs',
+    'A4b and A5b under the placebo-response pathway at N = 70, 140 and 280, with the row',
+    'A5 and A5b under the trend pathway at OL+BDC and a second half-life, 5,000 null replicates',
+    'Reproduce the single and joint bounds from the closed form and a grid search',
+    'Bound under the production buildSigma',
+    'F1A0B with 1,000 trials and a full bootstrap, paired differences',
+    'A4b and A5b with a noisy baseline row',
+    'Random-slope variants of A4b and A5b under the published set with the row',
+    'Placebo-response contrast under the published SDs for Hybrid and OL+BDC',
+    'Container rerun with commit and package versions'))
+tab(mk, 'Rerun markers in this draft. The identifiers are those of docs/100. P7 (second stress test at N = 140 and 280 with the row) is not cited in the text because the second stress test is left out.',
+    align = 'll', scale = FALSE) |>
+  kableExtra::column_spec(2, width = '11cm')
+```
+
+# Appendix A. Absorption of a constant shift {-}
+
+A constant shift of the natural-history mean by $b_{TV}\sigma_{TV}z_i$ at every
+visit adds a term proportional to the standardized biomarker to the outcome
+at every visit. The biomarker main effect of every analysis here absorbs that
+term exactly. The interaction coefficient is unchanged. The stress run
+confirms it. The constant-shift cells had the same rejection rates as the plain
+Hybrid cells at both strengths.
+
+# Glossary {-}
+
+**Predictive biomarker.** A biomarker that modifies the drug effect.
+
+**Prognostic biomarker.** A biomarker associated with the outcome independently of
+the drug.
+
+**Displacement.** The shift of a one-component interaction estimate caused by a
+correlation of the biomarker with a non-drug component.
+
+**Loading ($w_{PB}$).** The difference between the mean expectancy at on-drug
+and off-drug visits. The design fixes it.
+
+**Design expectancy ($\eta_t$).** The participant's probability of being on drug
+at visit $t$ as fixed by the design. It is not measured.
+
+**Feasibility bound.** The largest value of a correlation for which the correlation
+matrix of the data-generating process is positive definite.
+
+**G8, A4, A4b, A5, A5b, G9, F1, F1A0B.** Analyses of Table \@ref(tab:labels).
+
+**Trend pathway.** A mean shift that makes the natural-history course depend on
+the biomarker.
+
+**Correlation encoding.** The interaction is generated as a correlation of the
+biomarker with the drug response on drug.
+
+**Earlier project set.** The set `simcore2026`, which descends from a test fixture.
+**Published set.** The response and baseline parameters of Hendrickson et al.
+
+# Abbreviations {-}
+
+AIC, Akaike information criterion. CR2, bias-reduced cluster-robust variance
+estimator. CO, crossover design. MCSE, Monte Carlo standard error. OL+BDC,
+open-label titration followed by blinded discontinuation. REML, restricted
+maximum likelihood.
+
+# References {-}
+
+::: {#refs}
+:::

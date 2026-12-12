@@ -1,0 +1,1312 @@
+---
+title: "Dropout, bias and the choice of design for the biomarker-by-treatment
+  interaction in aggregated N-of-1 trials"
+subtitle: 'First draft of manuscript M6'
+author: 'pmsimstats team'
+date: '`r format(Sys.Date(), "%B %d, %Y")`'
+output:
+  bookdown::pdf_document2:
+    latex_engine: xelatex
+    toc: false
+    number_sections: true
+    keep_tex: true
+    highlight: tango
+    includes:
+      in_header: ../sim-preamble.tex
+lof: false
+lot: false
+fontsize: 11pt
+linestretch: 1.1
+geometry: 'left=3cm,right=3cm,top=2.5cm,bottom=2.5cm'
+bibliography: references.bib
+csl: statistics-in-medicine.csl
+link-citations: true
+header-includes:
+  - \usepackage{amsmath}
+  - \usepackage{amssymb}
+  - \usepackage{booktabs}
+  - \usepackage{array}
+  - \usepackage{longtable}
+  - \usepackage{float}
+knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path(d, 'tools', 'stamp-render.R')) && d != dirname(d)) d <- dirname(d); source(file.path(d, 'tools', 'stamp-render.R'))$value(input) })
+---
+
+<!--
+  STATUS (2026-12-12)
+  ===================
+  First draft of manuscript M6 of docs/97, written to the outline of
+  docs/103. It merges paper 09 (design comparison under informative
+  dropout) with the interaction-bias, inverse-probability-weight (IPW)
+  and doubly robust (DR) results of paper 16. M5 defines the dropout
+  process, so this draft uses the process and does not describe it.
+
+  The Rmd runs no simulation. Every number is computed at render time
+  from a stored file. The sources are:
+    analysis/data/informative-dropout-by-design-published/   (paper 09)
+    analysis/data/cr2-olbdc-check-published/                 (paper 09)
+    analysis/report/16-missing-data-process/data/            (paper 16)
+  The paper 16 files are copies of gxn1 output at gxn1 0.0.0.9000,
+  commit cf06687, which is not in this repository. Nothing here
+  regenerates them.
+
+  A number that needs a rerun of docs/103 carries a visible marker of
+  the form [RERUN Rn: ...]. A passage that needs the M5 preset names or
+  the tagged gxn1 release carries a marker [DEPENDS ON ...]. Nothing
+  was interpolated. The tables of markers are in the Availability
+  section.
+
+  Open items.
+    1. The RERUN and DEPENDS markers.
+    2. The seven decisions of docs/103, Section 3. This draft follows
+       the proposals (gxn1 only, three designs, dropout 0.10, 0.20,
+       0.30, N = 35, 70, 140, c_bm = 0, 0.25, 0.45) in the plan of the
+       new study, and it reports only what the two stored studies
+       contain.
+    3. The extensions section of paper 16 is not used here (it is
+       assigned to M5 or T1).
+    4. References were merged from the bibliographies of papers 09 and
+       16 and the shared file. They were not rechecked.
+    5. Authors, declarations and journal fit are not set.
+-->
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
+                      fig.align = 'center')
+suppressPackageStartupMessages({
+  library(data.table); library(knitr)
+})
+root <- here::here()
+
+f2 <- function(x) sprintf('%.2f', x)
+f3 <- function(x) sprintf('%.3f', x)
+f4 <- function(x) sprintf('%.4f', x)
+f1 <- function(x) sprintf('%.1f', x)
+f0 <- function(x) sprintf('%.0f', x)
+fn <- function(x) format(x, big.mark = ',')
+pm <- function(v, s, k = 3) {
+  sprintf(paste0('%.', k, 'f (%.', k, 'f)'), v, s)
+}
+rng <- function(x, f = f3) {
+  if (f(min(x)) == f(max(x))) f(min(x)) else
+    paste(f(min(x)), 'to', f(max(x)))
+}
+tab <- function(x, caption, size = 8, ...) {
+  k <- kable(x, format = 'latex', booktabs = TRUE, caption = caption,
+             escape = FALSE, linesep = '', ...)
+  kableExtra::kable_styling(k, font_size = size,
+                            latex_options = c('hold_position',
+                                              'scale_down'))
+}
+
+## Marker registries. The Availability section prints the counts.
+.rr_used <- new.env()
+.dep_used <- new.env()
+rr <- function(id, text) {
+  .rr_used[[id]] <- (if (is.null(.rr_used[[id]])) 0L else .rr_used[[id]]) + 1L
+  sprintf('**[RERUN %s: %s]**', id, text)
+}
+dep <- function(id, text) {
+  .dep_used[[id]] <- (if (is.null(.dep_used[[id]])) 0L else .dep_used[[id]]) + 1L
+  sprintf('**[DEPENDS ON %s: %s]**', id, text)
+}
+```
+
+```{r load-p09}
+## Paper 09, paired run under the published parameter set.
+pdir <- file.path(root, 'analysis/data/informative-dropout-by-design-published')
+read_set <- function(d) trimws(readLines(file.path(d, 'PARAM_SET')))
+stopifnot(read_set(pdir) == 'published')
+cells <- fread(file.path(pdir, 'paired-cells.csv'))
+loss <- fread(file.path(pdir, 'paired-loss.csv'))
+contr <- fread(file.path(pdir, 'paired-contrast.csv'))
+dsum <- fread(file.path(pdir, 'paired-dropout.csv'))
+meta <- readRDS(file.path(pdir, 'paired-meta.rds'))
+reps <- readRDS(file.path(pdir, 'paired-replicates.rds'))
+stopifnot(meta$param_set == 'published',
+          all(cells[regime == 'alt']$true_beta == meta$true_beta))
+tbv <- meta$true_beta
+tba <- abs(tbv)
+
+## Null checks of the tests (analysis/scripts/cr2-olbdc-check/).
+cdir <- file.path(root, 'analysis/data/cr2-olbdc-check-published')
+stopifnot(read_set(cdir) == 'published')
+cr2chk <- fread(file.path(cdir, 'summary.csv'))
+## One row per design at N = 70 from the p09 setting.
+ck70 <- function(d, col) {
+  x <- cr2chk[setting == 'p09' & design == d & variant == 'ta0' & N == 70]
+  stopifnot(nrow(x) == 1)
+  x[[col]]
+}
+ck35 <- function(col) {
+  x <- cr2chk[setting == 'p09' & design == 'OLBDC' & variant == 'ta0' &
+                N == 35]
+  stopifnot(nrow(x) == 1)
+  x[[col]]
+}
+
+designs_lab <- c(OLBDC = 'OL+BDC', CO = 'CO', Hybrid = 'Hybrid')
+dsn <- c('Hybrid', 'OLBDC', 'CO')
+conds <- c('none', 'MCAR_25', 'magnitude_25', 'magnitude_40',
+           'worsening_25', 'improvement_25', 'return_25')
+conds_lab <- c(none = 'None', MCAR_25 = 'MCAR 25\\%',
+               magnitude_25 = 'Magnitude 25\\%',
+               magnitude_40 = 'Magnitude 40\\%',
+               worsening_25 = 'Worsening 25\\%',
+               improvement_25 = 'Improvement 25\\%',
+               return_25 = 'Symptom return 25\\%')
+outc <- c('magnitude_25', 'magnitude_40', 'worsening_25',
+          'improvement_25', 'return_25')
+
+cell <- function(d, cond, an = 'ta0', te = 'mb', reg = 'alt') {
+  x <- cells[design == d & condition == cond & analysis == an &
+               test == te & regime == reg]
+  stopifnot(nrow(x) == 1)
+  x
+}
+ls_ <- function(d, cond, an = 'ta0', te = 'mb') {
+  x <- loss[design == d & condition == cond & analysis == an & test == te]
+  stopifnot(nrow(x) == 1)
+  x
+}
+ct_ <- function(a, b, cond, an = 'ta0', te = 'mb') {
+  x <- contr[design_a == a & design_b == b & condition == cond &
+               analysis == an & test == te]
+  stopifnot(nrow(x) == 1)
+  x
+}
+lmb <- loss[analysis == 'ta0' & test == 'mb']
+pct_true <- function(s) 100 * s / tba
+```
+
+```{r load-p16}
+## Paper 16 files: copies of gxn1 output (0.0.0.9000, commit cf06687).
+d16 <- file.path(root, 'analysis/report/16-missing-data-process/data')
+presets <- fread(file.path(d16, 'missing-presets.csv'))
+calib <- fread(file.path(d16, 'missing-calibration.csv'))
+popul <- fread(file.path(d16, 'missing-population.csv'))
+ipwb <- fread(file.path(d16, 'missing-ipw-bias-summary.csv'))
+ipwt <- fread(file.path(d16, 'missing-ipw-truncation.csv'))
+drlast <- fread(file.path(d16, 'missing-dr-lastvisit.csv'))
+drcon <- fread(file.path(d16, 'missing-dr-contrast.csv'))
+stopifnot(nrow(calib) == 72, all(calib$preset %in% presets$preset),
+          all(presets$gxn1_version == '0.0.0.9000'))
+gx_commits <- unique(c(presets$gxn1_commit, drlast$gxn1_commit,
+                       drcon$gxn1_commit))
+calib[, z := abs(trial_mean - target) / trial_mcse]
+
+ipwb_df <- as.data.frame(ipwb)
+ibx <- function(des, mech, meth, model = 'a0b') {
+  x <- ipwb_df[ipwb_df$design == des & ipwb_df$mech == mech &
+                 ipwb_df$method == meth & ipwb_df$model == model, ]
+  stopifnot(nrow(x) == 1)
+  x
+}
+k1000 <- function(des, mech, meth, model = 'a0b') {
+  x <- ibx(des, mech, meth, model)
+  sprintf('%.2f (%.2f)', 1000 * x$bias, 1000 * x$mcse)
+}
+beta16 <- function(des) {
+  unique(ipwb[ipwb$design == des & ipwb$mech == 'mcar' &
+                ipwb$model == 'a0b']$beta_full)
+}
+stopifnot(length(beta16('Hybrid')) == 1, length(beta16('OL+BDC')) == 1)
+```
+
+```{r abstract-numbers}
+c0 <- function(d, an = 'ta0', te = 'mb') cell(d, 'none', an, te)
+sd_h <- c0('Hybrid')$emp_sd
+sd_o <- c0('OLBDC')$emp_sd
+sd_c <- c0('CO')$emp_sd
+mc_h <- c0('Hybrid')$mcse_emp_sd
+mc_o <- c0('OLBDC')$mcse_emp_sd
+mc_c <- c0('CO')$mcse_emp_sd
+re_co <- (sd_h / sd_c)^2
+re_ol <- (sd_h / sd_o)^2
+
+## Bootstrap MCSE of the relative efficiency from the stored replicates.
+## The designs hold different datasets, so each is resampled alone.
+est_of <- function(d) reps[design == d & regime == 'alt' &
+                             condition == 'none' & analysis == 'ta0']$est
+set.seed(20261212)
+bs_co <- replicate(1000, var(sample(est_of('Hybrid'), replace = TRUE)) /
+                     var(sample(est_of('CO'), replace = TRUE)))
+bs_ol <- replicate(1000, var(sample(est_of('Hybrid'), replace = TRUE)) /
+                     var(sample(est_of('OLBDC'), replace = TRUE)))
+stopifnot(abs(sd(est_of('Hybrid')) - sd_h) < 1e-6)
+re_co_mc <- sd(bs_co)
+re_ol_mc <- sd(bs_ol)
+
+ser_rng <- function(cond) range(lmb[condition == cond]$se_ratio)
+sr25 <- ser_rng('MCAR_25')
+sr40 <- ser_rng('magnitude_40')
+se_all <- range(lmb$se_ratio)
+
+## Claims stated in the text. The render stops if a rerun breaks one.
+co_more_loss <- all(sapply(c('MCAR_25', outc), function(k) {
+  x <- lmb[condition == k]
+  x[design == 'CO']$loss > max(x[design != 'CO']$loss)
+}))
+co_most_shift <- all(sapply(outc, function(k) {
+  x <- lmb[condition == k]
+  x[design == 'CO']$shift == max(x$shift)
+}))
+dir_z <- lmb[condition %in% c('worsening_25', 'improvement_25',
+                              'return_25'), shift / mcse_shift]
+hy_ol_loss <- contr[design_a == 'Hybrid' & design_b == 'OLBDC' &
+                      analysis == 'ta0']
+stopifnot(co_more_loss, co_most_shift, all(dir_z > 2),
+          max(abs(hy_ol_loss$z)) < 3)
+
+shift_pct_max <- pct_true(max(lmb$shift))
+shift_mcar_max <- pct_true(max(abs(lmb[condition == 'MCAR_25']$shift)))
+a16_h <- ipwb[ipwb$design == 'Hybrid' & ipwb$model == 'a0b' &
+                ipwb$method == 'avail']
+a16_h_pct <- max(100 * abs(a16_h$bias) / abs(a16_h$beta_full))
+```
+
+# Abstract {-}
+
+\textbf{Background.} Participants leave aggregated N-of-1 trials, and
+their reasons can depend on symptom change. We asked how the rate and
+the mechanism of dropout change the precision, bias and power of the
+biomarker-by-treatment interaction, and which analyses correct the bias.
+This draft combines two stored simulation studies.
+
+\textbf{Methods.} The first study applied seven dropout conditions to the
+same `r fn(meta$n_reps)` complete datasets per design at total $N =
+`r meta$N_total`$, in the OL+BDC, crossover (CO) and Hybrid designs. The
+second applied monotone dropout presets with a calibrated rate to the
+Hybrid and OL+BDC designs at 1,600 participants per replicate. It
+compared available-case, complete-case, weighted and doubly robust
+analyses. The two studies use different engines and different data
+generating processes. We report them side by side and mark the unified
+rerun as not yet done.
+
+\textbf{Results.} Without dropout the empirical standard deviation of the
+interaction estimate was `r f3(sd_h)` (MCSE `r f3(mc_h)`) in the Hybrid
+design, `r f3(sd_o)` (`r f3(mc_o)`) in OL+BDC and `r f3(sd_c)`
+(`r f3(mc_c)`) in CO. The relative efficiency of CO to the Hybrid design
+was `r f2(re_co)` (bootstrap MCSE `r f2(re_co_mc)`). The model-based
+standard error rose by a factor of `r f2(se_all[1])` to `r f2(se_all[2])`
+under dropout in every design and condition. Outcome-dependent dropout
+moved the estimate toward zero by up to `r f1(shift_pct_max)` percent of
+its true value, and completely random dropout by at most
+`r f1(shift_mcar_max)` percent. In the second study the largest bias of
+the available-case coefficient was `r f1(a16_h_pct)` percent of the
+complete-data coefficient in the Hybrid design. Estimated weights matched
+true weights when the observed history carried the cause. No analysis
+removed the bias when dropout depended on the current outcome.
+
+\textbf{Conclusions.} In these two studies dropout cost precision more
+than it cost accuracy. The Hybrid and OL+BDC designs were similar, and CO
+needed about `r f2(1 / re_co)` times the sample. The evidence rests on two
+parameter points and on analyses that are not the recommended one. The
+unified rerun of the design comparison is listed as pending.
+
+# Introduction
+
+Aggregated N-of-1 trials pool many single-participant series of on-drug
+and off-drug periods into one mixed model [@lillie2011]. A
+predictive-biomarker trial of this kind tests whether a baseline biomarker
+modifies the drug effect. The target is the biomarker-by-treatment
+interaction $\beta_{bm:D}$. Participants leave such trials. Their reasons
+can depend on how their symptoms are changing.
+
+Hendrickson et al. [@hendrickson2020] introduced the Hybrid design and
+compared it with open-label (OL), OL+BDC and CO designs by simulation.
+They reported that increased censoring lowered power in every design, with
+a faster decline for OL+BDC. They also reported that Type I error rose
+with censoring and that the interaction estimate was biased under the
+null for several censoring patterns. Matthews and Henderson
+[@matthews2013crossover] studied two-period crossover designs under
+non-ignorable dropout. Blackston et al. [@blackston2019] compared
+aggregated N-of-1 designs with parallel and crossover trials, including
+selection bias. N-of-1 reporting guidance asks that dropout be reported
+[@vohraCONSORTExtensionReporting2015]. To the best of our knowledge, no
+simulation compares OL+BDC, CO and the Hybrid design on paired data under
+several dropout mechanisms, and none evaluates weighted or doubly robust
+analyses of the interaction in these designs. We carried this claim over
+from the earlier papers of this series and did not repeat the literature
+search.
+
+The missing-data background is standard. Rubin [@rubin1976] defined data
+missing completely at random (MCAR), missing at random (MAR) and missing
+not at random (MNAR) [@littlerubin2019]. Selection models
+[@diggle1994] describe dropout that depends on unobserved values.
+Inverse-probability weighting and doubly robust estimators address
+dropout that depends on observed history [@robins1994estimation;
+@bang2005doubly; @seaman2013review]. The ICH E9(R1) addendum treats
+dropout as an intercurrent event to be handled through the estimand
+[@ich_e9_r1_2020]. This paper evaluates three of these tools in the
+setting of the interaction: likelihood-based analysis of available data,
+inverse-probability weights and a doubly robust analysis.
+
+This paper asks four questions.
+
+1. How much precision does a given dropout rate cost, and does the cost
+   depend on the design?
+2. How does the dropout mechanism change the bias of the interaction
+   estimate?
+3. Which analyses remove that bias?
+4. What do the answers imply for the choice among the Hybrid, OL+BDC and
+   CO designs?
+
+The paper has a limit that the reader should know at the outset. The
+answers come from two earlier studies that use different engines and
+different data generating processes. No stored number compares them. The
+analyses in both studies are not the recommended analysis A4b. A unified
+rerun is planned and is marked at each point where it would change the
+text (Section \@ref(sec-sim) and the Availability section). The study is
+exploratory. No analysis plan was registered in advance, and the findings
+should be confirmed in an independent study.
+
+Section \@ref(sec-setting) states the setting. Section \@ref(sec-process)
+points to the dropout process. Section \@ref(sec-sim) describes the two
+stored studies and the planned unified study. Sections \@ref(sec-precision)
+to \@ref(sec-correction) give the results. Section \@ref(sec-design) draws
+the implications for design, and Section \@ref(sec-discussion) states the
+limits.
+
+# Setting {#sec-setting}
+
+## Designs and estimand
+
+Each design is a set of randomization paths. A path is a sequence of
+visits, each on drug or off drug. The interaction is identified by
+within-participant contrasts between on-drug and off-drug visits. A
+dropout removes the remaining visits of a path, and with them any contrast
+they carry.
+
+OL+BDC has eight visits at weeks 4, 8, 12, 16, 17, 18, 19 and 20. Both of
+its two paths are on drug through week 16. One path switches to placebo
+after week 18 and the other after week 17. CO has eight visits 2.5 weeks
+apart. One path is on drug for the first four visits and on placebo for
+the last four. The other path is the reverse. The Hybrid design has visits
+at weeks 4, 8, 9, 10, 11, 12, 16 and 20. All four paths are on drug
+through week 9. Two paths switch to placebo after week 9 and two after
+week 10. The last two visits are a drug-placebo crossover in either order.
+At total $N = `r meta$N_total`$, OL+BDC and CO have 35 participants on each
+path, and the Hybrid design has 18, 18, 17 and 17.
+
+The OL design is on drug at every visit. Its analysis tests the
+biomarker-by-time slope, not $\beta_{bm:D}$, so we exclude it. The paper 09
+referee report of 2026-10-28 recorded that its OL row tested a different
+coefficient.
+
+We treat dropout as an intercurrent event [@ich_e9_r1_2020]. The target is
+the hypothetical-strategy estimand: $\beta_{bm:D}$ as it would be had every
+participant completed the schedule.
+
+## The data generating process and the analyses
+
+The base process of this series uses the published Hendrickson parameter
+set, a separable first-order autoregressive correlation of 0.7 per
+calendar week, a cross-component correlation $c_1 = 0.2$, carryover
+anchored at the last on-drug mean and a refusal of non-positive-definite
+matrices (`BASE-SPEC.md`, Section 1). The recommended analysis is A4b. It
+chooses the analysis half-life by AIC on the null model, adds the baseline
+row, and tests with CR2 standard errors and Satterthwaite degrees of
+freedom.
+
+Neither source study uses the base process and A4b. Table
+\@ref(tab:tab-sources) lists their settings. The values for paper 09 are
+read from its stored run metadata. The values for paper 16 are read from
+its stored files where a file holds them and are otherwise taken from its
+text.
+
+```{r tab-sources}
+bsd <- meta$bm_sd
+srcs <- data.table(
+  Setting = c('Engine', 'Interaction encoding', 'Within-component correlation',
+              'Cross-component correlation', 'Carryover of the mean',
+              'Total sample size', 'Designs', 'Replicates',
+              'Dropout process', 'Dropout rates', 'Analyses',
+              'Baseline row', 'Half-life of the analysis',
+              'True interaction'),
+  `Paper 09 (stored run)` = c(
+    'In-repo driver, generateData()',
+    'Mean shift',
+    '0.7 per week, AR(1)',
+    '0.1 at the same visit, 0.05 across visits',
+    sprintf('Half-life %.1f week, from the last on-drug mean', meta$t_half),
+    sprintf('%d', meta$N_total),
+    'Hybrid, OL+BDC, CO',
+    sprintf('%s alternative, %s null, paired across conditions',
+            fn(meta$n_reps), fn(meta$n_null)),
+    'Seven hazards of the driver, per visit',
+    '0.25 ever-dropout (0.40 for magnitude)',
+    'Mixed model with CAR(1), design expectancy for OL+BDC and Hybrid',
+    'No',
+    'Binary indicator (0) and 0.5 week, fixed',
+    sprintf('%.2f points per biomarker SD (biomarker SD %.1f)', tbv, bsd)),
+  `Paper 16 (stored files)` = c(
+    'gxn1 0.0.0.9000, commit cf06687',
+    'Correlation between biomarker and drug response, 0.25 (text of paper 16)',
+    '0.8 per week (text)',
+    '0.2 at the same visit, 0.1 across visits (text)',
+    'From the last on-drug mean (text)',
+    sprintf('%s per replicate', fn(unique(ipwb$n_pat[ipwb$method == 'avail']))),
+    'Hybrid, OL+BDC',
+    sprintf('%s (Hybrid), %s (OL+BDC) per cell',
+            fn(unique(ipwb[ipwb$design == 'Hybrid']$reps)),
+            fn(unique(ipwb[ipwb$design == 'OL+BDC']$reps))),
+    'gxn1 presets, monotone, calibrated',
+    'Incomplete series 0.30 in the interaction study, about 0.33 for the Hendrickson patterns (text)',
+    'Random intercept (a0b), plus CAR(1) (a1b); weights; DR contrast',
+    'Yes',
+    'Not read from the stored files',
+    sprintf('%.3f (Hybrid), %.3f (OL+BDC) coefficient, complete data',
+            beta16('Hybrid'), beta16('OL+BDC'))))
+tab(srcs, paste('Settings of the two stored studies. Paper 09 values come',
+                'from its run metadata. Paper 16 values come from its stored',
+                'files, or from its text where marked.'),
+    size = 7) |>
+  kableExtra::column_spec(1, width = '3.2cm') |>
+  kableExtra::column_spec(2:3, width = '5.6cm')
+```
+
+The two studies differ in four ways that bear on this paper. They use
+different engines. They encode the interaction differently. They use
+different scales for the interaction coefficient, so a coefficient of
+`r f2(tbv)` in paper 09 and one of about `r f2(beta16('Hybrid'))` in paper
+16 are not comparable in absolute terms. They differ in sample size by a
+factor of `r f0(1600 / meta$N_total)`. We therefore compare percentages of
+the complete-data coefficient and not raw coefficients.
+
+# The dropout process {#sec-process}
+
+`r dep('M5 and the gxn1 release', 'M5 defines the dropout process, the presets, the calibration and the known-mean check. Until the release is tagged, this section can only cite commit cf06687 of gxn1.')`
+
+## The hazards of paper 09
+
+The study of paper 09 uses its own hazards, defined in its driver. Let
+$Y_{it}$ be the symptom score of participant $i$ at post-baseline visit $t$
+and $\mathrm{BL}_i$ the baseline score. Higher scores are worse. The change
+from baseline is $\Delta_{it} = Y_{it} - \mathrm{BL}_i$, so a negative
+change is an improvement. The step change is $r_{it} = Y_{it} -
+Y_{i,t-1}$. Within each path and visit, $\bar\Delta_t$ and $s_t$ are the
+mean and standard deviation of $\Delta_{it}$, and $\bar r_t$ and $s^r_t$
+are the same quantities for $r_{it}$. The raw hazard $h_{it}$ of each
+condition is:
+
+- MCAR: $h_{it} = 1$.
+- Magnitude of change: $h_{it} = \min\{1, \beta_0 + \beta_1
+  (\Delta_{it}/s_t)^2\}$ with $\beta_0 = 0.05$ and $\beta_1 = 0.5$.
+- Worsening-driven: $h_{it} = \exp\{\gamma(\Delta_{it} - \bar\Delta_t)/s_t\}$.
+- Improvement-driven: $h_{it} = \exp\{-\gamma(\Delta_{it} -
+  \bar\Delta_t)/s_t\}$.
+- Symptom return: $h_{it} = \exp\{\gamma(r_{it} - \bar r_t)/s^r_t\}$.
+
+We set $\gamma = \ln 3$. The hazard applied at visit $t$ is $\min(1,
+\alpha h_{it})$. The multiplier $\alpha$ is found by root finding on each
+path so that the expected fraction of participants who ever drop out
+equals a target $d$ of 0.25 or 0.40. The achieved fraction therefore
+matches $d$ by construction. The hazard is per visit, not per unit of
+time. Visits are 2.5 weeks apart throughout CO, 4 weeks apart in the
+open-label phases of OL+BDC and the Hybrid design, and 1 week apart in
+their blinded phases. A common target therefore places dropout at
+different calendar times in different designs.
+
+Every outcome-dependent hazard depends on $Y_{it}$, and $Y_{it}$ is then
+deleted. These conditions are MNAR in the selection-model sense
+[@diggle1994]. The serial correlation of the generating process makes
+$Y_{it}$ partly predictable from the observed $Y_{i,t-1}$. We expect the
+mechanisms to behave nearly as MAR, but this study did not quantify that.
+
+Table \@ref(tab:tab-dropout) reports where the dropout fell. The fraction
+of participants who ever dropped out matched its target. The fraction of
+post-baseline observations lost was smaller, `r f2(min(dsum[regime == 'alt' & condition != 'none']$obs_missing))`
+to `r f2(max(dsum[regime == 'alt' & condition != 'none']$obs_missing))`
+across the alternative-regime cells. The fraction of dropouts whose first
+missing visit was off drug followed the share of off-drug visits in each
+design.
+
+```{r tab-dropout}
+tb <- dsum[regime == 'alt' & condition %in% c('MCAR_25', 'magnitude_40',
+                                              'improvement_25',
+                                              'worsening_25')]
+tb[, design := factor(designs_lab[design], levels = designs_lab[dsn])]
+tb[, condition := factor(conds_lab[condition], levels = conds_lab)]
+setorder(tb, design, condition)
+tab(tb[, .(Design = as.character(design), Condition = as.character(condition),
+           `Ever dropped` = f3(ever_drop), `Obs. lost` = f3(obs_missing),
+           `At off-drug visit` = f3(frac_drop_offdrug),
+           `Cor. with improvement` = f3(cor_drop_improve),
+           `Cor. with biomarker` = f3(cor_drop_bm))],
+    paste('Dropout achieved under the alternative, mean over',
+          fn(meta$n_reps), 'replicates. Obs. lost: fraction of',
+          'post-baseline observations deleted. At off-drug visit: fraction',
+          'of dropouts whose first missing visit was off drug. The',
+          'correlations are between the indicator of ever dropping out and',
+          'the mean improvement or the biomarker. MCSE of each correlation',
+          'at most',
+          paste0(f3(max(dsum$mcse_cor_drop_improve, dsum$mcse_cor_drop_bm,
+                        na.rm = TRUE)), '.')))
+```
+
+## The presets of paper 16
+
+The process of paper 16 is a monotone hazard with three forms: logistic,
+rank and Hendrickson. Each form is a setting of one specification, and the
+logistic intercept is solved so that the overall rate equals a target. The
+presets used for the interaction results are `mcar`, `mar_baseline`,
+`mar_previous`, `mnar_current`, `shared_br`, `hendrickson_balanced` and
+`hendrickson_biased`. A suffix s2 doubles the logistic coefficient from 1
+to 2 log odds per standard deviation. Table \@ref(tab:tab-presets) gives
+the class of each. The calibration of these presets was checked in 72
+combinations of preset, rate (0.10, 0.20, 0.30) and total sample size (35,
+70). The largest standardized distance between the realized and the target
+dropout in the stored file was `r f1(max(calib$z))` Monte Carlo standard
+errors.
+
+```{r tab-presets}
+used <- c('mcar', 'mar_baseline', 'mar_previous', 'mnar_current',
+          'shared_br', 'hendrickson_balanced', 'hendrickson_biased')
+pu <- presets[match(used, presets$preset)]
+stopifnot(!anyNA(pu$preset))
+tab(data.table(Preset = gsub('_', '\\\\_', pu$preset), Class = pu$class,
+               `Hazard depends on` = pu$depends_on, Form = pu$form),
+    'Presets of the dropout process used for the interaction results.',
+    size = 8)
+```
+
+## Mapping between the two studies
+
+The two studies do not use the same hazards. Table \@ref(tab:tab-map)
+gives a proposed correspondence. It is a proposal from the descriptions of
+the hazards, and no stored run tests it. `r rr('R4', 'map the four hazards of paper 09 to gxn1 presets and relabel the worsening-driven condition, then confirm the correspondence by run')`
+
+```{r tab-map}
+tab(data.table(
+  `Paper 09 condition` = c('MCAR 25\\%', 'Worsening 25\\%', 'Improvement 25\\%',
+                           'Magnitude 25\\% and 40\\%', 'Symptom return 25\\%'),
+  `Nearest gxn1 preset (proposed)` = c(
+    '\\texttt{mcar}',
+    '\\texttt{mnar\\_current}, sign of the coefficient reversed',
+    '\\texttt{mnar\\_current}',
+    'None. The hazard is symmetric in the change.',
+    'None. The hazard uses the step change.'),
+  Note = c('Both constant hazards.',
+           'Current outcome enters in both.',
+           'Current outcome enters in both.',
+           'Needs a squared term.',
+           'Needs the difference of the current and previous outcomes.')),
+  paste('Proposed correspondence between the hazards of paper 09 and the',
+        'presets of paper 16. Not tested by any stored run.'), size = 8)
+```
+
+# Simulation design {#sec-sim}
+
+## The two stored studies
+
+The first study (paper 09) generated one complete dataset and one matrix
+of uniform draws per design and replicate. It applied each of the seven
+conditions to that dataset with those draws. The conditions therefore
+differ only in the hazard, and the paired differences carry small Monte
+Carlo standard errors. Datasets were not shared across designs, so
+comparisons between designs are unpaired. The alternative regime has
+`r fn(meta$n_reps)` replicates per design and the null regime
+`r fn(meta$n_null)`. The seed is `r meta$seed`, and the run took
+`r f0(meta$elapsed_secs / 60)` minutes on `r meta$n_cores` workers in a
+Linux container (`r meta$session$running`). Each post-dropout dataset was
+analyzed with a mixed model that has a participant random intercept and a
+CAR(1) residual in calendar weeks. The exposure indicator was binary
+(analysis half-life 0) or decayed with half-life 0.5 week. Each fit was
+tested with the model-based standard error and with CR2 [@bell2002cr2].
+The study follows the ADEMP structure of Morris et al.
+[@morris2019simulation].
+
+The second study (paper 16) generated complete and incomplete data from
+the same draw and fitted each analysis to both. The bias is the mean of
+the paired difference, with its Monte Carlo standard error. It is the bias
+caused by missingness for that analysis. It is not bias against the true
+parameter, because the analyses are not unbiased for the true parameter
+even with complete data. The Hybrid design had
+`r fn(unique(ipwb[ipwb$design == 'Hybrid']$reps))` replicates of
+`r fn(unique(ipwb$n_pat[ipwb$method == 'avail']))` participants per cell,
+and OL+BDC had `r fn(unique(ipwb[ipwb$design == 'OL+BDC']$reps))`. The
+paired definition differs from the definition of Hendrickson et al.
+[@hendrickson2020] for their Figure 7B, so the two are not directly
+comparable.
+
+Performance measures are the rejection rate, the bias, the empirical
+standard deviation of the estimate, the calibration ratio $\kappa$ (the
+mean standard error over the empirical standard deviation) and the paired
+power loss, coefficient shift and standard-error ratio against the
+no-dropout condition on the same datasets. The standard-error ratio is the
+mean ratio of the model-based standard errors.
+
+## The planned unified study
+
+`r dep('M5 and the gxn1 release', 'the unified study calls the gxn1 process, so it needs the tagged release and the preset names of M5.')`
+
+A single study would remove the engine difference. It would use the base
+process of Section \@ref(sec-setting), the Hybrid, OL+BDC and CO designs,
+dropout rates of 0.10, 0.20 and 0.30, total sample sizes of 35, 70 and
+140, interaction strengths $c_{bm}$ of 0, 0.25 and 0.45, and the analyses
+A4b and A2b with available-case data. Seeds would be paired across arms
+and all runs would use one container. The study would record the git
+commit and the package versions in every output file. These choices are
+proposals (`docs/103`, Section 3) and are not agreed.
+`r rr('R1', 'paired design study on the base process through gxn1 presets, three designs, dropout 0.10, 0.20 and 0.30, analyses A4b and A2b')`
+`r rr('R2', 'sweep of N = 35, 70, 140 and $c_{bm}$ = 0, 0.25, 0.45 on R1')`
+`r rr('R3', 'repeat of R1 under mean moderation')`
+`r rr('R11', 'record seeds and commits in every gxn1 output file')`
+
+Until those runs finish, the results below are read from the two stored
+studies. Each statement carries the source in its first sentence.
+
+# Precision: dropout rate sets the standard error {#sec-precision}
+
+We read the paired comparisons of paper 09. Without dropout, the empirical
+standard deviation of the binary-analysis estimate was `r pm(sd_h, mc_h)`
+in the Hybrid design, `r pm(sd_o, mc_o)` in OL+BDC and `r pm(sd_c, mc_c)`
+in CO. The relative efficiency of CO to the Hybrid design was $(`r f3(sd_h)`
+/ `r f3(sd_c)`)^2 = `r f3(re_co)`$ (bootstrap MCSE `r f3(re_co_mc)`, 1,000
+resamples of the stored replicates). CO would need about
+`r f2(1 / re_co)` times as many participants, or about
+`r f0(meta$N_total / re_co)` instead of `r meta$N_total`, for the same
+precision if precision scales with $N$. The relative efficiency of OL+BDC
+to the Hybrid design was `r f3(re_ol)` (bootstrap MCSE `r f3(re_ol_mc)`).
+
+This figure holds at one parameter point. The encoding is the mean shift.
+The sample size is $N = `r meta$N_total`$. The analysis is a binary
+exposure indicator without the baseline row, so it is not an A4b result.
+`r rr('R10', 'relative efficiency of CO with its MCSE at each cell of R2 and R3, from paired replicates')`
+
+Table \@ref(tab:tab-power) gives power under both tests and Table
+\@ref(tab:tab-loss) gives the paired losses. CR2 power without dropout was
+`r pm(c0('Hybrid', 'ta0', 'cr2')$rej, c0('Hybrid', 'ta0', 'cr2')$mcse_rej)`
+in the Hybrid design,
+`r pm(c0('OLBDC', 'ta0', 'cr2')$rej, c0('OLBDC', 'ta0', 'cr2')$mcse_rej)` in
+OL+BDC and
+`r pm(c0('CO', 'ta0', 'cr2')$rej, c0('CO', 'ta0', 'cr2')$mcse_rej)` in CO.
+Power under the model-based test mixes information with test calibration.
+For that reason we compare designs by the empirical standard deviation.
+
+```{r tab-power}
+tb <- cells[regime == 'alt' & analysis == 'ta0' &
+              condition %in% c('none', 'MCAR_25', 'magnitude_40',
+                               'improvement_25')]
+tb[, lab := sprintf('%.3f (%.3f)', rej, mcse_rej)]
+tb <- dcast(tb, design + test ~ condition, value.var = 'lab')
+tb[, design := factor(designs_lab[design], levels = designs_lab[dsn])]
+setorder(tb, -test, design)
+tb[, test := ifelse(test == 'mb', 'MB', 'CR2')]
+sel <- c('none', 'MCAR_25', 'magnitude_40', 'improvement_25')
+setcolorder(tb, c('design', 'test', sel))
+tab(tb, paste('Power (MCSE) of the binary analysis by design, test and',
+              'dropout condition,', fn(meta$n_reps), 'paired datasets per',
+              'design. MB: model-based. CR2: cluster-robust with',
+              'Satterthwaite degrees of freedom. Paper 09, stored run.'),
+    size = 8, col.names = c('Design', 'Test', conds_lab[sel]))
+```
+
+```{r tab-loss}
+tb <- lmb[condition %in% c('MCAR_25', 'magnitude_40', 'improvement_25',
+                           'worsening_25', 'return_25')]
+tb[, design_raw := design]
+tb[, design := factor(designs_lab[design], levels = designs_lab[dsn])]
+tb[, cond := factor(conds_lab[condition], levels = conds_lab)]
+setorder(tb, design, cond)
+cr2loss <- sapply(seq_len(nrow(tb)), function(i) {
+  x <- ls_(tb$design_raw[i], tb$condition[i], 'ta0', 'cr2')
+  pm(x$loss, x$mcse_loss)
+})
+tab(tb[, .(Design = as.character(design), Condition = as.character(cond),
+           `Loss MB` = pm(loss, mcse_loss), `Loss CR2` = cr2loss,
+           Shift = pm(shift, mcse_shift),
+           `Shift (\\% of true)` = f1(pct_true(shift)),
+           `SE ratio` = pm(se_ratio, mcse_se_ratio))],
+    paste('Paired comparison of each dropout condition with no dropout,',
+          'binary analysis. Loss: power without dropout minus power with it',
+          '(paired MCSE). Shift: mean change in the estimate toward zero',
+          '(paired MCSE). SE ratio: mean ratio of model-based standard',
+          'errors (paired MCSE). Paper 09, stored run.'), size = 7)
+```
+
+Three results follow. First, the rate of dropout moved the standard error
+more than the design did. At 25 percent MCAR dropout the
+standard error rose by a factor of `r f3(sr25[1])` to `r f3(sr25[2])`
+across designs. At 40 percent magnitude-driven dropout it rose by
+`r f3(sr40[1])` to `r f3(sr40[2])`. The paired MCSE of each ratio was at
+most `r f3(max(lmb$mcse_se_ratio))`. If the standard error scales as
+$1/\sqrt{N}$, a ratio of `r f2(se_all[2])` calls for about
+`r f0(100 * (se_all[2]^2 - 1))` percent more participants to restore the
+precision. This figure is derived from the stored ratios and has no
+simulation of its own.
+
+Second, CO lost more absolute power than the other two designs in every
+condition under the model-based test. At 40 percent magnitude-driven dropout the model-based loss was
+`r pm(ls_('CO', 'magnitude_40')$loss, ls_('CO', 'magnitude_40')$mcse_loss)`
+in CO,
+`r pm(ls_('OLBDC', 'magnitude_40')$loss, ls_('OLBDC', 'magnitude_40')$mcse_loss)`
+in OL+BDC and
+`r pm(ls_('Hybrid', 'magnitude_40')$loss, ls_('Hybrid', 'magnitude_40')$mcse_loss)`
+in the Hybrid design. The difference between CO and the Hybrid design was
+`r pm(ct_('CO', 'Hybrid', 'magnitude_40')$diff, ct_('CO', 'Hybrid', 'magnitude_40')$se_diff)`
+($z = `r f2(ct_('CO', 'Hybrid', 'magnitude_40')$z)`$).
+
+Third, the Hybrid design and OL+BDC lost power at similar rates. Their
+paired loss differed by at most
+`r f3(max(abs(hy_ol_loss$diff)))` across conditions and tests. The largest
+$|z|$ among the `r nrow(hy_ol_loss)` comparisons was
+`r f2(max(abs(hy_ol_loss$z)))`.
+
+Dropout did not change the size of either test. Across the six dropout
+conditions the paired change in the null rejection rate ranged from
+`r f3(min(loss[analysis == 'ta0']$size_change))` to
+`r f3(max(loss[analysis == 'ta0']$size_change))`, with paired MCSE at most
+`r f3(max(loss[analysis == 'ta0']$mcse_size_change))`.
+
+The null calibration of the tests matters for the comparison of power.
+Without dropout, the CR2 test rejected in
+`r pm(cell('Hybrid', 'none', 'ta0', 'cr2', 'null')$rej, cell('Hybrid', 'none', 'ta0', 'cr2', 'null')$mcse_rej)`
+(Hybrid),
+`r pm(cell('OLBDC', 'none', 'ta0', 'cr2', 'null')$rej, cell('OLBDC', 'none', 'ta0', 'cr2', 'null')$mcse_rej)`
+(OL+BDC) and
+`r pm(cell('CO', 'none', 'ta0', 'cr2', 'null')$rej, cell('CO', 'none', 'ta0', 'cr2', 'null')$mcse_rej)`
+(CO) of the `r fn(meta$n_null)` null datasets of this run. The OL+BDC rate
+was the highest of the three, `r f1((cell('OLBDC', 'none', 'ta0', 'cr2', 'null')$rej - 0.05) / cell('OLBDC', 'none', 'ta0', 'cr2', 'null')$mcse_rej)`
+MCSE above 0.05. A separate check applied the same driver to
+`r fn(ck70('OLBDC', 'n'))` further null datasets at $N = 70$. The CR2 test
+rejected in `r pm(ck70('OLBDC', 'rej_cr2'), ck70('OLBDC', 'mcse_cr2'))`
+there, and in `r pm(ck35('rej_cr2'), ck35('mcse_cr2'))` at $N = 35$ with
+`r fn(ck35('n'))` datasets. In the other designs at $N = 70$, with
+`r fn(ck70('Hybrid', 'n'))` datasets each, it rejected in
+`r pm(ck70('Hybrid', 'rej_cr2'), ck70('Hybrid', 'mcse_cr2'))` (Hybrid) and
+`r pm(ck70('CO', 'rej_cr2'), ck70('CO', 'mcse_cr2'))` (CO). The
+model-based test was conservative in OL+BDC, with $\kappa =
+`r f2(ck70('OLBDC', 'ratio_mb'))`$, and rejected in
+`r pm(ck70('OLBDC', 'rej_mb'), ck70('OLBDC', 'mcse_mb'))`.
+`r rr('R9', 'null size of CR2 under each dropout condition with A4b, at least 3,000 null datasets per cell')`
+
+# Bias by mechanism {#sec-bias}
+
+## Bias of the mean outcome
+
+Paper 16 drew 400,000 participants per preset with one seed and a rate of
+0.20 for the logistic and rank presets, and compared the complete-case and
+a likelihood-based mean at the last visit with the mean of the complete
+data. Table \@ref(tab:tab-pop) gives the bias in outcome points. The file
+holds no Monte Carlo standard error, so the numbers carry the one-seed
+caveat. The outcome standard deviation was `r f1(unique(popul[label == 'mcar']$sd_last))`
+points.
+
+```{r tab-pop}
+lab <- c('mcar', 'mar_baseline', 'mar_previous', 'mnar_current',
+         'mnar_current_strong', 'shared_br', 'p02_mar', 'p02_resp',
+         'hendrickson_balanced', 'hendrickson_biased')
+pp <- popul[match(lab, label)]
+stopifnot(!anyNA(pp$label))
+tab(data.table(Preset = gsub('_', '\\\\_', pp$label),
+               `Incomplete series` = f3(pp$series),
+               `Complete case` = sprintf('%.2f', pp$cc_last - pp$full_last),
+               `Likelihood based` = sprintf('%.2f', pp$ml_last - pp$full_last)),
+    paste('Bias of the mean at the last visit (outcome points) against the',
+          'complete data, average over four paths, one seed. Paper 16,',
+          'stored file.'), size = 8)
+```
+
+Under MCAR both estimates were within
+`r f2(max(abs(unlist(pp[pp$label == 'mcar', .(cc_last - full_last, ml_last - full_last)]))))`
+points of the complete-data mean. Under
+dependence on the baseline or the previous outcome the complete-case mean
+was biased by `r rng(pp[pp$label %in% c('mar_baseline', 'mar_previous'), cc_last - full_last], f2)`
+points and the likelihood-based mean was close to the complete-data mean.
+Under dependence on the current outcome the likelihood-based bias was
+`r f2(pp[pp$label == 'mnar_current', ml_last - full_last])` and
+`r f2(pp[pp$label == 'mnar_current_strong', ml_last - full_last])` points at
+strengths 1 and 2, against complete-case biases of
+`r f2(pp[pp$label == 'mnar_current', cc_last - full_last])` and
+`r f2(pp[pp$label == 'mnar_current_strong', cc_last - full_last])`. The
+likelihood-based mean remains biased when the cause is the unobserved
+current outcome. This run measured the mean by visit and not the
+interaction.
+
+## Shift of the interaction estimate in paper 09
+
+Paper 09 applied hazards that depend on the unobserved outcome. The
+direction of the shift in the interaction estimate matched the
+construction of each hazard. Improvement-driven dropout removes
+high-biomarker participants more often because they have the larger drug
+response, so the observed data understate the interaction. The correlation
+of the dropout indicator with the biomarker was
+`r rng(dsum[regime == 'alt' & condition == 'improvement_25']$cor_drop_bm)`
+(MCSE at most `r f3(max(dsum$mcse_cor_drop_bm, na.rm = TRUE))`). The three
+directional mechanisms moved the estimate toward zero in every design, each
+by at least `r f1(min(dir_z))` paired MCSE. Table \@ref(tab:tab-loss) gives the
+shifts. The largest shift was `r pm(ls_('CO', 'improvement_25')$shift, ls_('CO', 'improvement_25')$mcse_shift)`
+in CO under improvement-driven dropout, which is
+`r f1(pct_true(ls_('CO', 'improvement_25')$shift))` percent of the true
+value. In OL+BDC and the Hybrid design the same condition shifted the
+estimate by `r f3(ls_('OLBDC', 'improvement_25')$shift)` and
+`r f3(ls_('Hybrid', 'improvement_25')$shift)`. MCAR dropout shifted it by
+at most `r f3(max(abs(lmb[condition == 'MCAR_25']$shift)))` (paired MCSE at
+most `r f3(max(lmb[condition == 'MCAR_25']$mcse_shift))`). The CR2 interval
+covered the truth in `r rng(cells[regime == 'alt' & analysis == 'ta0' & test == 'cr2']$coverage)`
+of replicates across cells, because the shifts were small against the
+standard error.
+
+The shift in each outcome-dependent condition was largest in CO. The
+cause of the attenuation under worsening-driven dropout was not isolated
+in paper 09. We do not offer one here.
+
+## Bias of the interaction coefficient in paper 16
+
+The Hybrid design with 1,600 participants per replicate gave 300 replicates
+per cell, and OL+BDC gave 120. We report the random-intercept model with
+the baseline row (a0b). The a1b model, which adds a continuous-time AR(1)
+residual, gave the same pattern in the Hybrid design according to paper
+16. We did not tabulate it here. Table \@ref(tab:tab-ib1) gives the bias
+caused by dropout for the available-case and complete-case methods.
+
+```{r tab-ib1}
+mechs <- c('mcar', 'mar_baseline', 'mar_previous', 'mar_previous_s2',
+           'mnar_current', 'mnar_current_s2', 'shared_br',
+           'hendrickson_balanced', 'hendrickson_biased')
+mk <- function(des) {
+  data.table(Design = des,
+             Mechanism = gsub('_', ' ', mechs),
+             `Available case` = sapply(mechs, k1000, des = des,
+                                       meth = 'avail'),
+             `Complete case` = sapply(mechs, k1000, des = des, meth = 'cc'),
+             `Avail. (\\% of coeff.)` = sapply(mechs, function(m) {
+               x <- ibx(des, m, 'avail')
+               f1(100 * abs(x$bias) / abs(x$beta_full))
+             }))
+}
+tab(rbind(mk('Hybrid'), mk('OL+BDC')),
+    paste('Bias of the interaction coefficient caused by dropout, multiplied',
+          'by 1,000, with the Monte Carlo standard error in parentheses.',
+          'Random-intercept model with the baseline row (a0b).',
+          'Hybrid: 300 replicates of 1,600 participants. OL+BDC: 120',
+          'replicates. Coefficient with complete data:',
+          sprintf('%.3f (Hybrid), %.3f (OL+BDC).', beta16('Hybrid'),
+                  beta16('OL+BDC')), 'Paper 16, stored file.'), size = 8)
+```
+
+The effect of dropout on the interaction coefficient was small. In the
+Hybrid design the largest absolute available-case bias was
+`r f4(max(abs(a16_h$bias)))`, which is `r f1(a16_h_pct)` percent of the
+complete-data coefficient. It is detectable only because the paired
+differences have small Monte Carlo error. When dropout depended on the
+baseline or the previous outcome, the available-case analysis was within
+about one Monte Carlo standard error of zero bias, and the complete-case
+analysis was biased. For the previous outcome at strength 2 the
+complete-case bias was
+`r k1000('Hybrid', 'mar_previous_s2', 'cc')` ($z =
+`r f1(ibx('Hybrid', 'mar_previous_s2', 'cc')$z)`$). When dropout depended
+on the current outcome at strength 2, the available-case bias was
+`r k1000('Hybrid', 'mnar_current_s2', 'avail')`. The observed history does
+not contain that cause.
+
+## Hybrid design against OL+BDC
+
+The two stored studies point in different directions on one comparison.
+Paper 09 found the Hybrid
+design and OL+BDC interchangeable. Paper 16 found an available-case bias
+in OL+BDC under dependence on the previous outcome and none in the Hybrid
+design. The OL+BDC biases were
+`r k1000('OL+BDC', 'mar_previous', 'avail')` and
+`r k1000('OL+BDC', 'mar_previous_s2', 'avail')` at strengths 1 and 2.
+The Hybrid biases were `r k1000('Hybrid', 'mar_previous', 'avail')` and
+`r k1000('Hybrid', 'mar_previous_s2', 'avail')`. The difference between
+designs at strength 2 was
+`r f2(1000 * (ibx('OL+BDC', 'mar_previous_s2', 'avail')$bias - ibx('Hybrid', 'mar_previous_s2', 'avail')$bias))`
+(times 1,000), with a combined MCSE of
+`r f2(1000 * sqrt(ibx('OL+BDC', 'mar_previous_s2', 'avail')$mcse^2 + ibx('Hybrid', 'mar_previous_s2', 'avail')$mcse^2))`.
+The OL+BDC result rests on `r fn(unique(ipwb[ipwb$design == 'OL+BDC']$reps))`
+replicates per cell and its cause is untested. Paper 16 suggests a
+misspecified residual covariance in the random-intercept model. We did not
+test that. The two findings concern different quantities. Paper 09 compared
+power loss across conditions, and paper 16 measured bias in the
+coefficient. They are not contradictory on the stored evidence, and they
+are not reconciled by it either.
+`r rr('R5', 'resolve the OL+BDC against Hybrid bias at 300 or more replicates per cell, with A4b and an AR(1) residual')`
+
+## The analysis half-life
+
+Paper 09 compared two analysis half-lives without dropout. With the
+historical 0.5-week half-life, the interaction estimate was biased by
+`r pm(c0('OLBDC', 'ta0.5')$bias, c0('OLBDC', 'ta0.5')$mcse_bias)` in OL+BDC
+and `r pm(c0('Hybrid', 'ta0.5')$bias, c0('Hybrid', 'ta0.5')$mcse_bias)` in
+the Hybrid design, against a true value of `r f2(tbv)`. The generating
+interaction has no carryover, so the 0.5-week indicator mismatches it. The
+binary indicator removed the bias. The bias in CO was
+`r pm(c0('CO', 'ta0.5')$bias, c0('CO', 'ta0.5')$mcse_bias)`. These are
+results for fixed half-lives. The recommended analysis A4b chooses the
+half-life from the data, and neither study evaluated that choice under
+dropout. `r rr('R1', 'A4b under each dropout condition, to test whether the data-chosen half-life avoids the mismatch bias')`
+
+## All methods in one run
+
+`r rr('R8', 'complete-case, available-case, likelihood and IPW compared in one run under all presets on A4b')`
+Paper 16 excluded the MMRM and A4b from its bias study. The comparison of
+the four strategies above is therefore on a0b and a1b only.
+
+# Correction by weighting and by a doubly robust analysis {#sec-correction}
+
+## Inverse-probability weights
+
+Paper 16 estimated weights from one pooled person-period logistic model for
+the first missing visit. The covariates were a visit-specific intercept,
+the baseline outcome, the biomarker, the treatment state and the previous
+outcome standardized within visit. Weights were capped at the 0.99
+quantile. The cap truncated `r rng(100 * ipwt$share_trunc, f1)` percent of the weights across designs
+and mechanisms. The largest untruncated weight was
+`r f1(max(ipwt$max_raw))` in the stored file. Table \@ref(tab:tab-ib2)
+gives the bias of the weighted analyses. The weights are used as precision
+weights in the mixed model, so the $p$ values of the weighted analyses are
+not valid. We used them for bias only.
+
+```{r tab-ib2}
+mk2 <- function(des) {
+  data.table(Design = des, Mechanism = gsub('_', ' ', mechs),
+             `Oracle weights` = sapply(mechs, k1000, des = des,
+                                       meth = 'oracle'),
+             `Estimated weights` = sapply(mechs, k1000, des = des,
+                                          meth = 'ipw'))
+}
+tab(rbind(mk2('Hybrid'), mk2('OL+BDC')),
+    paste('Bias of the interaction coefficient with oracle and estimated',
+          'inverse-probability weights, multiplied by 1,000 (Monte Carlo',
+          'standard error). Same runs as Table',
+          '\\ref{tab:tab-ib1}. Paper 16, stored file.'), size = 8)
+```
+
+When the observed history carried the cause, the estimated and oracle
+weights agreed within their Monte Carlo errors. For the previous outcome at
+strength 2 in the Hybrid design the oracle bias was
+`r k1000('Hybrid', 'mar_previous_s2', 'oracle')` and the estimated-weight bias
+`r k1000('Hybrid', 'mar_previous_s2', 'ipw')`. The available-case analysis was
+already close to unbiased in these mechanisms, so the weights added
+no correction there. When dropout depended on the current outcome,
+the estimated weights did not remove the bias. At strength 2 the Hybrid
+bias was `r k1000('Hybrid', 'mnar_current_s2', 'ipw')` with estimated weights
+and `r k1000('Hybrid', 'mnar_current_s2', 'oracle')` with oracle weights. The
+oracle weights use the current outcome, which is not available in a real
+trial. At strong dependence the oracle weights also inflate the variance,
+because the largest raw weight reached `r f0(max(ipwt$max_raw))`.
+
+Every number in this subsection comes from 1,600 participants or more per
+replicate. Paper 16 did not examine the weights at 35 to 70 participants.
+A separate hazard fit at each visit would have about two events per visit at
+30 percent dropout and 70 participants, so the pooled model may be needed
+there. That reasoning is inferred and was not tested.
+`r rr('R6', 'estimated IPW at N = 35, 70 and 140 with a valid test, a participant bootstrap that refits the weights')`
+
+## Doubly robust analysis
+
+Paper 16 built a first version of a doubly robust analysis for the
+closed-form paired contrast. It forms the pseudo-outcome $m + R\,w\,(Y - m)$
+for each participant and visit, where $R$ marks an observed outcome, $w$ is
+the inverse of the probability of remaining observed and $m$ is the
+prediction of an outcome model. Its mean equals the mean of the full outcome
+when either the weights or the outcome model is correct. The check at the
+last visit used 4,000 participants per trial, dropout that depended on the
+previous outcome at strength 2, and a patient-level rate of 0.30
+(`r unique(drlast$seeds)` seeds). Table \@ref(tab:tab-dr1) gives the
+results.
+
+```{r tab-dr1}
+tab(data.table(Method = drlast$method,
+               Bias = sprintf('%.2f', drlast$bias),
+               `MCSE` = sprintf('%.2f', drlast$mcse)),
+    paste('Bias of the last-visit mean (outcome points) under dropout that',
+          'depends on the previous outcome. The wrong outcome model is the',
+          'visit mean. The last two rows use weights only. Paper 16, stored',
+          'file.'), size = 8)
+```
+
+The available-case mean was biased by
+`r f1(drlast[method == 'available case']$bias)` points. The true weights
+with the outcome model removed almost all of it
+(`r f2(drlast[method == 'true weights, outcome model']$bias)`). The outcome
+model alone also removed it
+(`r f2(drlast[method == 'no weights, outcome model']$bias)`). The protection
+from the weight side was partial when the weights were estimated. With
+estimated weights and the wrong outcome model the bias was
+`r f1(drlast[method == 'estimated weights, wrong outcome model']$bias)`
+points. With estimated weights alone it was
+`r f1(drlast[method == 'estimated weights only']$bias)` points, which is
+larger in magnitude than the available-case bias.
+
+Table \@ref(tab:tab-dr2) gives the paired-contrast results. The interaction
+contrast was hardly affected by dropout in this design. The largest
+available-case bias in the interaction was
+`r f4(max(abs(drcon[estimand == 'interaction']$bias_available)))`, against a
+coefficient of about `r f2(mean(drcon[estimand == 'interaction']$truth))`.
+The treatment contrast showed more. At $N = 400$ under dependence on the
+previous outcome the available-case bias was
+`r f2(drcon[mechanism == 'mar_previous' & estimand == 'treatment' & n == 400]$bias_available)`
+and the doubly robust bias
+`r f2(drcon[mechanism == 'mar_previous' & estimand == 'treatment' & n == 400]$bias_dr)`.
+The available-case test rejected in
+`r f3(drcon[mechanism == 'mar_previous' & estimand == 'treatment' & n == 400]$size_available)`
+of null cases there, against a nominal 0.05.
+
+```{r tab-dr2}
+t2 <- drcon[order(estimand, n)]
+tab(data.table(Dropout = gsub('_', ' ', t2$mechanism),
+               Estimand = t2$estimand, N = t2$n,
+               `Bias, available` = f3(t2$bias_available),
+               `Bias, DR` = f3(t2$bias_dr),
+               `Size, available` = f3(t2$size_available),
+               `Size, DR` = f3(t2$size_dr)),
+    paste('Bias and size of the paired contrast without and with doubly',
+          'robust pseudo-outcomes (DR). Hybrid design,', fn(unique(t2$reps)),
+          'replicates per cell. Size is the rejection rate of the test that',
+          'the coefficient equals the complete-data mean, nominal 0.05.',
+          'Paper 16, stored file.'), size = 8)
+```
+
+Four limits apply. The doubly robust size was `r f3(min(drcon$size_dr))`
+to `r f3(max(drcon$size_dr))`, and the Monte Carlo standard error of a rate
+near 0.05 is about 0.007. The standard error ignores that the weights and the
+outcome model are estimated, so the test is liberal. For the
+interaction at $N = 400$ the doubly robust size was
+`r rng(drcon[estimand == 'interaction' & n == 400]$size_dr)`, which is
+`r rng((drcon[estimand == 'interaction' & n == 400]$size_dr - 0.05) / 0.007, f1)`
+Monte Carlo standard errors above 0.05. The bias of
+the doubly robust treatment contrast was not zero under dependence on the
+current outcome. It was
+`r f2(drcon[mechanism == 'mnar_current' & estimand == 'treatment' & n == 400]$bias_dr)`
+at $N = 400$, about
+`r f0(abs(drcon[mechanism == 'mnar_current' & estimand == 'treatment' & n == 400]$bias_dr) / drcon[mechanism == 'mnar_current' & estimand == 'treatment' & n == 400]$mcse_dr)`
+Monte Carlo standard errors. Only the closed-form contrast is supported,
+and the mixed-model analyses keep precision weights. One design and one
+seed were used for each cell. `r rr('R7', 'doubly robust pseudo-outcomes for the interaction in the mixed model, with null size')`
+`r dep('decision 6 of docs/103', 'keep this subsection only if R7 extends the doubly robust analysis to the interaction. Otherwise cut it to a paragraph and move the first version to M5.')`
+
+# Implications for design choice {#sec-design}
+
+Table \@ref(tab:tab-guide) states what the stored cells support. It applies
+to the parameter points of the two studies only.
+
+```{r tab-guide}
+gd <- data.table(
+  Situation = c(
+    'No dropout or MCAR dropout',
+    'Dropout that depends on the size of symptom change',
+    'Improvement-driven dropout',
+    'Dependence on the observed history (paper 16)',
+    'Dependence on the current outcome (paper 16)',
+    'Choice of design'),
+  Finding = c(
+    sprintf(paste('Hybrid and OL+BDC differ in efficiency by a factor of',
+                  '%s. CO needs about %s times the sample.'),
+            f2(re_ol), f2(1 / re_co)),
+    sprintf(paste('Standard error rises by %s to %s at 40 percent. The CO',
+                  'estimate shifts toward zero by %s percent of its true',
+                  'value.'), f2(sr40[1]), f2(sr40[2]),
+            f1(pct_true(ls_('CO', 'magnitude_40')$shift))),
+    sprintf(paste('Estimate shifts toward zero by %s (Hybrid) to %s (CO)',
+                  'percent of its true value.'),
+            f1(pct_true(ls_('Hybrid', 'improvement_25')$shift)),
+            f1(pct_true(ls_('CO', 'improvement_25')$shift))),
+    paste('Available case is close to unbiased for the interaction in the',
+          'Hybrid design. Complete case is biased. Estimated weights match',
+          'the oracle.'),
+    'No analysis run removed the bias.',
+    paste('Dropout does not separate the Hybrid design from OL+BDC on',
+          'precision. It favors both over CO.')))
+tab(gd, paste('What the stored cells support. Shifts are toward zero.',
+              'Percentages of the true coefficient.'), size = 8) |>
+  kableExtra::column_spec(1, width = '4.6cm') |>
+  kableExtra::column_spec(2, width = '8.2cm')
+```
+
+On these results, dropout cost precision more than it cost accuracy for the
+interaction. The standard error rose by `r f2(se_all[1])` to
+`r f2(se_all[2])`, while the largest shift of the estimate was
+`r f1(shift_pct_max)` percent of the true value. The Hybrid design and
+OL+BDC had similar precision, and the choice between them can rest on
+participant burden and feasibility. This statement is qualified by the
+paper 16 finding that OL+BDC showed an available-case bias that the Hybrid
+design did not. CO was less efficient and its estimate was the most
+sensitive to every outcome-dependent mechanism.
+
+These statements may not survive a change of parameter point. The relative
+efficiency of CO may depend on the encoding, and this has not been checked.
+`r rr('R3', 'CO relative efficiency under mean moderation and covariance moderation')`
+They also have not been examined at N = 35 or 140.
+`r rr('R2', 'efficiency and loss at N = 35 and 140')`
+
+A headline that dropout costs precision more than accuracy is a modest
+finding. It suits *Clinical Trials* only if the design comparison is run on
+the shared process and on A4b. Section \@ref(sec-sim) describes that run.
+
+# Discussion and limits {#sec-discussion}
+
+We combined two studies that were not designed to be combined. The first
+shows that, at one parameter point and under hazards that depend on the
+unobserved outcome, the rate of dropout set the loss of precision across
+three designs. The second shows that, at 1,600 participants, dropout changed
+the interaction coefficient by a few percent and that weights estimated
+from the observed history matched true weights when that history carried
+the cause. The two agree that the effect of dropout on the interaction
+estimate is modest. The percentages are comparable. The shift in paper 09
+reached `r f1(shift_pct_max)` percent of the true value, and the bias in
+paper 16 reached `r f1(a16_h_pct)` percent of the coefficient. The sample
+sizes, hazards and engines differ, so this agreement is not a replication.
+
+The limits are as follows.
+
+1. **Two engines.** Paper 09 and paper 16 use different engines and data
+   generating processes (Table \@ref(tab:tab-sources)).
+   `r rr('R1', 'rerun on one process')`
+2. **Not A4b.** Paper 09 fits a binary indicator and a 0.5-week indicator
+   without the baseline row. Paper 16 fits a0b and a1b with the row and
+   excludes the MMRM and A4b.
+3. **Hazards depend on the unobserved outcome.** The hazards of paper 09
+   are MNAR by construction. The correspondence with the presets of paper 16
+   is a proposal.
+4. **One parameter point in paper 09.** The sweeps over sample size and
+   interaction strength in its protocol were not run. Its encoding is the
+   mean shift only.
+5. **Weights above 1,600 participants only.** The behavior at 35 to 70 is
+   not examined, and the $p$ values of weighted analyses are not valid.
+6. **OL+BDC result is imprecise.** It rests on
+   `r fn(unique(ipwb[ipwb$design == 'OL+BDC']$reps))` replicates per cell
+   and its cause is untested.
+7. **Doubly robust analysis.** It is a first version for the contrast, with
+   one design and one seed per cell.
+8. **Provenance of paper 16 numbers.** They come from `gxn1` scripts that
+   are not in this repository, run at version 0.0.0.9000 with commit
+   `r paste(gx_commits, collapse = ', ')`. Nothing in this repository
+   regenerates them. The data files record no seeds, and only some record a
+   commit. `r rr('R12', 'rerun everything in one container with the tagged gxn1 version')`
+9. **Platform.** The paper 09 run was made in a Linux container. Results
+   are not draw-for-draw reproducible across platforms.
+10. **No shared-parameter dropout in paper 09.** A hazard tied to the latent
+    drug response would be more directly informative about the biomarker.
+    Paper 16 has one such preset, `shared_br`, whose bias in the
+    interaction is in Table \@ref(tab:tab-ib1).
+
+The study is exploratory. No analysis plan was registered in advance.
+
+# Conclusions {#sec-conclusions}
+
+Three points follow from the two stored studies, with the limits above.
+
+1. **Precision.** The rate of dropout set the loss of precision in the
+   three designs. The model-based standard error rose by
+   `r f2(se_all[1])` to `r f2(se_all[2])`, and CO needed about
+   `r f2(1 / re_co)` times the sample of the Hybrid design for equal
+   precision at $N = `r meta$N_total`$.
+2. **Bias and correction.** The mechanism set the bias. Outcome-dependent
+   dropout moved the estimate toward zero by up to `r f1(shift_pct_max)`
+   percent of its true value. When the observed history carried the cause,
+   the available-case analysis and estimated weights were close to unbiased
+   in the Hybrid design. No analysis run removed the bias when dropout
+   depended on the current outcome.
+3. **Design.** The Hybrid design and OL+BDC were similar on precision. The
+   unified rerun on the shared process and on A4b, listed in the
+   Availability section, is needed before the design comparison is
+   reported as a finding.
+
+# Availability {-}
+
+```{r markers-rr}
+rr_desc <- data.table(
+  ID = paste0('R', 1:12),
+  Rerun = c(
+    'Paired design study on the base process through gxn1 presets, A4b and A2b',
+    'Sweep of N = 35, 70, 140 and $c_{bm}$ = 0, 0.25, 0.45 on R1',
+    'Repeat of R1 under mean moderation',
+    'Map the hazards of paper 09 to gxn1 presets, relabel worsening-driven',
+    'Resolve OL+BDC against Hybrid bias at 300 or more replicates, with A4b',
+    'Estimated IPW at N = 35, 70, 140 with a valid test',
+    'Doubly robust pseudo-outcomes for the interaction in the mixed model',
+    'Four strategies compared in one run on A4b under all presets',
+    'Null size of CR2 under each dropout condition with A4b',
+    'Relative efficiency of CO with MCSE at each cell of R2 and R3',
+    'Record seeds and commit in every gxn1 output file',
+    'Rerun everything in one container with the tagged gxn1 version'),
+  Gate = c('Blocks M6; needs the gxn1 release', 'Blocks Sections 5 and 8',
+           'Sections 5 and 8', 'Blocks Section 3', 'Blocks Section 6',
+           'Blocks Section 7', 'Section 7, if kept', 'Section 6',
+           'Section 5', 'Section 5', 'All', 'All'))
+rr_desc[, `Markers in text` := sapply(ID, function(i)
+  if (is.null(.rr_used[[i]])) 0L else .rr_used[[i]])]
+```
+
+The unified study of Section \@ref(sec-sim) has not been run. Table
+\@ref(tab:tab-rr) lists the reruns of `docs/103` and the number of
+`[RERUN]` markers each has in the text. A count of zero means that the
+text refers to the rerun only in this table. Every number in this draft is
+read from the stored files named in the next paragraph, and no marker
+stands for a number that was estimated or interpolated.
+
+```{r tab-rr}
+tab(rr_desc, 'Reruns required before the draft can be finished.', size = 8) |>
+  kableExtra::column_spec(2, width = '8cm')
+```
+
+```{r markers-dep}
+dep_used <- unlist(as.list(.dep_used))
+```
+
+The text carries `r sum(dep_used)` `[DEPENDS ON ...]` markers
+(`r paste(names(dep_used), dep_used, sep = ': ', collapse = '; ')`).
+They mark the passages that need the M5 preset names or the tagged
+`gxn1` release.
+
+The paper 09 numbers are read by inline code from
+`analysis/data/informative-dropout-by-design-published/` and
+`analysis/data/cr2-olbdc-check-published/`. The paper 16 numbers are read
+from the copies of the `gxn1` output files in
+`analysis/report/16-missing-data-process/data/`. The files record `gxn1`
+version `r unique(presets$gxn1_version)` and commit
+`r paste(gx_commits, collapse = ', ')`. The drivers of paper 09 are
+`20-paired-dropout.R`, `21-summarise-paired.R` and `20-run-paired.sh` in
+`analysis/scripts/informative-dropout-by-design/`. The relative-efficiency
+bootstrap in Section \@ref(sec-precision) uses `set.seed(20261212)` and
+the stored replicates in `paired-replicates.rds`.
+
+# Glossary {-}
+
+- **A4b.** The recommended analysis: the analysis half-life chosen by AIC on
+  the null model, the baseline row added, CR2 standard errors with
+  Satterthwaite degrees of freedom (`BASE-SPEC.md`).
+- **a0b, a1b.** The `gxn1` model labels of paper 16, not the ladder labels
+  A0b and A1b. Both include the baseline row. a0b has a random intercept.
+  a1b adds a continuous-time AR(1) residual.
+- **Available case.** The analysis that fits the model to all observed rows.
+- **Calibration ratio $\kappa$.** The mean standard error divided by the
+  empirical standard deviation of the estimates.
+- **Complete case.** The analysis that uses only participants with every
+  visit.
+- **CO.** The traditional two-period crossover.
+- **CR2.** The bias-reduced cluster-robust variance estimator of Bell and
+  McCaffrey, clustered on participant, with Satterthwaite degrees of freedom.
+- **Doubly robust analysis.** An analysis that uses weights and an outcome
+  model, and is consistent when either is correct.
+- **Hybrid design.** Open-label titration, then blinded discontinuation, then
+  a brief two-visit crossover, with four randomization paths.
+- **Oracle weights.** Inverse-probability weights computed from the true
+  hazard.
+- **OL+BDC.** Open-label titration followed by blinded discontinuation.
+- **Paired loss.** The rejection indicator without dropout minus the
+  indicator with dropout, on the same datasets.
+- **Shift.** The mean change in the interaction estimate caused by dropout,
+  signed so that a positive value moves the estimate toward zero.
+
+# Abbreviations {-}
+
+CO, crossover; CR2, bias-reduced cluster-robust variance estimator; DR,
+doubly robust; IPW, inverse-probability weight; MAR, missing at random;
+MCAR, missing completely at random; MCSE, Monte Carlo standard error; MNAR,
+missing not at random; OL, open label; OL+BDC, open label plus blinded
+discontinuation.
+
+# Declarations {-}
+
+Authors, conflicts of interest, funding and the data availability statement
+are not set in this draft.
+
+# References {-}
+
+::: {#refs}
+:::

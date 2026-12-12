@@ -1,0 +1,559 @@
+---
+title: "Power of aggregated N-of-1 designs and a parallel-group trial for the
+  treatment main effect: closed form, simulation, and the effect of carryover,
+  heterogeneity and serial correlation"
+subtitle: 'First draft of manuscript M1'
+author: 'pmsimstats team'
+date: '`r format(Sys.Date(), "%B %d, %Y")`'
+output:
+  bookdown::pdf_document2:
+    latex_engine: xelatex
+    toc: false
+    number_sections: true
+    keep_tex: true
+    highlight: tango
+    includes:
+      in_header: ../sim-preamble.tex
+lof: false
+lot: false
+fontsize: 11pt
+linestretch: 1.1
+geometry: 'left=3cm,right=3cm,top=2.5cm,bottom=2.5cm'
+bibliography: references.bib
+csl: statistics-in-medicine.csl
+link-citations: true
+header-includes:
+  - \usepackage{amsmath}
+  - \usepackage{amssymb}
+  - \usepackage{booktabs}
+  - \usepackage{array}
+  - \usepackage{longtable}
+  - \usepackage{float}
+knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path(d, 'tools', 'stamp-render.R')) && d != dirname(d)) d <- dirname(d); source(file.path(d, 'tools', 'stamp-render.R'))$value(input) })
+---
+
+<!--
+  STATUS (2026-12-12)
+  ===================
+  First draft of manuscript M1 of docs/97, written to the outline of
+  docs/99. It merges paper 04 (closed-form power for a randomized
+  multi-crossover) and paper 05 (sweeps of the Hybrid design against a
+  parallel group). The Rmd runs no simulation. Every number is computed
+  at render time from a stored file. The sources are:
+    analysis/scripts/treatment-main-effect/pilot-core.R (closed form)
+    analysis/data/derived_data/04-mainfx-pilot-summary.rds
+    analysis/data/derived_data/04-mainfx-pilot/rep-*.rds
+    analysis/data/derived_data/04-mainfx-production.rds
+    analysis/data/derived_data/sensitivity/sensitivity-NN-*.rds
+    analysis/report/05-nof1-design-sensitivity/results-helpers.R
+  Every stored number comes from the engine of paper 04 (linear DGP) or
+  the engine of paper 05 (nof1power). Neither is the base DGP of
+  analysis/report/BASE-SPEC.md. A number that needs a rerun of docs/99
+  carries a visible marker of the form [RERUN Rn: ...]. Nothing was
+  interpolated or restated on the base DGP.
+
+  Open items.
+    1. The RERUN markers (table in the Availability section).
+    2. The closed form has not been extended to graded coupling or
+       separable AR(1) (docs/99, decision 1).
+    3. References were taken from the bibliographies of papers 04 and 05
+       and were not rechecked.
+    4. Authors, declarations and journal fit are not set. The repository
+       has no CSL file for Trials. The Statistics in Medicine style is
+       kept until the journal is chosen.
+-->
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
+                      fig.align = 'center')
+suppressPackageStartupMessages({
+  library(dplyr); library(tidyr); library(tibble); library(purrr)
+  library(ggplot2); library(knitr)
+})
+select <- dplyr::select
+filter <- dplyr::filter
+options(knitr.kable.NA = '')
+root <- here::here()
+source(file.path(root, 'analysis/scripts/treatment-main-effect/pilot-core.R'))
+source(file.path(root,
+  'analysis/report/05-nof1-design-sensitivity/results-helpers.R'))
+
+fmt <- function(x, d = 2) formatC(x, format = 'f', digits = d)
+fn <- function(x) format(x, big.mark = ',')
+tab <-function(x, caption, scale = TRUE, ...) {
+  k <- kable(x, format = 'latex', booktabs = TRUE, caption = caption,
+             escape = FALSE, ...)
+  if (scale) kableExtra::kable_styling(k, latex_options = c('hold_position',
+                                       'scale_down')) else
+    kableExtra::kable_styling(k, latex_options = 'hold_position')
+}
+theme_paper <- theme_bw(base_size = 10) +
+  theme(panel.grid.minor = element_blank(),
+        strip.background = element_rect(fill = 'grey92', colour = NA),
+        legend.position = 'top')
+```
+
+```{r load-p04}
+## Paper 04 engine: the closed form and the stored production run.
+sim_file <- file.path(root, 'analysis/data/derived_data',
+                      '04-mainfx-pilot-summary.rds')
+stopifnot('paper 04 summary is missing' = file.exists(sim_file))
+sim <- readRDS(sim_file)
+ssum <- sim$summary
+n_sim <- sim$meta$n_sim
+rep_dir <- file.path(root, 'analysis/data/derived_data/04-mainfx-pilot')
+rep_files <- file.path(rep_dir, paste0('rep-', sim$cells$cell, '.rds'))
+stopifnot('a replicate file is missing' = all(file.exists(rep_files)))
+reps_all <- lapply(rep_files, readRDS)
+stopifnot(all(vapply(reps_all, function(r) length(unique(r$rep)),
+                     integer(1)) == n_sim))
+
+pairs <- list(c('XS', 'RCT1_r08'), c('XS', 'RCT8_r08'),
+              c('DBC', 'RCT8_r08'), c('XS', 'DBC'))
+spaired <- do.call(rbind, lapply(seq_along(reps_all), function(ci) {
+  do.call(rbind, lapply(pairs, function(p) {
+    r <- paired_diff(reps_all[[ci]], p[1L], p[2L])
+    data.frame(true_effect = sim$cells$true_effect[ci],
+               t_half = sim$cells$t_half[ci], arm_a = p[1L],
+               arm_b = p[2L], diff = r[['diff']], mcse = r[['mcse']],
+               mcse_ind = r[['mcse_independent']])
+  }))
+}))
+stopifnot(!anyNA(spaired$diff))
+n_fail <- sum(vapply(reps_all, function(r) sum(!r$ok), integer(1)))
+n_fits <- sum(vapply(reps_all, nrow, integer(1)))
+
+sv <- function(arm, b, h, col) {
+  ssum[[col]][ssum$arm == arm & ssum$true_effect == b &
+                ssum$t_half == h & (ssum$study == 'S1' | h == 0.2)]
+}
+m1 <- function(arm, col, b = -1) sv(arm, b, 0.2, col)
+s1 <- function(arm, h, col) sv(arm, -1, h, col)
+pd <- function(a, b, col = 'diff', e = -1, h = 0.2) {
+  spaired[[col]][spaired$arm_a == a & spaired$arm_b == b &
+                   spaired$true_effect == e & spaired$t_half == h]
+}
+null_c <- ssum[ssum$study == 'M1' & ssum$true_effect == 0, ]
+nof1_arms <- c('ALL', 'XS', 'DBC', 'DBCL', 'XO')
+null_r <- null_c[null_c$arm %in% nof1_arms, ]
+
+effects <- c(0, -0.5, -1, -2)
+hl_grid <- c(0, 0.2, 0.5, 1, 2)
+cf_m1 <- cf_table(effects, 0.2)
+cf_s1 <- cf_table(-1, hl_grid)
+cfv <- function(d, arm, b, h, col) {
+  d[[col]][d$arm == arm & d$beta_d == b & d$t_half == h]
+}
+pw <- function(arm, b, h = 0.2) cfv(cf_m1, arm, b, h, 'power')
+se_of <- function(arm, b = -1, h = 0.2) cfv(cf_m1, arm, b, h, 'se')
+s1v <- function(arm, h, col) cfv(cf_s1, arm, -1, h, col)
+icc <- PILOT$sigma_u^2 / (PILOT$sigma_u^2 + PILOT$sigma_w^2)
+
+a <- ssum[ssum$study == 'M1' & ssum$true_effect == -1,
+          c('arm', 'power_c', 'power_c_mcse', 'mean_se_c', 'emp_se')]
+a$cf_power <- sapply(a$arm, function(x) pw(x, -1))
+a$cf_se <- sapply(a$arm, function(x) se_of(x))
+a$z <- (a$power_c - a$cf_power) / a$power_c_mcse
+agree <- a
+nof1_gap <- with(agree[agree$arm %in% nof1_arms, ], cf_power - power_c)
+stopifnot(all(nof1_gap > 0))
+```
+
+```{r load-p05}
+## Paper 05 engine (nof1power): stored sweeps S1 to S12.
+stopifnot(all(vapply(c(1, 2, 3, 4, 7, 8, 10, 12), avail, logical(1))))
+sm1 <- smry(1, c('design_name', 'delta_on'))
+b1 <- function(d, col, delta = BASE_DELTA)
+  pick(sm1, design_name = d, delta_on = delta)[[col]]
+sm7 <- smry(7, c('design_name', 'N'))
+n7 <- function(d, n, col = 'power')
+  pick(sm7, design_name = d, N = n)[[col]]
+sm2 <- smry(2, c('design_name', 'halflife_days', 'analysis_t1half'))
+h2 <- function(d, hl, an = 0.2, col = 'power')
+  pick(sm2, design_name = d, halflife_days = hl,
+       analysis_t1half = an)[[col]]
+r3 <- load_art(3)$results
+r3$decay_form <- ifelse(r3$carryover_form == 'weibull',
+                        sprintf('weibull_k=%g', r3$weibull_shape),
+                        r3$carryover_form)
+sm3 <- summarize_cells(r3, c('design_name', 'decay_form',
+                             'analysis_t1half'))
+sm4 <- smry(4, c('axis', 'design_name', 'tau', 'bl_sd'))
+t4 <- function(d, tau, col = 'power')
+  pick(sm4, axis = 'tau', design_name = d, tau = tau)[[col]]
+sm8 <- summarize_cells(load_art(8)$results, c('design_name', 'c.br'))
+r8 <- function(d, rho, col = 'power')
+  pick(sm8, design_name = d, c.br = rho)[[col]]
+sm10 <- summarize_cells(load_art(10)$results,
+  c('design_name', 'dgp_architecture', 'c.bm', 'halflife_days'))
+e10 <- function(d, arch, cbm, hl, col = 'power')
+  pick(sm10, design_name = d, dgp_architecture = arch, c.bm = cbm,
+       halflife_days = hl)[[col]]
+r12 <- load_art(12)$results
+pooled12 <- r12 |>
+  filter(abs(analysis_t1half - 0.2) < 1e-9) |>
+  group_by(design_name) |>
+  summarise(rate = mean(p < 0.05, na.rm = TRUE), n = sum(!is.na(p)),
+            mb = mean(beta, na.rm = TRUE), .groups = 'drop') |>
+  mutate(mcse = sqrt(rate * (1 - rate) / n))
+p12 <- function(d, col) pooled12[[col]][pooled12$design_name == d]
+sm12 <- smry(12, c('design_name', 'config', 'analysis_t1half'))
+k12 <- function(d) {
+  z <- sm12[sm12$design_name == d & abs(sm12$analysis_t1half - 0.2) < 1e-9, ]
+  range(z$kappa)
+}
+
+## The baseline cell recurs in several sweeps with independent draws.
+cs <- utils::read.csv(file.path(DATA_DIR, 'cell-summaries.csv'))
+bx <- cs[abs(cs$delta_on - BASE_DELTA) < 1e-6 & cs$N == BASE_N &
+           abs(cs$c.bm - 0.3) < 1e-6 & abs(cs$c.br - 0.3) < 1e-6 &
+           cs$tau == 0 & abs(cs$br_sd - 1) < 1e-6 &
+           abs(cs$bl_sd - 1.5) < 1e-6 &
+           abs(cs$carryover_t1half - 3 / 7) < 1e-6 &
+           cs$carryover_form == 'exponential' &
+           abs(cs$analysis_t1half - 0.2) < 1e-6 &
+           cs$dgp_architecture == 'mvn' & cs$n_visits == 8 &
+           cs$design_name %in% c('Hybrid', 'RCT'), ]
+pl <- bx |>
+  group_by(design_name) |>
+  summarise(k = n(), pooled = sum(power * n_fit) / sum(n_fit),
+            n = sum(n_fit), .groups = 'drop') |>
+  mutate(mcse = sqrt(pooled * (1 - pooled) / n))
+plv <- function(d, col) pl[[col]][pl$design_name == d]
+pool_diff <- plv('RCT', 'pooled') - plv('Hybrid', 'pooled')
+pool_diff_mcse <- sqrt(plv('RCT', 'mcse')^2 + plv('Hybrid', 'mcse')^2)
+rc <- rct_check_table()
+leg <- rc[rc$Analysis == 'legacy' & as.numeric(rc$Effect) == 0, ]
+leg_est <- as.numeric(leg[['Mean estimate']])
+leg_rej <- as.numeric(leg[['Rejection rate']])
+stopifnot(nrow(leg) == 6)
+stopifnot(round(pool_diff, 2) == 0.02, round(pool_diff_mcse, 3) == 0.009)
+```
+
+# Introduction
+
+Aggregated N-of-1 trials observe each participant on and off treatment and pool the participants in one model [@zucker1997combining; @lillie2011]. Simulation studies report that such designs reach a given power with fewer participants than a parallel-group trial [@blackstonComparisonAggregatedNof12019; @carrozzoTwoArm2025]. Three features of those comparisons limit what they show. The parallel-group comparator often supplies one observation per participant. The analysis may ignore carryover. The two designs often estimate different quantities.
+
+Several studies address parts of the problem. Blackston et al. simulated three cycles, four variance structures and constant additive carryover [@blackstonComparisonAggregatedNof12019]. Wang and Schork derived the power of a single participant under AR(1) correlation, stacking, heteroscedasticity and washout [@wang2019]. Percha et al. varied the number of blocks, their order, the treatment duration and the sampling frequency under carryover [@perchaDesigningRobustNof12019]. Senn set out the variance components that determine the sample size of an N-of-1 series [@sennSampleSizeConsiderations2019]. Gärtner et al. compared analysis methods under carryover [@gaertnerCarryover2023]. Shi and Ye studied the power trade-off between crossover and parallel designs under behavioral carryover [@shiBehavioralCarryoverEffect2024].
+
+Hendrickson et al. proposed the Hybrid design for validating a predictive biomarker [@hendricksonOptimizing2020]. It combines open-label titration, blinded discontinuation and a brief crossover. We found no study of its power for the treatment main effect under placebo response, carryover and serial correlation.
+
+This paper makes three contributions. It derives the power of a randomized multi-crossover in closed form and checks the result by simulation. It compares the Hybrid with a parallel-group trial on one estimand, the mean drug response on drug. It varies carryover, heterogeneity, serial correlation, sample size and biomarker encoding one factor at a time. The two parts of the work were run on different simulation engines, and Section \@ref(setting) states how each departs from the base specification of the project. The study is exploratory. No hypothesis was specified before the data were generated.
+
+# Setting {#setting}
+
+The base specification of the project is the refined process of `BASE-SPEC.md`. It uses the published parameter set, separable AR(1) correlation with $\rho = 0.7$ per week, a cross-component correlation $c_1 = 0.2$, carryover anchored at the last on-drug mean, and a stop on non-positive-definite covariance matrices. Inference uses CR2 cluster-robust standard errors with Satterthwaite degrees of freedom. The analysis half-life is 0.2 week when it is fixed.
+
+The two source studies depart from that specification. Table \@ref(tab:depart) lists the departures. Paper 04 is a closed-form derivation and a pilot simulation with a linear data-generating process (DGP). Paper 05 uses the vendored `nof1power` engine with the unit-scale parameter set of that paper. Its analysis has no term for the change in mean from baseline to follow-up, and it compounds carryover across consecutive off-drug visits.
+
+```{r depart}
+dep <- tibble::tribble(
+  ~Item, ~Base, ~`Paper 04 (linear DGP)`, ~`Paper 05 (nof1power)`,
+  'Response model', 'Gompertz BR, TV, PB', 'linear, no components',
+    'Gompertz, matched estimand',
+  'Serial correlation', '0.7 per week', '0.3 per week',
+    '0.3 per week; S8 varies it',
+  'Cross terms', 'c$_1$ = 0.2', 'none', '0.1 and 0.05',
+  'Carryover', 'anchored', 'anchored', 'compounded',
+  'Time unit', 'weeks', 'weeks', 'days (3-day baseline)',
+  'Designs', 'OL, CO, Hybrid, OL+BDC', 'randomized 4 + 4 crossover',
+    'Hybrid, RCT, RCT-OL, Compact2',
+  'Inference', 'CR2, Satterthwaite', 'containment df and CR2',
+    'containment df',
+  'Non-PD matrices', 'stop', 'not applicable', 'cell dropped',
+  'Baseline row', 'A4b has it', 'none', 'present, no step term')
+tab(dep, 'Departures of the two source studies from the base specification.')
+```
+
+Every number in Sections 3 to 7 is a stored result of one of the two engines. None is a result of the base specification. A number that cannot be stated on the base specification without a rerun carries a marker of the form [RERUN Rn: description]. The markers are listed in the Availability section. The design labels of the base specification are OL, CO, Hybrid and OL+BDC. The labels of the two source studies are kept where a table reports their results.
+
+The estimand in both parts is the mean on-drug effect. In paper 04 it is the coefficient $\beta_D$ of the drug indicator. In paper 05 the designs expose participants to the drug for different times, and the Gompertz response restarts at each re-exposure. A fixed asymptote therefore gives a different mean effect in each design. Paper 05 defines the realized estimand
+$$\Delta_{\mathrm{on}} = -\frac{1}{n_{\mathrm{on}}}\sum_{q=1}^{P}\sum_{t:\,D_{qt}=1}\mu_{BR,qt},$$
+the mean of the drug-response mean $\mu_{BR,qt}$ over the $n_{\mathrm{on}}$ on-drug follow-up visits of the $P$ paths. It sets the asymptote in each design so that $\Delta_{\mathrm{on}} = `r BASE_DELTA`$ outcome units, except in the effect-size sweep S1.
+
+# Closed-form power
+
+Senn gives the variance of the mean treatment difference for a series of paired cycles as $(\tau^2 + 2\sigma^2/k)/n$ for $n$ participants and $k$ cycles [@sennSampleSizeConsiderations2019]. Here $\tau^2$ is the between-participant variance of the drug effect and $\sigma^2$ is the within-period variance. The linear DGP of paper 04 has $\tau^2 = 0$, so the closed form applies without a heterogeneity term.
+
+Participant $i$ completes $T = `r PILOT$n_periods`$ weekly periods, four on drug and four on placebo, in a random order. The outcome of period $t$ is
+$$Y_{it} = \mu_0 + u_i + \beta_D D_{it} + \beta_D\, c_{it} + \varepsilon_{it},$$
+where $u_i \sim \mathcal N(0, \sigma_u^2)$ with $\sigma_u = `r PILOT$sigma_u`$, $\mu_0 = `r PILOT$mu0`$ nightmares per week, and $D_{it}$ is the drug indicator. The residuals have standard deviation $\sigma_\varepsilon = `r PILOT$sigma_w`$ and correlation $\rho^{|w_t - w_s|}$ with $\rho = `r PILOT$rho`$ per week. The intraclass correlation of one measurement is $`r fmt(icc)`$. The carryover term $c_{it}$ is zero on drug and before first exposure. In an off-drug period it is the mean over the period of $2^{-s/t_{1/2}}$, decaying from the last on-drug mean. A half-life of zero means no carryover. The primary half-life is 0.2 week. Longer half-lives of 0.5, 1 and 2 weeks are behavioral scenarios and not pharmacological estimates.
+
+Each N-of-1 rule fits
+$$Y_{it} = \beta_0 + \beta_D\, x_{it} + \gamma\, L_{it} + \beta_T\, w_t + u_i + \varepsilon_{it}$$
+with a random intercept and continuous-time AR(1) residual correlation. Table \@ref(tab:rules) defines the five rules. The labels are those of paper 04. In the main-effect series they carry the prefix M- (`docs/58`), so that ALL is M-ALL and so on. The rule XO is an oracle that uses the true half-life. It is reported as a bound and is not developed here.
+
+```{r rules}
+rules <- data.frame(
+  Rule = c('ALL', 'XS', 'DBC', 'DBCL', 'XO'),
+  Regressor = c('Binary $D$, all periods',
+    'Binary $D$, first off-drug period after each drug period dropped',
+    '$D_{bc}$ at $t_{1/2}^a = 0.2$ week, all periods',
+    '$D_{bc}$ at $t_{1/2}^a = 0.2$ week plus lag indicator $L$',
+    'Binary $D$, periods with true carryover above 0.05 dropped'),
+  `Uses the truth` = c('No', 'No', 'No (assumes 0.2)',
+                       'No (assumes 0.2)', 'Yes (oracle)'),
+  check.names = FALSE, stringsAsFactors = FALSE)
+tab(rules, 'N-of-1 analysis rules of paper 04.')
+```
+
+Under this DGP the covariance of one participant's outcomes is $V = \sigma_u^2 \mathbf 1\mathbf 1^\top + \sigma_\varepsilon^2 R(\rho)$ with $R_{ts} = \rho^{|t-s|}$. For a rule with retained rows and regressor matrix $X_i$, the generalized least squares variance of $\hat\beta_D$ is the $\beta_D$ element of $(\sum_i X_i^\top V_i^{-1} X_i)^{-1}$. The information is averaged over the 70 equally likely balanced sequences. The expected estimate is the same inverse times $\sum_i X_i^\top V_i^{-1}\mu_i$, where $\mu_i$ is the true mean including carryover. The difference from $\beta_D$ is the bias. Power and coverage follow from the noncentral $t$ distribution with containment degrees of freedom and noncentrality $(\beta_D + \mathrm{bias})/\mathrm{SE}$.
+
+The parallel-group comparators are analyzed by ANCOVA on a baseline covariate with reliability $r_{BL}$. The comparator RCT1_exact has one visit and an error-free covariate. The comparator RCT1_r08 has one visit and $r_{BL} = 0.8$. The comparator RCT8_r08 has eight weekly visits and the same covariate, and for balanced complete data it equals the generalized least squares estimator of the mixed model. Its residual variance is $\sigma_\varepsilon^2\, s + \sigma_u^2(1 - r_{BL})$ with $s = \mathbf 1^\top R \mathbf 1/m^2$ for $m$ visits. The variance of the effect is that residual variance times $1/17 + 1/18$. The closed form ignores the sampling error of the estimated variance components.
+
+```{r cf-power-table}
+arms_order <- c('XS', 'DBC', 'DBCL', 'XO', 'RCT1_exact', 'RCT1_r08',
+                'RCT8_r08')
+pt <- do.call(cbind, lapply(effects[-1], function(b)
+  sapply(arms_order, function(a) pw(a, b))))
+colnames(pt) <- paste0('$\\beta_D = ', effects[-1], '$')
+pt <- data.frame(Arm = gsub('_', '\\\\_', arms_order), round(pt, 3),
+                 check.names = FALSE)
+tab(pt, 'Closed-form power at a half-life of 0.2 week and 35 participants (stored closed form of paper 04). XO is an oracle.', scale = FALSE,
+    row.names = FALSE)
+```
+
+Table \@ref(tab:cf-power-table) gives the closed-form power. At $\beta_D = -1$ nightmare per week the power of the schedule-exclusion rule XS is `r fmt(pw('XS', -1))`. The one-visit comparator with an error-free covariate has `r fmt(pw('RCT1_exact', -1))`. With a covariate of reliability 0.8 it has `r fmt(pw('RCT1_r08', -1))`. The eight-visit comparator has `r fmt(pw('RCT8_r08', -1))`.
+
+```{r cf-se-table}
+se_tab <- data.frame(
+  Arm = gsub('_', '\\\\_', arms_order),
+  SE = sapply(arms_order, function(a) se_of(a)),
+  Obs = sapply(arms_order, function(a) cfv(cf_m1, a, -1, 0.2, 'mean_obs')))
+se_tab$Ratio <- se_tab$SE / se_of('XS')
+names(se_tab) <- c('Arm', 'SE of the effect',
+                   'Analyzed observations per participant',
+                   'SE relative to XS')
+tab(se_tab, 'Closed-form standard error of the effect estimate and mean analyzed observations per participant (stored closed form of paper 04).',
+    scale = FALSE, digits = c(0, 3, 1, 2), row.names = FALSE)
+```
+
+Table \@ref(tab:cf-se-table) separates the sources of the difference. The standard error of RCT1_exact is `r fmt(se_of('RCT1_exact') / se_of('XS'))` times that of XS. The standard error of RCT8_r08 is `r fmt(se_of('RCT8_r08') / se_of('XS'))` times that of XS. Giving the parallel-group trial eight visits removes most of the standard-error gap. The N-of-1 arm analyzes six periods per participant under XS and eight under DBC.
+
+```{r cf-hl-table}
+rows <- c('ALL', 'XS', 'DBC', 'DBCL', 'XO')
+s1_tab <- do.call(rbind, lapply(c(0.2, 0.5, 1, 2), function(h) {
+  data.frame(`$t_{1/2}$` = h, Rule = rows,
+    Bias = sapply(rows, function(a) s1v(a, h, 'bias')),
+    Power = sapply(rows, function(a) s1v(a, h, 'power')),
+    Coverage = sapply(rows, function(a) s1v(a, h, 'coverage')),
+    Periods = sapply(rows, function(a) s1v(a, h, 'mean_obs')),
+    check.names = FALSE)
+}))
+tab(s1_tab, 'Closed-form bias, power and 95\\% coverage by rule and true half-life at $\\beta_D = -1$ (stored closed form of paper 04). Periods is the mean number analyzed per participant. XO is an oracle.',
+    digits = c(1, 0, 3, 3, 3, 1), row.names = FALSE)
+```
+
+Carryover changes the bias of each rule. At a half-life of 0.2 week, XS has bias `r fmt(s1v('XS', 0.2, 'bias'), 3)`. At one week it has bias `r fmt(s1v('XS', 1, 'bias'))` and coverage `r fmt(s1v('XS', 1, 'coverage'))`. The rule DBC assumes 0.2 week and has bias `r fmt(s1v('DBC', 1, 'bias'), 3)` at one week. The oracle XO is unbiased at every half-life because it drops the contaminated periods. At one week it analyzes `r fmt(s1v('XO', 1, 'mean_obs'), 1)` periods and has power `r fmt(s1v('XO', 1, 'power'))`, against `r fmt(s1v('XS', 1, 'power'))` for XS. No rule that a trial can apply is both unbiased and well powered at a half-life of one week or longer without a longer washout.
+
+The closed form has been derived for the linear DGP only. We have not checked whether it extends to graded coupling and separable AR(1) correlation with $\rho = 0.7$, and we make no claim that it does. [RERUN R7: restate the closed form on the base DGP, or check that it extends, and validate by simulation.] [RERUN R10: rerun the production run of paper 04 with the base parameter set as a second cell grid.]
+
+# Simulation design
+
+We follow the ADEMP structure of Morris et al. [@morris2019simulation]. The aims are to describe power for the treatment main effect as one factor departs from a baseline, to find the regimes in which the Hybrid has more or less power than a parallel group on the same estimand, and to report Type I error, bias and standard-error calibration for every design.
+
+**Paper 04 engine.** Each cell has $n_{\mathrm{sim}} = `r n_sim`$ replicates. At this size the Monte Carlo standard error (MCSE) of a power near 0.75 is 0.010 and of a rejection rate near 0.05 it is 0.005. The M1 effect sweep has $\beta_D \in \{0, -0.5, -1, -2\}$ at a half-life of 0.2 week. The S1 half-life sweep has half-lives of 0, 0.5, 1 and 2 weeks at $\beta_D = -1$. One L'Ecuyer-CMRG chain gives every replicate its own stored stream. Inference uses containment degrees of freedom and CR2 with Satterthwaite degrees of freedom.
+
+**Paper 05 engine.** The Hybrid has an open-label phase at weeks 4 and 8 with expectancy $\eta_t = 1$, a blinded discontinuation phase at weeks 9 to 12 and a blinded crossover at weeks 16 and 20 with $\eta_t = 0.5$. The parallel group is blinded throughout and has two arms. The design RCT-OL is the parallel group with $\eta_t = 1$ at every visit, which quantifies the effect of the blinding assumption for the comparator. The design Compact2 is a two-path schedule of eight weekly visits and appears only in the effect-size sweep. The Hybrid is analyzed with a mixed model that has a random intercept, `corCAR1` residual correlation, linear time, the exposure indicator $D_{bc}$ and expectancy, and the baseline row. The parallel group is analyzed by ANCOVA: the follow-up mean regressed on arm and baseline score. Table \@ref(tab:sweeps) lists the sweeps reported here.
+
+```{r sweeps}
+sw <- data.frame(
+  Sweep = c('S1', 'S2', 'S3', 'S4', 'S7', 'S8', 'S10', 'S12'),
+  Axis = c('Mean drug response on drug', 'Carryover half-life, by assumed half-life',
+           'Decay form, by assumed half-life', 'Heterogeneity SD',
+           'Total N', 'AR(1) correlation per week',
+           'Biomarker correlation by encoding and half-life',
+           'Null effect, four configurations'),
+  Replicates = vapply(c(1, 2, 3, 4, 7, 8, 10, 12), reps_of, integer(1)),
+  stringsAsFactors = FALSE)
+tab(sw, 'Sweeps of paper 05 reported in this paper. Replicates are per cell.',
+    scale = FALSE, row.names = FALSE)
+```
+
+The baseline is $N = `r BASE_N`$, a mean drug response on drug of `r BASE_DELTA` units, a carryover half-life of 3 days with exponential decay, serial correlation 0.3 per week, no heterogeneity, a biomarker correlation of 0.3 under the correlation encoding, and an assumed half-life of 0.2 week. Sweeps S5, S6, S9 and S11 of paper 05 are not reported here. Sweeps S5 and S11 are candidates for a supplement. Sweeps S6 and S9 concern the alternating design only.
+
+The study has no dropout and no missing data. A cell is feasible when its covariance matrix is positive definite. The engine drops an infeasible cell and does not repair it. The Hybrid is infeasible at $\rho = 0.9$ in S8.
+
+# Validation
+
+We checked the closed form, the null behavior of every arm and the calibration of the model-based standard error before comparing designs.
+
+## Closed form against simulation
+
+The simulation of paper 04 ran `r fn(n_fits)` fits in eight cells, of which `r n_fail` failed. The failures were in XS or XO, and each cell kept at least `r fn(min(ssum$n_ok))` replicates per arm. At $\beta_D = -1$ and a half-life of 0.2 week, every arm was within `r fmt(max(abs(agree$z)), 1)` MCSE of the closed-form power. Table \@ref(tab:agree) gives the comparison. The simulated power of each N-of-1 rule was below the closed form, by `r fmt(min(nof1_gap), 3)` to `r fmt(max(nof1_gap), 3)`. The five rules are fitted to the same data, so these differences are not independent. Their direction is consistent with the sampling error of the variance components, which the closed form ignores. We did not test that explanation. The mean model standard error was within `r fmt(max(abs(agree$mean_se_c / agree$cf_se - 1)) * 100, 1)`% of the closed-form standard error for every arm.
+
+```{r agree}
+ag <- agree[, c('arm', 'power_c', 'power_c_mcse', 'cf_power', 'mean_se_c',
+                'cf_se', 'z')]
+ag$arm <- gsub('_', '\\\\_', ag$arm)
+names(ag) <- c('Arm', 'Power, sim.', 'MCSE', 'Power, closed form',
+               'Mean model SE', 'SE, closed form', 'z')
+tab(ag, 'Simulation against closed form at $\\beta_D = -1$ and half-life 0.2 week (stored run of paper 04, 2,000 replicates). The column z is the simulated minus the closed-form power, divided by the MCSE.',
+    digits = 3, row.names = FALSE)
+```
+
+## Null behavior
+
+In the paper 04 engine, the Type I error ranged from `r fmt(min(null_c$power_c), 3)` to `r fmt(max(null_c$power_c), 3)` across the eight arms with containment-df inference. The MCSE of each rate is about `r fmt(mean(null_c$power_c_mcse), 3)`. With CR2 and Satterthwaite df the N-of-1 rules ranged from `r fmt(min(null_r$power_r), 3)` to `r fmt(max(null_r$power_r), 3)`.
+
+In the paper 05 engine, the parallel-group ANCOVA held its size. Its pooled Type I error over the four null configurations of S12 was `r pm(p12('RCT', 'rate'), p12('RCT', 'mcse'))`. Its $\kappa$, the mean model standard error over the empirical standard deviation, lay between `r f3(k12('RCT')[1])` and `r f3(k12('RCT')[2])`. The Hybrid was slightly anticonservative. Its pooled Type I error was `r pm(p12('Hybrid', 'rate'), p12('Hybrid', 'mcse'))`, and its $\kappa$ lay between `r f3(k12('Hybrid')[1])` and `r f3(k12('Hybrid')[2])`. The S1 null cell gave the Hybrid a rejection rate of `r pm(b1('Hybrid', 'power', 0), b1('Hybrid', 'mcse_power', 0))` and $\kappa$ of `r f3(b1('Hybrid', 'kappa', 0))`. A model standard error that is up to 7 percent too small is a plausible cause of part of the excess. We did not simulate this explanation.
+
+Table \@ref(tab:rctcheck) reports the check of the two parallel-group analyses. The mixed-model analysis of the parallel group, labeled `legacy` in the engine, has a baseline row with one shared linear time term. Its mean null estimate was between `r f3(min(leg_est))` and `r f3(max(leg_est))`, and its Type I error was `r f3(min(leg_rej))` to `r f3(max(leg_rej))`. We use the ANCOVA contrast for every comparison and do not use the legacy analysis.
+
+```{r rctcheck}
+tab(rct_check_table(), 'Parallel-group analyses under the null and the baseline effect in the paper 05 engine. kappa is the mean model SE divided by the empirical SD.')
+```
+
+The engine of paper 05 has no term for the change in mean from baseline to follow-up. The alternating design and the two-period crossover rejected a true null in `r pm(p12('Alt', 'rate'), p12('Alt', 'mcse'))` and `r pm(p12('XO', 'rate'), p12('XO', 'mcse'))` of replicates. Their power is therefore not comparable with the Hybrid, and this paper does not report it. The rerun with a baseline-to-follow-up term, or with visit as a factor, is pending. [RERUN R2: add the baseline row or visit as a factor to the Hybrid and diagnostic-design analyses.] [RERUN R8: null calibration for every arm on the base specification, 5,000 replicates, with MCSE.]
+
+# Power of the Hybrid and the parallel group
+
+All results in this section are from the paper 05 engine unless stated. Each subsection gives the sweep and then the result. The baseline cell recurs in several sweeps with independent draws, so differences between sweeps include Monte Carlo error and comparisons are made within a sweep.
+
+## Effect size and sample size
+
+In the effect-size sweep S1 at a mean drug response of `r BASE_DELTA` units and $N = `r BASE_N`$, power was `r pm(b1('Hybrid', 'power'), b1('Hybrid', 'mcse_power'))` for the Hybrid and `r pm(b1('RCT', 'power'), b1('RCT', 'mcse_power'))` for the parallel group. The open-label parallel group had `r pm(b1('RCT-OL', 'power'), b1('RCT-OL', 'mcse_power'))`. The two-path Compact2 schedule had `r pm(b1('Compact2', 'power'), b1('Compact2', 'mcse_power'))`. The difference between the Hybrid and the parallel group in S1 was `r fmt(b1('RCT', 'power') - b1('Hybrid', 'power'), 3)` in favor of the parallel group.
+
+Pooled over the `r max(pl$k)` sweeps that contain the baseline cell, power was `r pm(plv('Hybrid', 'pooled'), plv('Hybrid', 'mcse'))` for the Hybrid and `r pm(plv('RCT', 'pooled'), plv('RCT', 'mcse'))` for the parallel group. The parallel group had `r fmt(pool_diff, 3)` more power, with an MCSE of `r fmt(pool_diff_mcse, 3)` for the difference.
+
+```{r s7-table}
+s7 <- sm7 |>
+  mutate(cell = sprintf('%.3f (%.3f)', power, mcse_power)) |>
+  select(N, design_name, cell) |>
+  pivot_wider(names_from = design_name, values_from = cell)
+names(s7)[1] <- '$N$'
+tab(s7, 'S7. Power (MCSE) by total N and design, paper 05 engine, 500 replicates per cell.', scale = FALSE)
+```
+
+Table \@ref(tab:s7-table) gives the sample-size sweep. The parallel group reached 0.80 at $N = 35$ with power `r pm(n7('RCT', 35), n7('RCT', 35, 'mcse_power'))`. The Hybrid had `r pm(n7('Hybrid', 35), n7('Hybrid', 35, 'mcse_power'))` at $N = 35$ and reached 0.80 at the next grid value, $N = 60$, with `r pm(n7('Hybrid', 60), n7('Hybrid', 60, 'mcse_power'))`. The grid does not locate the crossing point between 35 and 60. The baseline cell of S7 had a Hybrid power of `r f3(n7('Hybrid', 35))` against `r f3(h2('Hybrid', 3))` for the same nominal cell in S2. The two cells use independent draws.
+
+## Carryover
+
+```{r s2-table}
+s2 <- sm2 |>
+  filter(abs(analysis_t1half - 0.2) < 1e-9) |>
+  mutate(cell = sprintf('%.3f (%.3f)', power, mcse_power)) |>
+  select(halflife_days, design_name, cell) |>
+  pivot_wider(names_from = design_name, values_from = cell)
+names(s2)[1] <- 'Half-life (days)'
+tab(s2, 'S2. Power (MCSE) by data-generating half-life and design at an assumed half-life of 0.2 week, paper 05 engine, 500 replicates per cell.', scale = FALSE)
+```
+
+The sweep S2 varied the data-generating half-life from 0 to 14 days and crossed it with assumed half-lives of 0 and 0.2 week. As the half-life rose from 0 to 14 days, Hybrid power at the assumed half-life of 0.2 week fell from `r pm(h2('Hybrid', 0), h2('Hybrid', 0, col = 'mcse_power'))` to `r pm(h2('Hybrid', 14), h2('Hybrid', 14, col = 'mcse_power'))`. The power of the parallel group stayed between `r f3(min(sm2$power[sm2$design_name == 'RCT']))` and `r f3(max(sm2$power[sm2$design_name == 'RCT']))`. Table \@ref(tab:s2-table) gives the cells. The two assumed half-lives changed Hybrid power by at most `r f3(max(abs(sapply(unique(sm2$halflife_days), function(h) h2('Hybrid', h, 0.2) - h2('Hybrid', h, 0)))))`. S2 does not include the data-generating half-life as an analysis value. The share of the loss above 3 days that a correct analysis half-life would recover is therefore not estimated. [RERUN R4: add the data-generating half-life as an analysis option across S2.]
+
+```{r s3-range}
+d3 <- sm3 |> filter(design_name == 'Hybrid')
+rng3 <- d3 |> group_by(analysis_t1half) |>
+  summarise(lo = min(power), hi = max(power), .groups = 'drop')
+g3 <- d3 |> select(decay_form, analysis_t1half, power) |>
+  pivot_wider(names_from = analysis_t1half, values_from = power,
+              names_prefix = 'a')
+gain3 <- g3[['a0.428571']] - g3[['a0']]
+```
+
+The sweep S3 replaced the exponential decay by linear, Weibull ($k = 0.8$ and $1.5$) and power forms with the same half-life. At an assumed half-life of 0.2 week, Hybrid power ranged from `r f3(rng3$lo[abs(rng3$analysis_t1half - 0.2) < 1e-9])` to `r f3(rng3$hi[abs(rng3$analysis_t1half - 0.2) < 1e-9])` across the five forms. Building the exposure indicator at the data-generating half-life of 3 days, in place of the binary indicator, changed Hybrid power by `r f3(min(gain3))` to `r f3(max(gain3))` across the forms. These are paired comparisons on the same datasets.
+
+# Heterogeneity, serial correlation and biomarker encoding
+
+## Treatment heterogeneity
+
+In the sweep S4, each participant draws $v_i \sim \mathcal N(0, \tau^2)$ and the drug response is shifted by $v_i \Psi_{it}$, where $\Psi_{it}$ is the mean drug response divided by its asymptote. As $\tau$ rose from 0 to 1, parallel-group power fell from `r pm(t4('RCT', 0), t4('RCT', 0, 'mcse_power'))` to `r pm(t4('RCT', 1), t4('RCT', 1, 'mcse_power'))`. Hybrid power fell from `r pm(t4('Hybrid', 0), t4('Hybrid', 0, 'mcse_power'))` to `r pm(t4('Hybrid', 1), t4('Hybrid', 1, 'mcse_power'))`. At $\tau = 1$ the $\kappa$ of the Hybrid was `r f3(t4('Hybrid', 1, 'kappa'))` and its coverage `r f3(t4('Hybrid', 1, 'coverage'))`. The model has no random slope for $D_{bc}$, so the model-based standard error understates the variability under heterogeneity. The Hybrid power under heterogeneity is therefore likely overstated.
+
+The heterogeneity is scaled by each design's asymptote, and the asymptote differs by design at the matched estimand. The effective heterogeneity SD at the mean on-drug visit is smaller for the Hybrid than for the parallel group. S4 therefore does not compare the designs at the same heterogeneity. [RERUN R5: rerun S4 with a random slope for the drug indicator or CR2, with $\tau$ defined on the scale of the estimand.]
+
+## Serial correlation
+
+In S8, parallel-group power fell from `r pm(r8('RCT', 0), r8('RCT', 0, 'mcse_power'))` at $\rho = 0$ to `r pm(r8('RCT', 0.9), r8('RCT', 0.9, 'mcse_power'))` at $\rho = 0.9$. Hybrid power was `r pm(r8('Hybrid', 0), r8('Hybrid', 0, 'mcse_power'))` at $\rho = 0$ and `r pm(r8('Hybrid', 0.7), r8('Hybrid', 0.7, 'mcse_power'))` at $\rho = 0.7$. The Hybrid was infeasible at $\rho = 0.9$ and the cell is absent. The base specification uses $\rho = 0.7$, and the baseline of paper 05 uses $\rho = 0.3$. The S8 cell at 0.7 is the only Hybrid cell at the base correlation, and it keeps the other departures of Table \@ref(tab:depart). [RERUN R6: rerun S8 on the base specification.]
+
+## Biomarker correlation and encoding
+
+```{r s10-table}
+s10 <- sm10 |>
+  filter(halflife_days == 0) |>
+  mutate(cell = sprintf('%.3f (%.3f)', power, mcse_power),
+         col = paste(design_name, ifelse(dgp_architecture == 'mvn',
+                                         'correlation', 'mean shift'))) |>
+  select(c.bm, col, cell) |>
+  pivot_wider(names_from = col, values_from = cell)
+names(s10)[1] <- '$c_{bm}$'
+tab(s10, 'S10. Main-effect power (MCSE) by biomarker correlation, design and encoding at a half-life of 0 days, paper 05 engine, 500 replicates per cell. Infeasible cells are absent.')
+```
+
+S10 reports main-effect power under both encodings of the biomarker-by-drug structure and makes no claim about the interaction. Under the correlation encoding, main-effect power changed by at most `r f3(max(c(abs(e10('Hybrid', 'mvn', 0.4, 0) - e10('Hybrid', 'mvn', 0, 0)), abs(e10('RCT', 'mvn', 0.4, 0) - e10('RCT', 'mvn', 0, 0)))))` between $c_{bm} = 0$ and $0.4$ at a half-life of 0. Under the mean-shift encoding the biomarker adds participant-level variation to the drug response. Parallel-group power then fell from `r pm(e10('RCT', 'mean_moderation', 0, 0), e10('RCT', 'mean_moderation', 0, 0, 'mcse_power'))` to `r pm(e10('RCT', 'mean_moderation', 0.6, 0), e10('RCT', 'mean_moderation', 0.6, 0, 'mcse_power'))` as $c_{bm}$ rose from 0 to 0.6. The $\kappa$ of the Hybrid under mean shift was `r f3(e10('Hybrid', 'mean_moderation', 0.6, 0, 'kappa'))` at $c_{bm} = 0.6$. The MCSE of each cell is at most `r f3(max(sm10$mcse_power))`. [RERUN R6: rerun S10 on the base specification.]
+
+# Discussion
+
+## Why the sign of the design difference depends on the design
+
+The two parts of this paper give different signs. In the paper 04 engine, the closed-form power of XS is `r fmt(pw('XS', -1))` and that of the eight-visit parallel group is `r fmt(pw('RCT8_r08', -1))`. The simulated paired difference was `r fmt(pd('XS', 'RCT8_r08'), 3)` (MCSE `r fmt(pd('XS', 'RCT8_r08', 'mcse'), 3)`) in favor of the multi-crossover. In the paper 05 engine, the parallel group had `r fmt(pool_diff, 3)` more power than the Hybrid, with an MCSE of `r fmt(pool_diff_mcse, 3)`.
+
+The comparators and the DGPs differ. Paper 04 uses a randomized crossover with eight periods, a linear DGP, no placebo response, no heterogeneity and no period effect. Paper 05 uses the Hybrid, whose open-label visits carry expectancy, with a three-component Gompertz response and carryover that compounds. The parallel group of paper 04 has a covariate of reliability 0.8. The parallel group of paper 05 has the observed baseline score. Several of these differences could produce the sign change, and we have not separated them. The merged claim is therefore narrower than either paper's own conclusion. We cannot say that aggregated N-of-1 designs have more power in general. In the linear DGP, most of the apparent N-of-1 advantage reflects the number of observations per participant. In the engine of paper 05, the Hybrid had no advantage at $N = 35$. [RERUN R9: reconcile papers 04 and 05 in one table with the same estimand, N, carryover rule and design set.]
+
+## What changes power in each design
+
+Carryover lowered the power of the Hybrid and left the parallel group unchanged. In the linear DGP, carryover biased the schedule rule XS by `r fmt(s1v('XS', 1, 'bias'))` at a half-life of one week, and the oracle XO had to drop most periods to avoid that bias. Heterogeneity lowered parallel-group power more than Hybrid power. Serial correlation lowered parallel-group power, and Hybrid power did not fall over the feasible range. The $\kappa$ of the Hybrid under heterogeneity was `r f3(t4('Hybrid', 1, 'kappa'))`, so its apparent robustness to heterogeneity may be a property of an anticonservative standard error.
+
+## Limits
+
+The principal limit is that no stored number comes from the base specification. The engine of paper 05 has no baseline-to-follow-up term, compounds carryover, uses cross-component correlations of 0.1 and 0.05, and a serial correlation of 0.3. The engine of paper 04 has a linear DGP with no placebo response. A rerun on the base specification could change the sign of the design difference. The difference of `r fmt(pool_diff, 3)` is small against its MCSE of `r fmt(pool_diff_mcse, 3)`, and compounded carryover lowers Hybrid power more than anchored carryover would. [RERUN R1: port the engine DGP to the base specification with $\rho = 0.7$, $c_1 = 0.2$, anchored carryover, weeks and a stop on non-positive-definite matrices.] [RERUN R3: rerun S1, S2, S3 and S7 on the base specification with CR2.]
+
+Other limits apply. The effect is the mean drug response on drug, matched across designs. A planner who holds the drug and dose fixed would find that the designs differ in exposure, and the comparison here does not apply. The parallel group has 17 or 18 participants per arm. The Wald tests at $N = 35$ use containment degrees of freedom, and the Hybrid $\kappa$ of `r f3(b1('Hybrid', 'kappa', 0))` in the S1 null cell suggests a small-sample correction is needed. The closed form ignores the sampling error of the variance components. The study has no dropout. The designs not evaluated are the single-participant N-of-1, the open-label-only design, multi-cycle designs with more than two periods per sequence and sequential designs.
+
+# Conclusions
+
+We reach three conclusions from stored results of the two engines. None is established on the base specification.
+
+1. In the linear DGP at 35 participants, a randomized multi-crossover has higher power than a one-visit parallel group mainly because it observes each participant several times. Matching the number of visits removes most of the standard-error gap, and the remaining advantage depends on the carryover rule.
+2. In the engine of paper 05 at the matched estimand and $N = 35$, the Hybrid had `r fmt(pool_diff, 3)` less power than the parallel group (MCSE `r fmt(pool_diff_mcse, 3)`). Carryover lowered Hybrid power and heterogeneity lowered parallel-group power more.
+3. A comparison of N-of-1 and parallel designs needs a common estimand, an analysis with checked null behavior for every arm, and a rule for infeasible covariance matrices. The reruns listed below are needed before the sign of the difference can be reported as a result of the base specification.
+
+# Availability and rerun markers
+
+The Rmd runs no simulation. The numbers are computed from the stored files named in the status comment of the source. The stored paper 05 artifacts record `git_rev` as missing, because the host container had no git metadata. [RERUN R11: store the engine version, commit and package versions in every artifact.] [RERUN R12: confirm that `check-pilot.R` and `00-smoke-test.R` pass after the changes of R1 to R3.]
+
+```{r markers}
+mk <- tibble::tribble(
+  ~Marker, ~Rerun, ~`Sections affected`,
+  'R1', 'Port the engine DGP to the base specification', 'Setting, Discussion',
+  'R2', 'Baseline row or visit as a factor in the Hybrid and diagnostic designs', 'Validation',
+  'R3', 'Rerun S1, S2, S3 and S7 on the base specification with CR2', 'Discussion',
+  'R4', 'Data-generating half-life as an analysis option across S2', 'Power',
+  'R5', 'S4 with random slope or CR2, and $\\tau$ on the estimand scale', 'Heterogeneity',
+  'R6', 'S8 and S10 on the base specification', 'Serial correlation, encoding',
+  'R7', 'Closed form on the base DGP and validation', 'Closed-form power',
+  'R8', 'Null calibration for every arm, 5,000 replicates', 'Validation',
+  'R9', 'One reconciliation table for papers 04 and 05', 'Discussion',
+  'R10', 'Paper 04 production run with the base parameter set', 'Closed-form power',
+  'R11', 'Engine version, commit and package versions in every artifact', 'Availability',
+  'R12', 'Regression checks after the changes', 'Availability')
+tab(mk, 'Rerun markers in this draft. Each marker names a rerun of docs/99. None has been run.')
+```
+
+# Glossary
+
+- **ALL, XS, DBC, DBCL, XO.** The five N-of-1 analysis rules of Table \@ref(tab:rules).
+- **Analysis half-life $t_{1/2}^a$.** The half-life the analysis assumes when it builds $D_{bc}$. The policy value is 0.2 week.
+- **$D_{bc}$.** The drug indicator extended by the carryover fraction in off-drug periods after exposure.
+- **$\Delta_{\mathrm{on}}$.** The realized estimand, the mean drug response over the on-drug follow-up visits of a design.
+- **Expectancy $\eta_t$.** The probability that the participant is on drug at visit $t$ by design. It is 1 at open-label visits and 0.5 at blinded visits.
+- **Hybrid.** Open-label titration, blinded discontinuation and a brief blinded crossover, with four paths and eight visits.
+- **$\kappa$.** The mean model-based standard error divided by the empirical standard deviation of the estimates.
+- **MCSE.** Monte Carlo standard error.
+- **RCT, RCT-OL.** The parallel group with blinded expectancy 0.5, and with open-label expectancy 1.
+- **RCT1_exact, RCT1_r08, RCT8_r08.** The parallel-group comparators of paper 04.
+- **$\tau$.** The standard deviation of participant-level heterogeneity of the drug effect.
+
+# Declarations
+
+**Ethics approval and consent to participate.** Not applicable. No human participants were studied.
+
+**Competing interests.** The authors declare no competing interests.
+
+**Funding.** This work received no specific funding.
+
+**Authors' contributions.** To be completed by the author team before submission.
+
+# References
+
+::: {#refs}
+:::

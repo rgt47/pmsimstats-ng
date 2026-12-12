@@ -6,21 +6,24 @@ header-includes:
   - \floatplacement{table}{H}
 ---
 
-# Should Paper 02 Recommend A5 in Place of A4? A Review of the Question {.unlisted .unnumbered}
+# Should Paper 02 Recommend A4b in Place of A4? A Review of the Question {.unlisted .unnumbered}
 *2026-12-05 09:10 PST*
 
 **Author.** pmsimstats team
 
 **Purpose.** Paper 02 recommends A4 for the test of the
-biomarker-by-treatment interaction in a Hybrid trial. A5 is A4 with one
+biomarker-by-treatment interaction in a Hybrid trial. A4b is A4 with one
 baseline row per patient added to the outcome data (`docs/77`,
-`docs/86`). The proposal is to change the recommendation from A4 to A5
+`docs/86`). The proposal is to change the recommendation from A4 to A4b
 because the power gain is substantial. This note reviews the evidence
 for and against the change and states what the change would require.
 
-**Status.** Exploratory. Paper 02's text is unchanged. The label A5 is
-temporary. The first draft of this note was written from the author's
-earlier answer to the same question. It was then checked by an
+**Status.** Exploratory. Paper 02's text is unchanged. This note first
+called A4 with the baseline row A5. The label A4b replaced A5 on
+2026-12-11, because paper 02 and `NOTATION.md` use A4b and reserve A5
+for A4 plus the expectancy terms. The file name keeps the old label.
+The variant A5s is now A4bs. The first draft of this note was written
+from the author's earlier answer to the same question. It was then checked by an
 independent referee review (a separate agent given the question and the
 evidence, not the draft or any opinion), and corrected. Section 6 gives
 the points of that review. The agent's recomputed numbers are marked
@@ -45,22 +48,22 @@ We agree with the direction and not yet with the change.
    4). In a reduced run (Hybrid, $N = 70$, Table 4a) the gain stayed at
    +0.04 to +0.07 for $\rho$ of 0.5 and 0.7, and was +0.03 to +0.04
    at $\rho = 0.9$, with size at nominal.
-3. Freeing the biomarker coefficient at baseline (A5s) removes the gain,
+3. Freeing the biomarker coefficient at baseline (A4bs) removes the gain,
    and using the baseline as a covariate (A4c) gives none (Section 3.9).
-   The gain of A5 appears to come from the assumption that the biomarker
+   The gain of A4b appears to come from the assumption that the biomarker
    has the same main effect at baseline as at later visits. That holds
    in the simulation by construction and is untested in real data.
 4. When 80 to 90 percent of the natural-course and placebo-belief
-   variance is persistent per patient, A5 and A5s lose 5 to 10 points of
+   variance is persistent per patient, A4b and A4bs lose 5 to 10 points of
    power against A4 (Section 3.10; supportive, not decisive, with 300
    trials per cell). The covariate version stays level with A4.
-5. The evidence for A5 is narrower than the evidence on which paper 02
+5. The evidence for A4b is narrower than the evidence on which paper 02
    recommends A4. Four checks are missing (Section 5).
-6. When the drug response is titrated (a 2 or 5 week dose ramp) A5 is at
+6. When the drug response is titrated (a 2 or 5 week dose ramp) A4b is at
    least as powerful as A4 in every cell tested, with the largest gain
    (+0.11 at $N = 70$) under the 5-week ramp (Section 3.11). A replication
    gave +0.03 to +0.04 for the same cells without persistence, and the
-   ramp did not protect A5 when the deviations were mostly persistent
+   ramp did not protect A4b when the deviations were mostly persistent
    (Section 3.12).
 7. The row helps every rung of the ladder, not only A4: A0b, A2b, A3b
    and A4b gain 4 to 17 points over A0, A2, A3 and A4 with a noise-free
@@ -69,7 +72,7 @@ We agree with the direction and not yet with the change.
    (Section 2.4). This argues for carrying the row through the whole
    ladder, in one pass, once the baseline question is settled.
 8. Our recommendation is a staged one. Run the four checks. If they
-   hold, make A5 the recommended analysis for a trial with a
+   hold, make A4b the recommended analysis for a trial with a
    pre-exposure baseline assessment, and keep A4 as the analysis for a
    trial without one. Sections 6 and 7 give the wording we would use now and
    the wording we would use after the checks.
@@ -81,16 +84,16 @@ ML-AIC over $\{0.25, 0.5, 1, 2\}$ weeks on the model without the
 interaction. The model is refitted by REML and the interaction is
 tested with a CR2 standard error and Satterthwaite degrees of freedom.
 
-**A5.** A4 fitted to data that include one extra row per patient:
+**A4b.** A4 fitted to data that include one extra row per patient:
 $Y = BL$, $t = 0$, and $D_b = D_{bc} = t_{sd} = 0$. The row enters the
 half-life selection and the final fit.
 
-**The decision rule set before the runs.** A5 is superior in a family
+**The decision rule set before the runs.** A4b is superior in a family
 if its paired power gain is positive and its size is no worse.
 
-## 2. The case for A5
+## 2. The case for A4b
 
-**2.1 Power with an noise-free baseline.** A5 gains in every family covered
+**2.1 Power with an noise-free baseline.** A4b gains in every family covered
 (`docs/86`, Table 1): 17.1 points on the base grid, 6.8 under
 misspecified decay, 4.1 under serial correlation, 12.5 under dropout
 and 10.0 under a patient slope. Of 57 alternative cells, 52 gain more
@@ -98,7 +101,7 @@ than 2 paired SE and none lose.
 
 **2.2 Size.** No family shows a size difference from A4 beyond 2 paired
 SE with an noise-free baseline. The SE-to-SD ratio is at least as close to 1
-for A5 as for A4 in 9 of 10 groupings.
+for A4b as for A4 in 9 of 10 groupings.
 
 **2.3 The gain is not specific to one design.** Table 1 gives the gain
 by design and sample size on the base grid. Every design gains. OL+BDC,
@@ -113,7 +116,7 @@ with the fewest off-drug visits, gains most.
 | OL+BDC | 35 | 0.246 | +0.131 | +0.091 | +0.026 | -0.027 |
 | OL+BDC | 70 | 0.460 | +0.206 | +0.156 | +0.069 | -0.027 |
 
-: Table 1. Family 1 (base grid). Power of A5 minus power of A4, mean
+: Table 1. Family 1 (base grid). Power of A4b minus power of A4, mean
 over the four alternative cells of each design and $N$, by baseline
 noise multiple $m$. These means are over all alternative cells, not
 the reference alternative of `docs/86`, and carry no SE here.
@@ -135,8 +138,8 @@ pivots only post-baseline time points, and not to have been a design
 choice. Paper 02's text also says that the companion paper on
 prognostic biomarkers analyzes the baseline visit; we did not check
 that in code. We checked only `implementations/original`. The published
-model also includes the expectancy term $D_e$, which A4 and A5 do not,
-so A5 is not the published analysis. Adopting A5 would remove one
+model also includes the expectancy term $D_e$, which A4 and A4b do not,
+so A4b is not the published analysis. Adopting A4b would remove one
 difference, not all.
 
 **2.5 Estimation.** On the base grid, `docs/77` reports that the bias
@@ -165,7 +168,7 @@ gives the result.
 | 4 Dropout | 0.507 | +0.125 | +0.109 | +0.060 | 0.000 | 1.5 |
 | 5 Patient slope | 0.737 | +0.100 | +0.074 | +0.015 | -0.065 | 1.1 |
 
-: Table 2. Power of A5 minus power of A4 at the reference alternative,
+: Table 2. Power of A4b minus power of A4 at the reference alternative,
 paired (SE 0.008 to 0.013). The values describe one artificial
 perturbation (independent noise); they are not estimates for a
 realistic baseline. Family 1 pools the base grid's three
@@ -175,7 +178,7 @@ The break-even $m$ is a linear interpolation between the two
 neighboring levels and is approximate.
 
 The gain falls steadily with $m$. Beyond the break-even point the row
-costs power. A recommendation of A5 without a statement about how the
+costs power. A recommendation of A4b without a statement about how the
 baseline behaves would therefore be wrong for some trials.
 
 **3.2 Strong serial correlation removes the gain.** Family 3 pools
@@ -202,9 +205,9 @@ $t = 0$ row to correlate with the first visit. A real baseline would
 probably share some state fluctuation with visit 1, so the loss at
 $\rho = 0.9$ may be overstated. The practical point stands without
 either explanation: under strong
-serial correlation A5 offers nothing and risks a loss.
+serial correlation A4b offers nothing and risks a loss.
 
-**3.3 The baseline row is treated as an ordinary visit.** A5 assumes
+**3.3 The baseline row is treated as an ordinary visit.** A4b assumes
 that the baseline observation has the same residual variance as the
 other visits and lies on the same serial-correlation path. In the
 simulation it has none of the visit-level components. A real baseline
@@ -218,10 +221,10 @@ entry criterion on severity. Section 4 describes the test that would.
 
 **3.4 The evidence is narrower than A4's.** Paper 02 supports A4 with
 a size comparison against the oracle in six families, including the
-independent-seed run (family S) and the large-$N$ size cells. A5 has
+independent-seed run (family S) and the large-$N$ size cells. A4b has
 not been run in either. The paper's central size statement (within one
 or two paired SE of the oracle at the true half-life) has no
-counterpart for A5, because the oracle with the baseline row was run
+counterpart for A4b, because the oracle with the baseline row was run
 on the base grid only (`docs/77`).
 
 **3.5 A prognostic biomarker is untested.** Every cell here has a
@@ -230,15 +233,15 @@ severity, the row adds a direct association between the biomarker and
 the outcome at $t = 0$. Its effect on size is unknown. The companion
 paper handles that case with a different model.
 
-**3.6 The comparison was made after the fact.** A5 was examined
+**3.6 The comparison was made after the fact.** A4b was examined
 because the first result (`docs/77`) was favorable. The study is
 exploratory throughout, so this is not disqualifying. It is a reason
 to ask for the same breadth of evidence that A4 received.
 
-**3.7 A5 is the simplest way to add the row, not necessarily the best.**
+**3.7 A4b is the simplest way to add the row, not necessarily the best.**
 Adding an unbiased observation to a correctly weighted model cannot
 reduce information. The losses at $m = 1$ to 1.5 therefore indicate
-that A5's working model, with one residual variance and a `corCAR1`
+that A4b's working model, with one residual variance and a `corCAR1`
 structure extended to $t = 0$, cannot down-weight a row whose variance
 differs from a visit's. A model with a separate residual variance for
 the baseline row (for example `nlme::varIdent`) is the natural
@@ -250,7 +253,7 @@ mechanism is inferred, not tested.
 ladder in paper 02 adds one feature at a time, all without the baseline
 row. `docs/77` shows that the row changes the comparison between
 rungs: A4 exceeds A2 by 5.9 points with the row and by about 2 points
-without it. A5 as a final rung would be compared with rungs that lack
+without it. A4b as a final rung would be compared with rungs that lack
 the row. A sound presentation would cross the row with rungs A2 to A4
 in every family. That work was done for the base grid only.
 
@@ -258,7 +261,7 @@ in every family. That work was done for the base grid only.
 
 Two variants separate the information in the baseline from the model
 restriction that the row imposes. In the row coding the biomarker main
-effect is shared by the baseline row and the post-baseline rows. A5s
+effect is shared by the baseline row and the post-baseline rows. A4bs
 frees it by adding a term for the biomarker at baseline only
 (`bm:bl0`), so the baseline row no longer constrains the biomarker
 coefficient. A4c does not add a row. It adds the patient's baseline as
@@ -268,7 +271,7 @@ trials). The guard passed: A4 refit on the same trials matched the
 stored A4 draws exactly in 1,840 of 1,840 trials. We ran each variant
 with the noise-free baseline and with the independent noise of $m = 1$.
 
-| Family | A5 noise-free | A5s noise-free | A4c noise-free | A5 $m=1$ | A5s $m=1$ | A4c $m=1$ |
+| Family | A4b noise-free | A4bs noise-free | A4c noise-free | A4b $m=1$ | A4bs $m=1$ | A4c $m=1$ |
 |:--|--:|--:|--:|--:|--:|--:|
 | 1 | +0.171 | +0.003 | +0.005 | +0.066 | +0.001 | +0.002 |
 | 2 | +0.068 | -0.012 | 0.000 | +0.026 | -0.005 | -0.003 |
@@ -277,22 +280,22 @@ with the noise-free baseline and with the independent noise of $m = 1$.
 | 5 | +0.100 | -0.032 | -0.007 | +0.015 | -0.020 | -0.008 |
 
 : Table 3b. Power minus the power of A4 at the reference alternative,
-by family (paired on the trial). Standard errors of the A5s and A4c
-differences are 0.002 to 0.007; those of A5 are 0.008 to 0.011.
+by family (paired on the trial). Standard errors of the A4bs and A4c
+differences are 0.002 to 0.007; those of A4b are 0.008 to 0.011.
 
 Size of every variant is within 0.015 of the size of A4 in all five
-families (largest: A5 at $m = 1$, family 2, $-0.0135$).
+families (largest: A4b at $m = 1$, family 2, $-0.0135$).
 
 Three observations follow.
 
-1. Freeing the biomarker at baseline removes the gain. A5s is within
+1. Freeing the biomarker at baseline removes the gain. A4bs is within
    about one standard error of A4 in family 1 and slightly below it in
    families 2 to 5 (by 0.010 to 0.032; the family 5 difference is about
    four standard errors).
 2. The covariate version gives no gain either. A4c is within two
    standard errors of A4 in every family, with the noise-free baseline and
    with noise.
-3. The gain of A5 therefore appears to come from the restriction that
+3. The gain of A4b therefore appears to come from the restriction that
    the biomarker has the same main effect at baseline as at later
    visits, and not from information in the baseline about the
    interaction. This agrees with `docs/45` Section 6, where freeing the
@@ -301,15 +304,15 @@ Three observations follow.
    simulation by construction. Whether it holds in a real trial is an
    assumption that the simulation cannot test.
 
-We infer the mechanism from the contrast between A5 and A5s; we did not
+We infer the mechanism from the contrast between A4b and A4bs; we did not
 isolate it with a further experiment. The result strengthens the case
 against changing now, because the large gain is a gain from an
 assumption. It also changes check 2 of Section 5 (below): the variant
-to beat is A5s or A4c, and neither beats A4.
+to beat is A4bs or A4c, and neither beats A4.
 
 ### 3.10 A persistent natural-course deviation (persistent-nuisance run)
 
-Section 3.9 traces the gain of A5 to the assumption that the patient's
+Section 3.9 traces the gain of A4b to the assumption that the patient's
 level is shared between the baseline row and the later rows. A direct test
 makes part of the natural-course (`tv`) and placebo-belief (`pb`)
 deviation fixed per patient. All components are zero at baseline, so such a
@@ -323,7 +326,7 @@ the `gxn1` separable-AR(1) graded construct with the published constants.
 This is not the paper 02 driver's DGP, and its power level is lower (0.15
 to 0.60), so the numbers do not compare directly with Tables 1 to 3b.
 
-| $f$ | $N$ | A4 power | A5 | A5s | A4c |
+| $f$ | $N$ | A4 power | A4b | A4bs | A4c |
 |:--|--:|--:|--:|--:|--:|
 | 0 | 35 | 0.154 | +0.030 (0.017) | +0.023 (0.015) | +0.003 (0.008) |
 | 0 | 70 | 0.390 | +0.037 (0.023) | 0.000 (0.022) | -0.003 (0.009) |
@@ -335,25 +338,25 @@ to 0.60), so the numbers do not compare directly with Tables 1 to 3b.
 | 0.9 | 70 | 0.597 | -0.057 (0.025) | -0.060 (0.025) | -0.003 (0.003) |
 
 : Table 3c. Power at $c_{bm} = 0.25$: A4, and the paired difference from A4
-(standard error) for A5, A5s and A4c.
+(standard error) for A4b, A4bs and A4c.
 
-1. With strongly persistent deviations ($f$ = 0.8 to 0.9) A5 and A5s lose 5
+1. With strongly persistent deviations ($f$ = 0.8 to 0.9) A4b and A4bs lose 5
    to 10 points against A4. The losses at $f = 0.9$ are 2 to 4 standard
    errors; at $f = 0.8$ the $N = 70$ losses are about 2.
-2. The pattern is not monotone. There is no loss at $f = 0.5$ for A5, or
+2. The pattern is not monotone. There is no loss at $f = 0.5$ for A4b, or
    at $f = 0.8$ with $N = 35$. With 24 paired comparisons and standard
    errors of 0.02 to 0.03 we regard it as supportive and not decisive.
 3. A4c stays within 0.01 of A4 in every cell.
 4. Size stays between 0.03 and 0.06 for every analysis, so we see no
    inflation or systematic loss of size (Monte Carlo SE about 0.01).
-5. The row changes the half-life that the AIC rule selects. At $f = 0.5$ A5
+5. The row changes the half-life that the AIC rule selects. At $f = 0.5$ A4b
    selects the 2-week candidate in 46 percent of trials against 12 percent
    for A4, and the 0.25-week candidate in 16 percent against 46 percent.
 6. The power of A4 rises with persistence (0.15 to 0.35 at $N = 35$). We
    infer that the fixed part of the deviation is absorbed by the random
    intercept, which leaves less transient noise; we did not test this.
 
-The result supports Section 3.9: A5's advantage depends on the baseline
+The result supports Section 3.9: A4b's advantage depends on the baseline
 row carrying the same patient offset as the later visits, and it becomes a
 loss when natural-course deviations are mostly persistent. It strengthens
 the case for keeping A4, because we have no evidence on the size of the
@@ -371,12 +374,12 @@ the published mean at week 8: the Gompertz reference; a 2-week ramp; a
 5-week ramp (the length used in the PACT trial); and the 5-week ramp through
 a first-order effect compartment with a 2-week time constant. Scripts 70 and
 71, 300 trials per cell, $N$ = 35 and 70, $c_{bm}$ = 0 and 0.25, Hybrid
-design, half-life 0.5 week, the `gxn1` DGP of Section 3.10. A4 and A5 code
+design, half-life 0.5 week, the `gxn1` DGP of Section 3.10. A4 and A4b code
 the drug with the exposure-weighted indicator, which assumes a constant
 effect on drug, so a ramp is a misspecification of the mean structure of
 both analyses; we did not fit a ramp term.
 
-| Drug response | $N$ | A4 power | A5 power | A5 minus A4 (SE) |
+| Drug response | $N$ | A4 power | A4b power | A4b minus A4 (SE) |
 |:--|--:|--:|--:|--:|
 | Gompertz | 35 | 0.223 | 0.240 | +0.017 (0.020) |
 | Gompertz | 70 | 0.353 | 0.420 | +0.067 (0.021) |
@@ -389,11 +392,11 @@ both analyses; we did not fit a ramp term.
 
 : Table 3d. Power at $c_{bm} = 0.25$ by drug-response shape.
 
-1. A5 was at least as powerful as A4 in all eight power cells. The largest
+1. A4b was at least as powerful as A4 in all eight power cells. The largest
    gain, +0.107 for the 5-week ramp at $N = 70$, is about 4.6 standard
    errors.
 2. A4 lost power under the 5-week ramp at $N = 35$ (0.223 to 0.167), while
-   A5 stayed near 0.22. We suspect that the baseline row offsets part of the
+   A4b stayed near 0.22. We suspect that the baseline row offsets part of the
    loss from the misspecified drug indicator; we did not test this.
 3. The gain is not monotone in the ramp length. Averaged over $N$ it is
    about +0.04 for the 2-week ramp, +0.08 for the 5-week ramp and +0.04 for
@@ -403,13 +406,13 @@ both analyses; we did not fit a ramp term.
    difference exceeds 1.7 standard errors, and we see no inflation or loss.
 5. The ratio of the mean model standard error to the SD of the estimate was
    0.87 to 1.01 in every cell.
-6. The half-life rule chose longer values under the ramps, and A5 chose
+6. The half-life rule chose longer values under the ramps, and A4b chose
    longer values than A4 in every variant (the 0.25-week candidate: A4 62
-   percent under Gompertz and 28 percent under the 2-week ramp; A5 49 and 14
+   percent under Gompertz and 28 percent under the 2-week ramp; A4b 49 and 14
    percent). The data-generating half-life is 0.5 week in all cells, and we
    did not examine why the rule overshoots at the ramps.
 
-This result runs against Section 3.10. A5 is not harmed by a titrated drug
+This result runs against Section 3.10. A4b is not harmed by a titrated drug
 response and gains a little, whereas it loses power when the natural-course
 deviation is mostly persistent. Section 3.12 crosses the two conditions
 and replicates the ramp cells without persistence. The ramp gain in
@@ -422,7 +425,7 @@ Sections 3.10 and 3.11 each varied one factor. Scripts 72 and 73 cross the
 drug-response shape (published Gompertz or the 5-week dose ramp) with the
 persistent share $f$ = 0, 0.5, 0.8 and 0.9 of the `tv` and `pb` variance.
 $N$ = 35 and 70, $c_{bm}$ = 0 and 0.25, Hybrid design, half-life 0.5 week,
-300 trials per cell, A4 and A5 on the same trials, new seeds. The Gompertz
+300 trials per cell, A4 and A4b on the same trials, new seeds. The Gompertz
 arm repeats script 68 and serves as the within-script control. The
 persistence applies to `tv` and `pb` only, not to the drug response.
 
@@ -433,17 +436,17 @@ persistence applies to `tv` and `pb` only, not to the drug response.
 | 0.8 | +0.010 (0.023) | -0.033 (0.024) | -0.017 (0.025) | -0.027 (0.026) |
 | 0.9 | -0.037 (0.023) | -0.037 (0.025) | -0.050 (0.025) | -0.103 (0.028) |
 
-: Table 3e. A5 power minus A4 power at $c_{bm} = 0.25$ (paired standard
+: Table 3e. A4b power minus A4 power at $c_{bm} = 0.25$ (paired standard
 error).
 
-1. At $f = 0.9$ the A5 minus A4 difference is negative in all four columns.
-   The largest loss is the 5-week ramp at $N = 70$: A4 0.667, A5 0.563, a
+1. At $f = 0.9$ the A4b minus A4 difference is negative in all four columns.
+   The largest loss is the 5-week ramp at $N = 70$: A4 0.667, A4b 0.563, a
    difference of -0.103 (about 3.7 standard errors).
-2. The ramp did not protect A5. At $f$ = 0.8 and 0.9 the ramp columns are
+2. The ramp did not protect A4b. At $f$ = 0.8 and 0.9 the ramp columns are
    no better than the Gompertz columns, and at $f = 0.9$ they are somewhat
    worse.
 3. We find no systematic interaction. The ramp minus Gompertz contrast of
-   the A5 minus A4 gap ranges from -0.067 to +0.063; the two largest are
+   the A4b minus A4 gap ranges from -0.067 to +0.063; the two largest are
    about 1.8 and 1.9 standard errors, use an upper-bound standard error
    (the arms have different seeds) and have opposite signs.
 4. The Gompertz control shows smaller high-persistence losses than script
@@ -454,22 +457,22 @@ error).
    and +0.107 in Section 3.11. The $N = 70$ values differ by 0.067, about
    2 standard errors of the difference. Both runs agree on the sign.
 6. Size stayed between 0.020 and 0.070 for both analyses in all 16 null
-   cells. The largest A5 minus A4 difference is +0.030 (ramp, $f = 0.8$,
+   cells. The largest A4b minus A4 difference is +0.030 (ramp, $f = 0.8$,
    $N = 35$; 2.1 standard errors among 16 comparisons).
-7. A5 selected the 2-week half-life more often than A4 in most cells, as in
-   Sections 3.10 and 3.11. Under the ramp A5 selected the 0.25-week
+7. A4b selected the 2-week half-life more often than A4 in most cells, as in
+   Sections 3.10 and 3.11. Under the ramp A4b selected the 0.25-week
    candidate in 11 to 25 percent of trials against 33 to 41 percent for A4.
    We did not examine why.
 
 With standard errors of 0.02 to 0.03, differences under about 0.05 cannot
 be distinguished from zero. The combined picture strengthens the reading of
-Section 3.10 that the persistent share governs whether A5 loses power, and
-it weakens the claim of Section 3.11 that a ramp widens A5's advantage. We
+Section 3.10 that the persistent share governs whether A4b loses power, and
+it weakens the claim of Section 3.11 that a ramp widens A4b's advantage. We
 have no evidence on the persistent share in real trials.
 
 ### 3.13 The baseline row across the ladder (scripts 75 and 76)
 
-Sections 3.1 to 3.12 study A5, which is A4b. Paper 02 reports a ladder of
+Sections 3.1 to 3.12 study A4b, which is A4b. Paper 02 reports a ladder of
 analyses, so we fitted A0b to A4b to the same 47,000 trials as `docs/86`.
 The baseline is the noise-free baseline of Section 2.1, so every power
 value below is an upper bound.
@@ -584,7 +587,7 @@ translate $m$ into a reliability, and we withdrew the table that did.
 timepoint, off drug, with expectancy zero, whose $TV$ and $BR$ nodes
 join the existing AR(1) and cross-process structure. Its $PB$ variance is
 zero because expectancy is zero. The outcome is
-$Y_0 = BL - (TV_0 + BR_0)$, and A5 uses $Y_0$ in place of $BL$. This
+$Y_0 = BL - (TV_0 + BR_0)$, and A4b uses $Y_0$ in place of $BL$. This
 correlates the baseline with visit 1 through the kernel in calendar
 weeks and gives the baseline a principled variance.
 
@@ -655,27 +658,27 @@ the recommendation.
 **Evidence.** Four checks, in order of importance.
 
 1. *A generated baseline visit* (Section 4; done in a reduced form,
-   script 77, Table 4a; the full grid is not run). Run A4 and A5 on the base
+   script 77, Table 4a; the full grid is not run). Run A4 and A4b on the base
    grid and the serial-correlation family, with $BR$ at baseline on and
    off, and a gap before the first visit. Report the gain, the size and
    the loss at $\rho = 0.9$.
-2. *Variants of A5 and a harsher baseline.* The freed-biomarker (A5s)
+2. *Variants of A4b and a harsher baseline.* The freed-biomarker (A4bs)
    and covariate (A4c) variants are done (Section 3.9) and do not beat
    A4. A separate baseline residual variance (`nlme::varIdent`) is still
    untested. Add an entry criterion on baseline severity. Check size as
-   well as power. Any A5 recommendation must now say that it rests on
+   well as power. Any A4b recommendation must now say that it rests on
    the shared biomarker effect at baseline, and must test that
    assumption, for example against a DGP in which the biomarker acts
    differently at baseline.
-3. *The paper's evidence standard.* Run A5 under the second parameter
-   set (all A5 runs used the published set only), in family S on fresh
+3. *The paper's evidence standard.* Run A4b under the second parameter
+   set (all A4b runs used the published set only), in family S on fresh
    seeds and in the large-$N$ size cells. Run the oracle with the row in
-   families 2 to 5. Restate the size equivalence for A5.
-4. *A prognostic biomarker.* Check the size of A5 in at least the
+   families 2 to 5. Restate the size equivalence for A4b.
+4. *A prognostic biomarker.* Check the size of A4b in at least the
    constant-shift prognostic cell that paper 02 discusses.
 
 A fifth item is smaller. Four of 47,000 trials failed the pairing
-guard, coverage of the A5 interval was not computed, and the row
+guard, coverage of the A4b interval was not computed, and the row
 changes the half-life selected (at $\rho = 0.5$, the independent check
 found the 2-week candidate chosen in 37 percent of trials with the row
 and 13 percent without).
@@ -688,12 +691,12 @@ following would need to be redone or rewritten.
 - The ladder figures and tables, with the row crossed with every rung.
   A0b, A2b, A3b and A4b exist (Section 3.13); A1b does not and would
   need a run. The labels would be the suffix b on each rung, replacing
-  the temporary A5.
+  the temporary A4b.
 - The A0 description, which presents A0 as the published analysis
   although it omits the baseline row (Section 2.4).
 - The recommendation section and conclusion 5, including the A4 against
   A2 margins and the advice to use A2 under the crossover design.
-- The calibration section (bias, SE ratio and coverage), for A5.
+- The calibration section (bias, SE ratio and coverage), for A4b.
 - The dropout results, with a stated rule for the baseline of a patient
   who later drops out.
 - The agreed revision plan (`docs/80`), which does not include this
@@ -708,7 +711,7 @@ figures in this section were computed by the agent from the two
 `all.rds` files unless marked otherwise. We did not recompute them.
 
 **Points that agree with this note.** Size is never inflated (Hybrid
-null cells, about 16,000 trials: A4 0.050; A5 0.048, 0.048, 0.045 and
+null cells, about 16,000 trials: A4 0.050; A4b 0.048, 0.048, 0.045 and
 0.041 at $m = 0$, 0.5, 1 and 1.5). The Hybrid power gain with an noise-free
 baseline is positive in all 41 alternative cells (36 beyond 2 paired
 SE); at $m = 0.5$, in 39 of 41. At $m = 1$ it is +0.059, +0.026,
@@ -718,7 +721,7 @@ SE); at $m = 0.5$, in 39 of 41. At $m = 1$ it is +0.059, +0.026,
 
 **Points added by the check.**
 
-1. A5 is not the best way to add the row (Section 3.7).
+1. A4b is not the best way to add the row (Section 3.7).
 2. The multiple $m$ is not an instrument error (Section 4).
 3. The independent noise may overstate the loss at high $\rho$
    (Section 3.2).
@@ -727,25 +730,25 @@ SE); at $m = 0.5$, in 39 of 41. At $m = 1$ it is +0.059, +0.026,
    reference alternative, does not apply to a Hybrid recommendation.
 5. Non-convergence falls from 62 to 6 of 47,000 fits with the row, and
    the alternative SE-to-SD ratio at the Hybrid reference cell rises
-   from 0.88 (A4) to 0.92 (A5, noise-free baseline).
+   from 0.88 (A4) to 0.92 (A4b, noise-free baseline).
 6. Under dropout the first visit is never dropped and the baseline row
    is kept for every patient, so dropout before any post-baseline visit
    is not represented.
-7. Family 2 size. A5 is conservative there: 0.048 with an noise-free
+7. Family 2 size. A4b is conservative there: 0.048 with an noise-free
    baseline against 0.055 for A4, and 0.039 at $m = 1.5$ (difference
    -0.017, SE 0.006). This does not threaten validity, but part of the
    power loss under noise in that family is a size effect.
 8. Mean shape. The row sits at $t = 0$, where the Gompertz mean is
    nonlinear, while the model is linear in $t$. With a predictive-only
    biomarker the interaction estimate is unaffected (relative estimate
-   1.00 to 1.04 for A5 against 0.91 to 1.01 for A4). With a prognostic
+   1.00 to 1.04 for A4b against 0.91 to 1.01 for A4). With a prognostic
    biomarker the effect is untested (inferred).
 9. The comparison itself was checked. The agent read the pairing, the
    (source, replicate) unit for the paired SE, the sort before CR2, the
    seeds and the order of the noise draw, and found nothing that favors
    either analysis. The plain A4 refit matched the stored result in
    46,996 of 47,000 trials, and the noise-free refit in script 61
-   matched the stored A5 in all 1,840 guard trials (maximum difference
+   matched the stored A4b in all 1,840 guard trials (maximum difference
    0).
 10. The noise scale $s_{visit}$ is estimated in each trial from the same
     data, a minor point.
@@ -760,7 +763,7 @@ visit: size at or below nominal in every family; a Hybrid power gain of
 visit-level SD; roughly a third to a half kept at equal SD in families
 1, 2 and 4; none at high serial correlation; and a loss of up to 18
 points in one cell at $\rho = 0.9$ with large baseline error. State that
-the gain is an upper bound. Do not describe A5 as superior in every
+the gain is an upper bound. Do not describe A4b as superior in every
 family.
 
 ## 7. Options
@@ -768,9 +771,9 @@ family.
 | Option | Advantage | Cost or risk |
 |:--|:--|:--|
 | A. Keep A4; no mention | No new work | Omits the largest power gain found |
-| B. Keep A4; report A5 as a sensitivity analysis with a conditional recommendation | Supported by current evidence; modest rewriting | The headline understates what a good baseline offers |
-| C. Replace A4 with A5 now | Largest stated power | Rests on an untested baseline model; wrong at $\rho = 0.9$ or with a noisy baseline in the crude test; size standard unmet |
-| D. Run the four checks, then make A5 the recommendation where a baseline exists | Recommendation matches the evidence | About four further runs and a larger revision |
+| B. Keep A4; report A4b as a sensitivity analysis with a conditional recommendation | Supported by current evidence; modest rewriting | The headline understates what a good baseline offers |
+| C. Replace A4 with A4b now | Largest stated power | Rests on an untested baseline model; wrong at $\rho = 0.9$ or with a noisy baseline in the crude test; size standard unmet |
+| D. Run the four checks, then make A4b the recommendation where a baseline exists | Recommendation matches the evidence | About four further runs and a larger revision |
 
 : Table 5. Options for paper 02.
 
@@ -793,7 +796,7 @@ gain in a reduced run (Table 4a) but has not been tested beyond the
 Hybrid design at $N = 70$. When the biomarker coefficient at baseline was freed, or the
 baseline was entered as a covariate, the gain was absent (differences
 from A4 of $-0.03$ to $+0.006$), so the gain depends on assuming the
-same biomarker main effect at baseline as at later visits. When most of the natural-course deviation was persistent per patient, A5 lost 5 to 10 points against A4 (a different
+same biomarker main effect at baseline as at later visits. When most of the natural-course deviation was persistent per patient, A4b lost 5 to 10 points against A4 (a different
 DGP and a lower power level; Section 3.10). Size was unchanged. We have not examined a prognostic biomarker, or a baseline generated
 as a visit correlated with the next visit.
 
@@ -832,7 +835,7 @@ correlation, we recommend A4. The range would come from check 1.
   errors are upper bounds.
 - Section 3.11 uses the `gxn1` DGP with a linear-in-dose effect, one
   $c_{bm}$ (0.25) and one half-life (0.5 week), 300 trials per cell, and A4
-  and A5 with the constant exposure-weighted indicator. The ramp length
+  and A4b with the constant exposure-weighted indicator. The ramp length
   comes from the PACT trial; the effect-compartment time constant has no
   support in the trials read. It was not crossed with Section 3.10.
 - Section 3.10 uses the `gxn1` DGP with the published constants, one
@@ -842,7 +845,7 @@ correlation, we recommend A4. The range would come from check 1.
 - Section 3.9 compares the variants at the reference alternative and
   with noise at $m = 1$ only, on the published parameter set. The
   mechanism (the shared biomarker restriction) is inferred from the
-  contrast of A5 with A5s and from `docs/45`, not isolated separately.
+  contrast of A4b with A4bs and from `docs/45`, not isolated separately.
 
 ## Reproducibility
 
@@ -859,7 +862,7 @@ correlation, we recommend A4. The range would come from check 1.
   `published/ladder-baseline/`, with `all.rds`, `guard.rds` and
   `meta.rds`) and `76-ladder-baseline-summary.R`, which writes
   `ladder-baseline-family.csv` and `ladder-baseline-cell.csv`. The A4b
-  rows are the A5 rows of `a5-baseline/all.rds`. The trial files are not
+  rows are the A4b rows of `a5-baseline/all.rds`. The trial files are not
   committed.
 - Section 3.12: `72-ramp-persistence-cross.R` (data in
   `analysis/data/carryover-sensitivity/ramp-persistence/`) and

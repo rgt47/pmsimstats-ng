@@ -6,21 +6,23 @@ header-includes:
   - \floatplacement{table}{H}
 ---
 
-# A5, the Recommended Analysis With the Baseline Row, Across the Scenario Families {.unlisted .unnumbered}
+# A4b, the Recommended Analysis With the Baseline Row, Across the Scenario Families {.unlisted .unnumbered}
 *2026-12-04 20:07 PST*
 
 **Author.** pmsimstats team
 
 **Purpose.** `docs/77` compared A4 with and without the baseline row on
 the base grid only. Here we ask the same question in every scenario
-family of paper 02. We label A4 plus the baseline row A5. The label is
-temporary and belongs to this evaluation, not to the manuscript.
+family of paper 02. We label A4 plus the baseline row A4b. This note
+first called that analysis A5. The label A4b replaced A5 on 2026-12-11,
+because paper 02 and `NOTATION.md` use A4b and reserve A5 for A4 plus
+the expectancy terms. The file name keeps the old label.
 
 **Status.** Exploratory. Paper 02's text is unchanged.
 
 ## Summary
 
-1. A5 gains power in every family (Table 1). The gain is 4 points under
+1. A4b gains power in every family (Table 1). The gain is 4 points under
    serial correlation, 7 under misspecified decay, 10 under a patient
    slope, 12 under dropout and 17 on the base grid.
 2. No family shows a size difference beyond 2 paired standard errors.
@@ -34,7 +36,7 @@ temporary and belongs to this evaluation, not to the manuscript.
 **Analyses.** A4 is the stored `E7null_cr2`. The half-life is chosen by
 ML-AIC over $\{0.25, 0.5, 1, 2\}$ weeks on the model without the
 interaction, the model is refitted by REML, and the interaction is tested
-with CR2 standard errors and Satterthwaite degrees of freedom. A5 adds
+with CR2 standard errors and Satterthwaite degrees of freedom. A4b adds
 one outcome row per patient with $Y = BL$, $t = 0$ and $D_b = D_{bc} =
 L = t_{sd} = D_e = 0$. The row enters the half-life selection and the
 final fit.
@@ -61,7 +63,7 @@ per-replicate means taken over the cells of a (source, replicate) unit.
 
 ## 2. Results
 
-| Family | Scenario | Size A4 | Size A5 | Power A4 | Power A5 | Power gain (SE) |
+| Family | Scenario | Size A4 | Size A4b | Power A4 | Power A4b | Power gain (SE) |
 |:--|:--|--:|--:|--:|--:|--:|
 | 1 | Base grid | 0.051 | 0.052 | 0.372 | 0.543 | +0.171 (0.008) |
 | 2 | Misspecified half-life and shape | 0.055 | 0.048 | 0.222 | 0.291 | +0.068 (0.008) |
@@ -69,8 +71,8 @@ per-replicate means taken over the cells of a (source, replicate) unit.
 | 4 | Patient-level dropout | 0.042 | 0.040 | 0.507 | 0.631 | +0.125 (0.010) |
 | 5 | Patient slope | 0.042 | 0.043 | 0.737 | 0.837 | +0.100 (0.011) |
 
-: Table 1. Size and power of A4 and A5 by family. Size pools the null
-cells; power pools the reference alternative. The gain is A5 minus A4,
+: Table 1. Size and power of A4 and A4b by family. Size pools the null
+cells; power pools the reference alternative. The gain is A4b minus A4,
 paired, with its SE.
 
 Over the 57 alternative cells, 52 gain more than 2 paired SE and none
@@ -78,10 +80,10 @@ lose. Size differences are at most 0.007 in absolute value at the family
 level (SE 0.004 to 0.006). Several single null cells fall outside the
 0.04 to 0.06 band for both analyses, which is within cell-level Monte
 Carlo error. The ratio of mean SE to empirical SD is at least as close to
-1 for A5 as for A4 in 9 of 10 family and null groupings.
+1 for A4b as for A4 in 9 of 10 family and null groupings.
 
 By the rule set before the run (positive paired power gain and size no
-worse), A5 is superior to A4 in every family covered.
+worse), A4b is superior to A4 in every family covered.
 
 ## 3. Why the gain is an upper bound
 
@@ -128,7 +130,7 @@ shared across levels. Here $s_{visit}$ is the SD of the visit-level
 deviations from $BL$ in that trial (mean 16.3), and $m$ is 0.5, 1 or 1.5.
 The trials, cells and seeds are those of Section 1 (47,000 trials). For
 replicates 1 to 20 of every cell, a refit at $m = 0$ was compared with
-the stored A5. The guard passed (script 61).
+the stored A4b. The guard passed (script 61).
 
 | Family | A4 | $m=0$ | $m=0.5$ | $m=1$ | $m=1.5$ |
 |:--|--:|--:|--:|--:|--:|
@@ -138,23 +140,23 @@ the stored A5. The guard passed (script 61).
 | 4 Dropout | 0.507 | +0.125 | +0.109 | +0.060 | -0.001 |
 | 5 Patient slope | 0.737 | +0.100 | +0.074 | +0.015 | -0.065 |
 
-: Table 2. Power of A5 minus power of A4, paired, by baseline noise
+: Table 2. Power of A4b minus power of A4, paired, by baseline noise
 multiple $m$. The paired SE is 0.008 to 0.013.
 
 **Findings.**
 
-1. A5 gains power in every family at $m = 0.5$.
-2. At $m = 1$ A5 still gains in families 1, 2 and 4. The gain in family 5
-   is 0.015 (about 1.4 SE). In family 3 A5 loses 0.030 (about 2.7 SE).
+1. A4b gains power in every family at $m = 0.5$.
+2. At $m = 1$ A4b still gains in families 1, 2 and 4. The gain in family 5
+   is 0.015 (about 1.4 SE). In family 3 A4b loses 0.030 (about 2.7 SE).
 3. The gain reaches zero near $m = 1.5$ in families 1, 2 and 4. At
-   $m = 1.5$, A5 power is below A4 in 18 of 24 alternative cells of
+   $m = 1.5$, A4b power is below A4 in 18 of 24 alternative cells of
    family 1.
 4. Size differs from A4 by no more than 2 paired SE, except in family 2,
-   where A5 is conservative (0.042 at $m = 1$ and 0.039 at $m = 1.5$,
+   where A4b is conservative (0.042 at $m = 1$ and 0.039 at $m = 1.5$,
    against 0.055 for A4). The SE-to-SD ratio stays between 0.95 and 1.03.
 
 **Reading.** If the baseline error is about as large as a visit's error
-($m = 1$), A5 keeps roughly one third to one half of the noise-free gain
+($m = 1$), A4b keeps roughly one third to one half of the noise-free gain
 in families 1, 2 and 4, and less in families 3 and 5. The gains in
 Table 1 are upper bounds.
 
@@ -178,7 +180,7 @@ studied.
 ## Reproducibility
 
 - `analysis/scripts/carryover-sensitivity/59-run-a5-baseline.R`
-  regenerates the trials and fits A4 and A5. The run of 2026-12-04 took
+  regenerates the trials and fits A4 and A4b. The run of 2026-12-04 took
   58 minutes on 8 cores.
 - `analysis/scripts/carryover-sensitivity/60-a5-summary.R` prints every
   number in this note.

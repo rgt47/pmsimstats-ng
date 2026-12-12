@@ -409,8 +409,8 @@ What this does not show or has not been done:
 
 ### 7.4 Phase 3 status, analysis specification (2026-12-05)
 
-Motivation. The A5 evaluation of paper 02 (`docs/86`, `docs/87`) compared
-four variants of one analysis (A4, A5, a version with the biomarker effect
+Motivation. The A4b evaluation of paper 02 (`docs/86`, `docs/87`) compared
+four variants of one analysis (A4, A4b, a version with the biomarker effect
 freed at baseline, a covariate version), and the other estimand may need
 another model. `analysis()` had three hard-coded methods. `gxn1` commit
 a9ceadc adds a specification layer:
@@ -454,7 +454,7 @@ What this does not show or has not been done:
 - Not pushed: `gxn1` has no remote.
 
 Order of the remaining work on this item: (1) specification and presets
-(done); (2) port A4; (3) the A5 variants as presets; (4) several analyses
+(done); (2) port A4; (3) the A4b variants as presets; (4) several analyses
 per draw.
 
 ### 7.5 Phase 3 status, A4 in gxn1 (2026-12-05)
@@ -484,7 +484,7 @@ Verified by running:
   agree with a frozen copy of the original procedure on three trials
   (tolerance 1e-10), and with the original `fit_spec_s7` (`E7null_cr2`,
   `E7cr2`, `E3fix_cr2`) loaded from the repository on identical data
-  (tolerance 1e-8); A5 agrees with the original fit on the same rows. The
+  (tolerance 1e-8); A4b agrees with the original fit on the same rows. The
   comparison is deterministic and does not depend on random streams. It is
   not a comparison with the stored simulation results.
 - The suite without the reference repository gives 294 results with no
@@ -497,7 +497,7 @@ What this does not show or has not been done:
   parity claim; the original and the port agree on the data they are given,
   but the port has not been run through the 47,000-trial cells of paper 02.
 - The treatment-effect analysis and F1 (expectancy terms) are not in
-  `gxn1`. The A5 variants (freed biomarker effect, covariate) are not
+  `gxn1`. The A4b variants (freed biomarker effect, covariate) are not
   presets yet, and `simulate()` still takes one analysis.
 - The level 5 power test was not rerun after this change.
 - `mmrm` and `glmmTMB` are engines as of 7.6. CR2 for fits other than
@@ -543,7 +543,7 @@ Limits: 4 cells, one design, one DGP, a half-life equal to the truth, 300
 trials (Monte Carlo error about 0.01 for rejection rates). `mmrm`
 `sp_exp` has not been evaluated on the paper 02 DGP.
 
-### 7.7 Phase 3 status, A5 variants and paired analyses (2026-12-05)
+### 7.7 Phase 3 status, A4b variants and paired analyses (2026-12-05)
 
 The `rows` axis of the analysis spec gained `'covariate'` (post-baseline
 rows with the baseline outcome as covariate `bl`) and `'free_bm'` (all rows
@@ -606,7 +606,7 @@ processes at the published Gompertz values.
 4. *The baseline is not a process node.* The processes have one value per
    post-baseline visit, so a persistent component is absent from the
    baseline row automatically. This is the property that makes the persistent
-   case informative for A5.
+   case informative for A4b.
 5. *Parameters for new shapes have no source.* The published Gompertz
    constants (`tv` 6.506, 5, 0.35; SDs 10, 10 times expectancy, 8) are
    Hendrickson's: the package data at commit 58b32a9, verified in
@@ -670,7 +670,7 @@ restart the ramp at each re-exposure. The `state` model of `process_def()`
 now accepts a target that is a function of time on drug (steps of at most
 0.05 week). The suite has 425 checks, none failing (level 5 power test
 excluded). The first comparison, `persistent_nuisance`, is in `docs/87`
-Section 3.10: A5 and A5s lose 5 to 10 points against A4 at persistent shares
+Section 3.10: A4b and A4bs lose 5 to 10 points against A4 at persistent shares
 of 0.8 to 0.9. Not done: resuming at the dose reached after a
 discontinuation, the independent patient-level node for shares above 0.9,
 and any run of `cumulative_br`, `constant_nuisance` or the dose-ramp
@@ -714,7 +714,7 @@ below.
    no analysis function reads it (inspected).
 2. *Analysis axes.* `analysis_model()` has engine (`nlme`, `glmmTMB`,
    `mmrm`), random, residual, inference (model, CR2), half-life rule and
-   rows. The ladder A0 to A4b, and the variants A4c and A5s, are
+   rows. The ladder A0 to A4b, and the variants A4c and A4bs, are
    presets. `'add_baseline'` is still refused.
 3. *Missing data.* `missing_spec()` and its presets (the three paper 02
    mechanisms, the Hendrickson patterns, and block-dependent dropout

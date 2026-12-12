@@ -4,10 +4,16 @@
 2026-07-30 20:20 PDT; revised 2026-08-06 to settle $N$ as the total
 across randomization paths; revised 2026-10-09 to merge the symbols
 of the whitepapers `docs/34` to `docs/58` and the mathematics
-compendium (see "Revision 2026-10-09" below)*
+compendium (see "Revision 2026-10-09" below); revised 2026-12-11 to register
+the symbols added to the compendium and to settle two collisions (see
+"Revision 2026-12-11" below)*
 
-The whitepaper series at `docs/series/` is the primary reference.
+The whitepaper series at `docs/series/` is the current reference.
 Chapter cross-references in this file use the form `series/chNN`.
+The consolidation plan `docs/96` replaces that series with ten
+documents (D1 to D10). Until they exist, the `series/chNN` pointers
+stay valid, and the mapping from each chapter to its successor is in
+`docs/96`, Section 5.
 
 This file is the single source of truth for mathematical notation,
 code identifiers, and controlled vocabulary across the manuscripts
@@ -27,6 +33,18 @@ trail.
 Symbols and identifiers listed here were extracted from the manuscript
 sources, from `R/`, from the drivers under `analysis/scripts/`, and
 from the archived `.rds` summaries.
+
+## Revision 2026-12-11
+
+The compendium corrections of `docs/96`, Section 6.6, registered the
+following changes. The A0 to A6 and A0b to A4b display labels of papers
+01, 02 and 15 (2026-11-11 to 2026-12-09) and the baseline-row symbols
+$\mu_{BL}$, $\mu_{TV}$, $\mu_{PB}$ (2026-12-05) are already in the tables
+below. The new rows are $\Pi_t$, $\chi_A$, $\operatorname{gap}$, $d_t$ and
+$\vartheta_j$, listed after the operator row. Two renames settle
+collisions: $h_t$ is now $\Pi_t$, and $\phi_j$ is now $\vartheta_j$.
+The letters $\omega$, $G$, $R$ and $a$ still carry two meanings each in
+the compendium, separated by context, and have no rule yet.
 
 ## Revision 2026-10-09
 
@@ -216,6 +234,11 @@ statistic E9, and generic conventions.
 | $\mathcal N(\mu, \sigma^2)$ | the normal law; never $N(\cdot)$, since $N$ is the total sample size | | `rnorm` | all |
 | $\varphi(\cdot)$, $\Phi(\cdot)$ | standard normal density and distribution function ($\phi$ is the decay family) | none | `dnorm`, `pnorm` | docs/51, docs/58, CM |
 | $\mathbb E$ | expectation operator (distinct from specification labels E1 to E9) | | | docs/51, CM |
+$\Pi_t$, $\boldsymbol\Pi$ | exposure profile of mean moderation, $BR_{it} \leftarrow BR_{it} + \beta_{bm}\,b_i\,\sigma_{BR}\,\Pi_t$, and its vector over the visits of a path (2026-12-11; formerly $h_t$, which collided with the drug-response time course $h(t)$) | none | | compendium |
+$\chi_A$ | mixing weight of the matched-total dual-channel family, $c_{bm,A} = \chi_A c_{\mathrm{tot}}$ (2026-12-11; formerly $w_A$, which collided with the calendar week $w$) | none | | compendium, paper 11 |
+$\operatorname{gap}$ | coupling-gap factor of the paper 12 closed-form screen, $1 - \bar D_{bc}^{\,\mathrm{off}}$ (2026-12-11; formerly $A$) | none | | compendium, paper 12 |
+$d_t$ | calendar-week spacing between visit $t$ and visit $t-1$ (2026-12-11; formerly $\Delta w_t$, which collided with the E9 contrast $\Delta$) | weeks | | compendium |
+$\vartheta_j$ | condition effect of the repeated-measures ANOVA model (2026-12-11; formerly $\phi_j$, which collided with the decay family $\phi$); local to that model, with $\xi_g$ and $\upsilon_t$ | none | | compendium |
 
 **Reserved letters (2026-10-09).** Besides the letters of the tables
 above, these may not be reused for another meaning in a document that
@@ -230,6 +253,10 @@ $m$, $d$, $r$ when they appear undecorated beside a Gompertz curve.
 (Added 2026-10-09: $\Psi$ is the unit drug-response profile of the
 main-effect track; the paper 04 working protocol and `docs/58`, which
 wrote it $q$, were renamed accordingly.)
+(Added 2026-12-11: Pi the mean-moderation exposure profile, so
+ reserved for the drug-response time course (t) and
+vartheta the RM-ANOVA condition effect, so phi reserved for
+the decay family.)
 
 ## The five rules the symbols encode
 

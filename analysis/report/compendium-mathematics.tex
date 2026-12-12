@@ -25,7 +25,7 @@ Compendium}\\[0.3em]
 and analysis models across the manuscripts under
 \code{analysis/report/} and the whitepapers under \code{docs/}}
 \author{pmsimstats team}
-\date{2026-08-20; reviewed and extended 2026-10-08}
+\date{2026-08-20; reviewed and extended 2026-10-08; corrections applied 2026-12-11}
 
 \begin{document}
 \maketitle
@@ -78,6 +78,15 @@ recursion. Updated 2026-10-15: the stress test has since been rerun
 under the refined process, with additional trials for the surviving
 analyses (\code{docs/47}); the selection of F1 is unchanged, and the
 stress-test figures quoted here remain those of the stored run.)
+
+(Updated 2026-12-11: corrections from the whitepaper consolidation
+review, \code{docs/96}, Section 6.6. The glossary and symbol tables now
+follow \code{NOTATION.md} as of 2026-10-09, the repair status follows
+the stop default of 2026-10-26, and the regime of each stress-test
+figure is stated. The document still stops at \code{docs/52}. It does
+not contain the gradual-onset profile (\code{docs/91}, \code{docs/93}),
+the estimand units (\code{docs/78}), the baseline-row labels, or
+closed-form power for the refined process.)
 \end{abstract}
 
 \tableofcontents
@@ -282,7 +291,7 @@ throughout, are checked by
 \code{check-crossover-binding-path.R} (\code{docs/29}--31, 33, 40),
 \code{check-stress-test-construct.R} and
 \code{check-open-label-ceiling.R} (\code{docs/43}, 44, 46, 47, 50, 52,
-\code{docs/54} and the Architecture~C plan, and
+\code{docs/54} and the dual-channel plan, and
 Section~\ref{sec:invd-stress}),
 \code{check-closed-form-extensions.R} (\code{docs/32}, 34--38),
 \code{check-baseline-design-search.R} (\code{docs/39}, 41, 42, 45, 48,
@@ -406,7 +415,16 @@ $\lambda$ & carryover decay rate, $\lambda = \ln 2 / t_{1/2}$ (code \code{lambda
 $\phi(\cdot)$, $\phi_t$ & decay-family weight (exponential, linear, Weibull, power) and its value at visit $t$ \\
 $k$, $\lambda_w$ & Weibull shape and rate, $\lambda_w = (\ln 2)^{1/k}/t_{1/2}$ \\
 $G(t_{od}; m, d, r)$ & modified Gompertz mean, ceiling $m$, displacement $d$, rate $r$ (code \code{maxr}, \code{disp}, \code{rate}) \\
-$\mu_{BR,t}$ & mean drug response at visit $t$ after carryover \\
+$\mu_{BR,t}$, $\mu_{\mathrm{last}}$ & mean drug response at visit $t$ after carryover, and its value at the last on-drug visit (the anchor of anchored carryover) \\
+$\mu_{TV,t}$, $\mu_{PB,t}$ & mean natural-course and placebo-belief components at visit $t$ \\
+$\mu_{BL}$, $\sigma_{BL}$ & population mean and standard deviation of the baseline level \\
+$\sigma_{BR}$ & standard deviation of the drug-response component (code \code{respparam}) \\
+$d_t$ & gap between visits, $w_t - w_{t-1}$, in weeks \\
+$n_{\mathrm{on}}$, $n_{\mathrm{off}}$, $n_v$ & numbers of on-drug and off-drug post-baseline rows of a path, and of rows of visit kind $v$ \\
+$s_f$ & scale factor on the carryover exponent in the 2024 upstream code (commit \code{8609f12}), default 2 (code \code{scalefactor}) \\
+$\chi_A$ & mixing weight of the matched-total dual-channel family, $c_{bm,A} = \chi_A c_{\mathrm{tot}}$ (not a calendar-time weight) \\
+$\Pi_t$, $\boldsymbol\Pi$ & exposure profile of mean moderation, $BR_{it} \leftarrow BR_{it} + \beta_{bm}\, b_i\, \sigma_{BR}\,\Pi_t$, and its vector over visits (formerly $h_t$, which collided with the response curve $h(t)$ of the pharmacodynamic model) \\
+$\operatorname{gap}$ & coupling-gap factor of the Paper 12 closed-form screen, $1 - \bar D^{\,\mathrm{off}}_{bc}$ \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -486,7 +504,7 @@ $\varpi_p$ & share $n_p/N$ of path $p$ (formerly $q_p$) \\
 $r_{\Delta B}$ & correlation of the contrast with the biomarker \\
 $\Lambda$ & noncentrality parameter of a $t$ or $F$ test \\
 $\theta$, $\theta_{\mathrm{true}}$ & generic interaction coefficient and its calibrated true value \\
-$\kappa$ & mean model-based SE over empirical SD; $\kappa > 1$ is conservative \\
+$\kappa$ & mean estimated SE over empirical SD; $\kappa > 1$ is conservative \\
 $\delta$ & standardized bias of the test statistic \\
 $\nu$ & denominator degrees of freedom \\
 $\ell_g$ & eigenvalue weights of the CR2 Satterthwaite degrees of freedom \\
@@ -507,7 +525,7 @@ the pooled slope; $\beta_{BL,t}$, the slope of visit $t$ on baseline
 drug-response time course of the pharmacodynamic model, and
 $\mathcal M(b)$, the moderation function (\S\ref{sec:pd-model},
 \S\ref{sec:pd-features}); $\mathcal Q$, $\mathcal Q_\xi$, quadratic
-forms. The RM-ANOVA effects $\xi_g$, $\phi_j$, $\upsilon_t$ of
+forms. The RM-ANOVA effects $\xi_g$, $\vartheta_j$, $\upsilon_t$ of
 \S\ref{sec:rmanova} and the crossover cell effects $\upsilon_{A,1}$,
 \dots{} of \S\ref{sec:inva-crossover} are local to those subsections.
 Letters that carry a second, local meaning that the context separates:
@@ -539,12 +557,15 @@ merged on 2026-10-09.}
 \item[The refined process] The recommended process of the restated
   Paper 01: graded coupling, separable AR(1) at $\rho = 0.7$ with
   $c_1 = 0.2$, anchored carryover, a stop on matrices that are not
-  positive definite, and randomized path allocation.
+  positive definite. Path allocation is as in the published process
+  (fixed numbers, not randomized; 2026-10-21).
 \item[Configurations A to F] The covariance and coupling constructs
   compared in \code{docs/36}: A published; B AR(1) with the
   \code{covar} cross block and step coupling; C separable AR(1) with
-  graded coupling; D mean moderation; E all three; F AR(1) with the
-  \code{covar} cross block and graded coupling. Configuration C is the
+  graded coupling; D the published compound-symmetry construct with
+  mean moderation; E separable AR(1) with mean moderation and no
+  covariance coupling; F AR(1) with the \code{covar} cross block and
+  graded coupling. Configuration C is the
   covariance construct of the refined process, not the refined process
   itself, and is unrelated to the former ``Architecture C''.
 \item[Step and graded coupling] Off-drug biomarker coupling $g_t$ set
@@ -561,7 +582,13 @@ merged on 2026-10-09.}
   BR_{it})$.
 \item[E1 to E9] The carryover specifications of the analysis model
   (\S\ref{sec:e-specs}); E9 and E9b are the paired-difference
-  statistics.
+  statistics. E4 to E6 are retired and E8 is unassigned.
+\item[A0 to A6, A0b to A4b] Display labels of the analysis ladder in
+  papers 01, 02 and 15, numbered by rung from A0 (E0) to A6 (A5 fitted
+  with the baseline row). The suffix b marks the fit with the baseline
+  row. The ladder labels are unrelated to the legacy stored codes of
+  output archived before 2026-07-31. \code{NOTATION.md} holds the full
+  mapping to the G and E labels.
 \item[Coupling ceiling] The largest $c_{bm}$ for which the joint
   correlation matrix is positive definite.
 \end{description}
@@ -701,7 +728,10 @@ carryover-sensitivity driver (\code{default\_resp\_param()} in
 simulation-core.R}, inspected) differs: it gives $TV$ the drug-response
 curve and different standard deviations, so the two sets are not
 interchangeable (Table~\ref{tab:invb-rp}; Source: \code{docs/25},
-Section 4).
+Section 4). \code{docs/70} and \code{docs/74} record that the driver
+set (called \code{simcore2026}) and the unit-test fixture have no
+scientific basis. Results computed with them are historical arms and
+are not evidence about the published parameter set.
 
 \begin{table}[h]
 \centering\small
@@ -799,9 +829,10 @@ against a numerical maximum at $d$ from 0.25 to 20, block 2). At the
 shipped drug-response values the steepest rise is 1.71 points per week,
 at week 3.83. Holding $m$ and $r$ fixed, a larger $d$ therefore moves
 the steepest part of the rise later and makes it slightly less steep,
-not steeper. \note{\code{docs/40}, Section 4, states that a larger
-displacement gives ``a longer lag and a steeper rise once it starts'',
-and \code{docs/31}, Section 2, says the same; so did the first
+not steeper. \note{Historical. \code{docs/40}, Section 4, and
+\code{docs/31}, Section 2, once stated that a larger displacement gives
+``a longer lag and a steeper rise once it starts''. \code{docs/40} has
+since been corrected, and \code{docs/31} predates the correction. So did the first
 subsection of Section~\ref{sec:gompertz} (``a long slow start followed
 by a steep rise'') before its correction on 2026-10-08. By
 Equation~\eqref{eq:invc-maxslope} only the lag statement is correct.
@@ -871,7 +902,7 @@ $n_H = 1$, and zero for $n_H > 1$. (Derived; inflection time, value
 and slopes verified numerically for $n_H \in \{0.5, 1, 1.5, 2, 3\}$,
 \code{check-gompertz-rmanova-cycles.R}. Source: \code{docs/25}, Sections 2 and 5.)
 \note{\code{docs/25} writes the Hill exponent as $h$; it is $n_H$ here
-because $h_t$ is the mean-moderation exposure profile of
+because $\Pi_t$ is the mean-moderation exposure profile of
 Equation~\eqref{eq:archA}. The fraction $y(t^\ast)/E_{\max}$ is not
 stated in the source; it is derived here to set beside
 Equation~\eqref{eq:invc-share-inflection}. The Hill family is not
@@ -1010,15 +1041,15 @@ phase contrasts}
 \label{sec:invb-clocks}
 
 \textbf{Clocks.} Let visit $t$ follow the previous visit by
-$\Delta w_t$ weeks ($\Delta w_1$ is the first visit time). The design
+$d_t$ weeks ($d_1$ is the first visit time). The design
 builder (\code{buildtrialdesign()} in \code{R/buildtrialdesign.R},
 inspected) defines three running clocks by recursion:
 \begin{equation}
 \begin{aligned}
-t_{od,t} &= D_t\,(t_{od,t-1} + \Delta w_t), \\
-t_{sd,t} &= (1 - D_t)\,(t_{sd,t-1} + \Delta w_t)\,
+t_{od,t} &= D_t\,(t_{od,t-1} + d_t), \\
+t_{sd,t} &= (1 - D_t)\,(t_{sd,t-1} + d_t)\,
   \mathbf 1\Big[\textstyle\sum_{s \le t} D_s > 0\Big], \\
-t_{pb,t} &= \mathbf 1[\eta_t > 0]\,(t_{pb,t-1} + \Delta w_t),
+t_{pb,t} &= \mathbf 1[\eta_t > 0]\,(t_{pb,t-1} + d_t),
 \end{aligned}
 \label{eq:invb-clocks}
 \end{equation}
@@ -1315,9 +1346,9 @@ package (\code{dgp\_architecture = 'mean\_moderation'}, default
 \code{moderation\_scaling = 'constant'}; \code{R/generateData.R},
 inspected) and the restated Paper 01 (Methods) apply the shift
 \begin{equation}
-BR_{it} \;\leftarrow\; BR_{it} + \beta_{bm}\, b_i\, \sigma_{BR}\, h_t,
+BR_{it} \;\leftarrow\; BR_{it} + \beta_{bm}\, b_i\, \sigma_{BR}\, \Pi_t,
 \qquad
-h_t = \begin{cases}
+\Pi_t = \begin{cases}
   1 & D_{it} = 1 \\
   0 \ \text{(plain)} \ \text{or}\ 2^{-t_{sd,t}/t_{1/2}}
     \ \text{(decayed)} & D_{it} = 0,
@@ -1339,11 +1370,11 @@ additive effect-modification form $Y_{it} = \beta_0 + \beta_D D_{it} +
 contrast between two participants at a common exposure state is
 \begin{equation}
 E[Y_{it} \mid b_1] - E[Y_{it} \mid b_2] = -\beta_{bm}\,\sigma_{BR}\,
-  h_t\,(b_1 - b_2) + (\text{terms not involving } h_t),
+  \Pi_t\,(b_1 - b_2) + (\text{terms not involving } \Pi_t),
 \label{eq:archA-contrast}
 \end{equation}
 so carryover enters the moderation contrast only through the profile
-$h_t$. Under the plain profile the moderation stops when the drug
+$\Pi_t$. Under the plain profile the moderation stops when the drug
 stops, and power is flat in $t_{1/2}$ (0.681 at every half-life for
 the paired-difference statistic E9, Hybrid, $N=70$,
 $\beta_{bm}=0.25$, compound symmetry; Paper 01, Results). Paper 01
@@ -1389,7 +1420,7 @@ E(BR_{it} \mid B_i) = \mu_{BR,t} + c_{bm}\, g_t\, \sigma_{BR}\, b_i,
 \label{eq:archB-conditional}
 \end{equation}
 so the covariance encoding is mean moderation
-(Equation~\eqref{eq:archA}) with exposure profile $h_t = g_t$ and
+(Equation~\eqref{eq:archA}) with exposure profile $\Pi_t = g_t$ and
 strength $\beta_{bm} = c_{bm}$, and a drug-response covariance reduced
 by a rank-one term. Here $\Sigma_{BR}$ is the drug-response covariance
 block, $g$ the vector of the $g_t$ ($g = (g_1, \ldots, g_8)$ in the
@@ -1509,9 +1540,9 @@ Paper~01, Table~1):
 \text{Graded:}\quad & g_t = 1 \text{ on drug}, \ \phi_t \text{ off drug};
   \label{eq:cg-graded} \\
 \text{Mean moderation:}\quad & g_t = 0;\ BR_{it} \text{ shifted by }
-  \beta_{bm}\sigma_{BR} b_i h_t,\ h_t = D_{it};
+  \beta_{bm}\sigma_{BR} b_i \Pi_t,\ \Pi_t = D_{it};
   \label{eq:cg-mm} \\
-\text{Decayed mean moderation:}\quad & g_t = 0;\ h_t = 1 \text{ on
+\text{Decayed mean moderation:}\quad & g_t = 0;\ \Pi_t = 1 \text{ on
   drug}, \ \phi_t \text{ off drug},
   \label{eq:cg-dmm}
 \end{align}
@@ -1690,7 +1721,9 @@ standard error) is superseded by the exact one of \S\ref{sec:cg-step}:
 the coupling gap is zero and the slope vanishes. Its quoted
 publication figure ``0.95 to 0.18'' was not re-verified; the figure
 verified in \code{docs/36} is 0.74 to 0.12 (Hybrid, $N = 70$,
-$c_{bm} = 0.3$).}
+$c_{bm} = 0.3$). These are values of the published process with its
+compounding recursion at half-life 0.1 week, not of the anchored
+form.}
 
 \textbf{The proportional rule.} An intermediate version of the
 published code (commit \code{8609f12}) set the off-drug coupling to the
@@ -1705,8 +1738,10 @@ off drug the ratio is $2^{-s_f t_{sd,t}/t_{1/2}}$ at every off-drug
 visit of a run, so the rule is graded coupling at half-life $t_{1/2}/s_f$
 (derived; also checked on a three-visit run, \code{check-historical-results.R},
 block L). \note{Derived from the formulas as \code{docs/23} states
-them; commit \code{8609f12} was not inspected, and whether its off-drug
-mean had a zero base was not checked. The ratio is undefined where
+them. \code{docs/53}, Section~4.4, later inspected commit
+\code{8609f12} and confirmed the scale factor on the carryover
+exponent; whether the off-drug mean had a zero base was not rechecked
+here. The ratio is undefined where
 $\mu_{BR,t-1} = 0$, at the first visit, which is consistent with the
 \code{if (p > 1)} guard that \code{docs/23}, Section~2.5, describes
 (argued) and with the uncoupled first visit of the 2024 code
@@ -1719,14 +1754,14 @@ check}
 \code{docs/19} records three formulations of mean moderation that
 preceded Equation~\eqref{eq:archA}. Each is a post-draw shift of
 $BR_{it}$, and each has a conditional-mean reading in terms of the
-profile $h_t$ of Equation~\eqref{eq:archA}.
+profile $\Pi_t$ of Equation~\eqref{eq:archA}.
 \begin{enumerate}[label=(\roman*), itemsep=2pt]
 \item \textbf{Multiplicative scaling,}
   $BR_{it}\leftarrow BR_{it}(1 + \beta_{bm}b_i)$. The shift is
   $\beta_{bm}b_iBR_{it}$, with $E(\beta_{bm}b_iBR_{it} \mid b_i) =
   \beta_{bm}\sigma_{BR}b_i\,(\mu_{BR,t}/\sigma_{BR})$ when $BR$ is drawn
   independently of $b_i$: mean moderation with profile
-  $h_t = \mu_{BR,t}/\sigma_{BR}$, which tracks the drug-response mean
+  $\Pi_t = \mu_{BR,t}/\sigma_{BR}$, which tracks the drug-response mean
   and so decays off drug with the carryover, plus a
   biomarker-by-noise term $\beta_{bm}b_i(BR_{it} - \mu_{BR,t})$
   (derived). It is a trajectory-scaled shift
@@ -1738,8 +1773,8 @@ profile $h_t$ of Equation~\eqref{eq:archA}.
   report of a loss of about 60 percent under carryover (50 replicates;
   quoted).
 \item \textbf{Additive with exposure decay,}
-  $BR_{it}\leftarrow BR_{it} + \beta_{bm}b_i\sigma_{BR}h_t$ with
-  $h_t = 2^{-t_{sd}/t_{1/2}}$ off drug: decayed mean moderation,
+  $BR_{it}\leftarrow BR_{it} + \beta_{bm}b_i\sigma_{BR}\Pi_t$ with
+  $\Pi_t = 2^{-t_{sd}/t_{1/2}}$ off drug: decayed mean moderation,
   Equation~\eqref{eq:cg-dmm}. On the crossover schedule (2.5-week
   spacing, $t_{1/2} = 1$) the off-drug profile is 0.177, 0.031, 0.0055
   and 0.0010, and the per-SD shift at $\beta_{bm} = 0.45$,
@@ -1992,23 +2027,23 @@ architecture proposes, besides the factorial grid, holding the total at
 $0.45$ with a mixing weight (Source:
 \code{docs/plan-}\hspace{0pt}\code{architecture-}\hspace{0pt}\code{c.md},
 Parameterization). Writing that weight
-$w_A \in [0,1]$,
+$\chi_A \in [0,1]$,
 \begin{equation}
-c_{bm,A} = w_A\, c_{\mathrm{tot}}, \qquad
-c_{bm,B} = (1 - w_A)\, c_{\mathrm{tot}}, \qquad c_{\mathrm{tot}} = 0.45,
+c_{bm,A} = \chi_A\, c_{\mathrm{tot}}, \qquad
+c_{bm,B} = (1 - \chi_A)\, c_{\mathrm{tot}}, \qquad c_{\mathrm{tot}} = 0.45,
 \label{eq:invd-matched-total}
 \end{equation}
 Equation~\eqref{eq:invd-dc-cond} gives an on-drug conditional slope of
-$c_{\mathrm{tot}}\sigma_{BR}$ for every $w_A$, an off-drug slope
-$(1 - w_A)c_{\mathrm{tot}}\,g_t\,\sigma_{BR}$, and a rank-one variance
-reduction $(1 - w_A)^2 c_{\mathrm{tot}}^2 \sigma_{BR}^2 gg^{\top}$.
+$c_{\mathrm{tot}}\sigma_{BR}$ for every $\chi_A$, an off-drug slope
+$(1 - \chi_A)c_{\mathrm{tot}}\,g_t\,\sigma_{BR}$, and a rank-one variance
+reduction $(1 - \chi_A)^2 c_{\mathrm{tot}}^2 \sigma_{BR}^2 gg^{\top}$.
 Without carryover ($g_t = D_{it}$) the conditional mean is the same
-for every $w_A$, so the matched-total family fixes the on-drug
+for every $\chi_A$, so the matched-total family fixes the on-drug
 estimand of Equation~\eqref{eq:cg-estimand} and varies only the
-residual covariance, which is smallest at $w_A = 0$; it is feasible
-for $(1 - w_A)c_{\mathrm{tot}} < c_{bm}^{\ast}$ (derived).
+residual covariance, which is smallest at $\chi_A = 0$; it is feasible
+for $(1 - \chi_A)c_{\mathrm{tot}} < c_{bm}^{\ast}$ (derived).
 \note{The plan writes the mixing weight as $\alpha$, the canonical
-significance level; it is $w_A$ here. The plan's statement that the
+significance level; it is $\chi_A$ here. The plan's statement that the
 $(0.45, 0.45)$ cell carries ``approximately double'' the interaction of
 either pure architecture is exact on the conditional-mean scale, by
 consequence (i). The matched-total family was not run in Paper~11.}
@@ -2263,7 +2298,12 @@ full matrix to machine precision, verified.) Three consequences follow.
   (verified). Both published effect sizes, $c_{bm} = 0.3$ and 0.6,
   exceed it; \code{docs/36} (Section 4.1) reports that 40 of the 162
   published design-path-cell matrices fail the code's own check, all
-  through the biomarker row.
+  through the biomarker row. This is a different tally from the 20 of
+  54 repairs of Table~\ref{tab:inve-repair}. The count of 40 is of
+  failures of the check over design-path-cell matrices, with four
+  Hybrid paths. The 20 of 54 is of repairs on the Figure~4 grid, with
+  $c_{bm} \in \{0.3, 0.6\}$ and nine Hybrid paths (\code{docs/36},
+  Sections 4.1 and 6.5; reading of the two tables, not recounted).
 \item \textbf{The high ceilings under carryover carry no signal.} With
   step coupling and any $t_{1/2} > 0$, every Hybrid and OL+BDC path,
   all of which begin on drug, has $g = \mathbf 1$, so
@@ -2433,8 +2473,10 @@ AR(1) ceiling is 0.440 (Hybrid path A). At $\rho = 0.7$ the separable
 AR(1) ceiling is 0.474 (OL+BDC path A), and 0.480 in the Hybrid design.
 At $\rho = 0.8$, $c_{bm} = 0.3$ is feasible in every design under the
 separable form, and $c_{bm} = 0.6$ exceeds every graded-coupling
-ceiling in Hybrid and OL+BDC at every half-life examined (at most 0.544
-and 0.578 at $t_{1/2} = 1$). At $\rho = 0.7$, $c_{bm} = 0.45$ is
+ceiling in Hybrid and OL+BDC at every half-life examined up to 1 week
+(at most 0.544 and 0.578 at $t_{1/2} = 1$). At $t_{1/2} = 2$ the
+OL+BDC ceiling is 0.609 (Table~\ref{tab:inve-config}), so
+$c_{bm} = 0.6$ is feasible there and only there. At $\rho = 0.7$, $c_{bm} = 0.45$ is
 feasible in every design under the separable form. (Source: \code{docs/34}, review
 note; \code{docs/35}, Section 6; \code{docs/36}, Section 6.5; Paper 01,
 ``Room for larger effect sizes''.) A higher ceiling is not more
@@ -2787,7 +2829,8 @@ make $c_{bm} = 0.3$ and $0.6$ infeasible in every Hybrid and OL+BDC
 cell. Third, only the separable combination makes $c_{bm} = 0.3$
 feasible everywhere; \code{covar} is marginal in Hybrid ($0.291$), and
 $c_{bm} = 0.6$ exceeds every covariance-moderation ceiling in Hybrid and
-OL+BDC at $\rho = 0.8$.
+OL+BDC at $\rho = 0.8$ for $t_{1/2} \le 1$. The one exception in the
+table is the separable OL+BDC ceiling at $t_{1/2} = 2$, which is 0.609.
 
 \textbf{Compound symmetry against the separable form under graded
 coupling.} Under the published step rule and any $t_{1/2} > 0$ the
@@ -3322,11 +3365,17 @@ $\rho = 0.8$ and $c_{bm} = 0.6$ the repair lowers the on-drug
 biomarker--response correlation to 0.540--0.568, introduces 0.029--0.042
 at off-drug visits, and moves other correlations by up to 0.097; at
 $c_{bm} = 0.3$ the largest change is 0.007 (\code{docs/36}, Section
-4.3). The package keeps two repairs: \code{buildSigma()} repairs under
-the same flag and warns only when \code{verbose = TRUE}, and the
-Cholesky step falls back to a repaired matrix whether or not the flag
-is set (\code{R/generateData.R}, lines 377--388 and 391--393; inspected
-2026-10-08). Just above the ceiling the perturbation is at most 0.004
+4.3). On 2026-10-08 the package kept two repairs: \code{buildSigma()}
+repaired under the same flag and warned only when \code{verbose = TRUE},
+and the Cholesky step fell back to a repaired matrix whether or not
+the flag was set (\code{R/generateData.R}, lines 377--388 and 391--393;
+inspected 2026-10-08). Since 2026-10-26 \code{stopOnNonPD} defaults to
+\code{TRUE}, so a matrix that is not positive definite raises an error
+at the explicit check and in the Cholesky fallback. Since 2026-10-28
+the repair branches run only when the session sets
+\code{options(pmsimstats.allow\_repair = TRUE)} and passes
+\code{stopOnNonPD = FALSE} (project \code{CLAUDE.md}; not re-inspected
+in the code here). Just above the ceiling the perturbation is at most 0.004
 (\code{docs/34}, Section 4.7, at $\rho = 0.7$), small enough to pass
 unnoticed.
 
@@ -3369,9 +3418,11 @@ against full matrix, sampled against target correlations) is
 unaffected, since it is internally consistent for whatever vector is
 supplied, and the refusal of $c_{bm} = 0.6$ stands.}
 \note{The factored generator and a pre-simulation ceiling check exist
-only in the simulation drivers. As of \code{docs/35}, Section 10, and
-the inspection above, the package's sampler still repairs silently;
-steps 1 to 3 of the \code{docs/35} implementation plan are pending.}
+only in the simulation drivers. The stop default (2026-10-26) and the
+repair lock (2026-10-28) replace the silent repair that
+\code{docs/35}, Section 10, and the inspection above describe. Whether
+the separable AR(1) form is in \code{buildSigma()} was not verified
+here.}
 
 \subsection{The 2024 revision of the published code: which change fixes
 the ceiling}
@@ -3714,7 +3765,7 @@ replaces the coupling gap.}
 \end{equation}
 the square root of the share of sensitivity variation that the
 biomarker explains, approached as $HF^2$ dominates $V_0$. Since
-$f \in [0,1]$ implies $|F| \le 1$, the attainable bound is the lower
+$h \in [0,1]$ implies $|F| \le 1$, the attainable bound is the lower
 value $\bar\omega\zeta/\sqrt{H + V_0}$ (in the simulation above,
 $0.832$ and $0.583$ respectively). No design and no exposure contrast
 can exceed Equation~\eqref{eq:pd-cap}; it is a property of the
@@ -3740,12 +3791,12 @@ E(BR_{it} \mid b_i) = \bar\omega h(t) + G\, b_i\, h(t), \qquad
 (derived; verified by simulation of $4\times10^5$ participants at
 $\bar\omega = 10$, $\zeta = 0.3$, $\sigma_v = 2$, $\sigma_\xi = 3$,
 $r_\xi = 0.5^{|t-s|}$ and an arbitrary profile $h$: conditional slope
-$3.00$ against $Gf_4 = 3$, conditional covariance within $0.044$ of
+$3.00$ against $G\,h(t_4) = 3$, conditional covariance within $0.044$ of
 Equation~\eqref{eq:inve-pd-cond} on entries of order $10$, within
 sampling error). This is mean binding (Equation~\eqref{eq:archA}) with
-profile $h_t = h(t)$ and strength $\beta_{bm} = G/\sigma_{BR}$, with one
+profile $\Pi_t = h(t)$ and strength $\beta_{bm} = G/\sigma_{BR}$, with one
 addition: the unexplained sensitivity $v_i$ contributes the rank-one
-term $\sigma_v^2 hh^\top$, a random slope on the exposure profile. With
+term $\sigma_v^2 \boldsymbol\Pi\boldsymbol\Pi^\top$, a random slope on the exposure profile. With
 $\sigma_v = 0$ it is exactly mean binding with profile $h$.
 
 \textbf{Unconditionally it is covariance binding with an implied
@@ -3814,7 +3865,7 @@ stored before that date.}
 \toprule
 Feature & \code{orig} & \code{covar} & C & D & Sensitivity binding \\
 \midrule
-Off-drug mean & recursive & anchored & recursive & recursive & anchored, turnover \\
+Off-drug mean & recursive & anchored & anchored & anchored & anchored, turnover \\
 Restart after off-drug & from zero & from zero & from zero & from zero & from residual \\
 Moderation on drug & full & full & full & full & proportional to $h$ \\
 Moderation off drug & full if any residual (step) & decays & decays & none & proportional to $h$ \\
@@ -3891,7 +3942,7 @@ a standard normal biomarker ($b_{\text{thr}} = 0$; as in \code{docs/51}
 since 2026-10-09, which wrote the effect $\Delta$, the threshold
 $b^{\ast}$ and the function $h(b)$; the effect is $\Delta_h$ to avoid
 the E9 contrast $\Delta_i$ and the function $\mathcal M$ to avoid the
-moderation profile $h_t$),
+moderation profile $\Pi_t$),
 \begin{equation}
 \beta_{\text{lin}} = \Delta_h\, E\{b\,\mathbb{1}(b>0)\} =
   \Delta_h\,\varphi(0) \approx 0.399\,\Delta_h, \qquad
@@ -4244,7 +4295,9 @@ decomposition, blinded-stratum contrasts, and full Gompertz-basis
 decomposition all fail to recover $\beta_{bm}^{BR}$, performing no
 better (and sometimes worse) than the lumped analysis, because
 $D_{bc}$ and the expectancy multiplier $\eta$ are positively
-correlated ($\approx+0.6$) under that design. A belief-decoupling
+correlated under that design (Paper 06 reports $\approx+0.6$; the
+value was not reproduced, see the note at the end of this section).
+A belief-decoupling
 \emph{balanced-placebo} design (three open-label, six covert on-drug
 with $\eta=0$, and six open-placebo with $\eta=1$ timepoints) reduces
 that correlation to $\approx-0.66$ and restores recovery: in the
@@ -4494,7 +4547,12 @@ and the coupling rules are those of \S\ref{sec:cg-estimand}, and the
 conditional equivalence of the two encodings is
 Equation~\eqref{eq:archB-conditional}. Setting: the
 published process (commit \code{58b32a9}, configuration A of
-\code{docs/36}); the Hybrid design, visits at weeks 4, 8, 9, 10, 11,
+\code{docs/36}). All closed-form power values in this section are for
+that construct and for the graded coupling rule defined here. Under the
+correlation encoding proposed in \code{docs/92} the closed-form power
+of the paired contrast in Hybrid is 0.427 with no carryover and 0.110 at
+2 weeks, against 0.721 and 0.278 here (\code{docs/92}, line 1185; not
+recomputed in this compendium). The design is Hybrid, visits at weeks 4, 8, 9, 10, 11,
 12, 16, 20, expectancy $\eta_t = 1$ at the two open-label visits and
 $0.5$ afterwards; $N = 70$ allocated $n_p = 18, 18, 17, 17$ to $P = 4$
 paths (Table~\ref{tab:cg-paths}); compound symmetry (CS), $\rho_{cs} = 0.8$
@@ -4503,8 +4561,9 @@ same visit and $c_\times = 0.1$ otherwise; $\sigma_{TV} = 10$,
 $\sigma_{PB,t} = 10\eta_t$, $\sigma_{BR} = 8$, $\sigma_{bm} = 15.36$;
 strength $c_{bm} = \beta_{bm} = 0.25$ (\code{NOTATION.md} Rule~2),
 below the CS ceiling of $0.256$, so no matrix is repaired. Local
-symbols ($a_t$, $g_t$, $h_t$, $\phi_t$, $\sigma_\Delta^2$, $\varpi_p$, $\mathcal G$)
-collide with no canonical one. \emph{Verified} below means recomputed
+symbols are the canonical $a_t$, $g_t$, $\phi_t$, $\sigma_\Delta^2$,
+$\varpi_p$ and $\mathcal G$ of \code{NOTATION.md}, and $\Pi_t$ (formerly $h_t$), which is
+local to this compendium. \emph{Verified} below means recomputed
 by an independent check script written for this review
 (\code{check-coupling-closed-form.R}) and compared with
 \code{analysis/data/quick-sim/carryover-closed-form/}
@@ -4621,7 +4680,9 @@ $\bar\beta_{bm:D}\sqrt{\mathrm{SS}_{bm}}/\sigma_{\mathrm{res}}$ and
 \label{eq:cg-pooled}
 \end{equation}
 The path-mean term $(\mu_p - \bar\mu)^2$ is under $0.7\%$ of
-$\sigma^2_{\mathrm{res}}$ in Hybrid but $54\%$ in CO, where it is a
+$\sigma^2_{\mathrm{res}}$ in Hybrid but about $35\%$ in CO (19.5 of 55.4
+under mean moderation, when the third term vanishes; this is $54\%$ of
+the within-path term alone), where it is a
 period effect that a mixed model's time term absorbs and E9's common
 intercept does not (\code{docs/37}, Sections 4.4 and 5.7; the CO
 share is recomputed in \S\ref{sec:inve-cg-designs}).
@@ -4677,8 +4738,10 @@ E9b & 0.081 & 0.161 & 0.294 & 0.468 & 0.654 \\
 \label{sec:cg-step}
 
 With $t_{1/2} > 0$ the off-drug mean
-$\mu_{BR,t} = \mu_{BR,t-1}2^{-t_{sd,t}/t_{1/2}}$ is strictly positive
-at every off-drug visit after an exposure, so
+$\mu_{BR,t} = \mu_{BR,t-1}2^{-t_{sd,t}/t_{1/2}}$ of the published
+recursion, and equally the anchored form
+$\mu_{\mathrm{last}}2^{-t_{sd,t}/t_{1/2}}$, is strictly positive
+at every off-drug visit after an exposure (in exact arithmetic), so
 Equation~\eqref{eq:cg-step} gives $g_t = 1$ there. In Hybrid (and
 OL+BDC) every off-drug visit follows an exposure, so
 $\bar g_{\mathrm{off}} = 1$, $\mathcal G = 0$, and by
@@ -4779,14 +4842,14 @@ Conditioning the joint normal on the biomarker gives
 Equation~\eqref{eq:archB-conditional} (\S\ref{sec:architectures}).
 Hence, conditionally on the biomarker,
 \emph{covariance binding with coupling $g$ is mean moderation with
-profile $h_t = g_t$ and strength $\beta_{bm} = c_{bm}$, with the
+profile $\Pi_t = g_t$ and strength $\beta_{bm} = c_{bm}$, with the
 drug-response covariance reduced by the rank-one term
 $c_{bm}^2\sigma_{BR}^2 g g^\top$}. Consequences (derived unless
 marked):
 \begin{enumerate}[label=(\roman*), itemsep=2pt]
 \item Graded coupling and decayed mean moderation have identical
   per-path slopes at every half-life (Equation~\eqref{eq:cg-slope} with
-  $h_t = g_t$).
+  $\Pi_t = g_t$).
 \item Their residual variances differ by exactly
   $\beta_{bm:D}^2\sigma_{bm}^2$ (Equation~\eqref{eq:cg-tau}; $42.007$
   against $44.133$ on path 1 at $t_{1/2} = 1$, verified). The
@@ -4821,7 +4884,7 @@ attributed the divergence between the architectures under carryover to
 a structural asymmetry (exponential versus proportional decay of the
 biomarker signal); the 2026-10-08 revision of that section marks the
 comparison superseded. By Equation~\eqref{eq:archB-conditional} the divergence is a difference
-of exposure profiles ($h_t = D_{it}$ against $g_t = \phi_t$ off drug),
+of exposure profiles ($\Pi_t = D_{it}$ against $g_t = \phi_t$ off drug),
 not of channels; a comparison reporting larger losses under covariance
 binding compares a fading interaction with a non-fading one (Paper~01,
 Discussion).}
@@ -4993,7 +5056,7 @@ carryover ($0.521$) is a comparison across strengths, not a gain from
 carryover. Decayed mean moderation has no ceiling, so its decline can
 be traced at strengths the covariance rules cannot reach. For the
 path-stratified statistic its decline is strictly monotone by
-Proposition~3 with $h_t$ in place of $g_t$, since $\sigma_{\Delta,p}^2 =
+Proposition~3 with $\Pi_t$ in place of $g_t$, since $\sigma_{\Delta,p}^2 =
 \mathrm{Var}(\Delta)$ is then fixed and only the slope shrinks
 (derived); for the pooled statistic it is non-increasing on every grid
 evaluated (\code{docs/37}, Section 5.6; quoted).
@@ -5242,7 +5305,7 @@ Hybrid because its off-drug visits come sooner after discontinuation
 (verified).
 
 \textbf{CO} differs structurally: path 2 is placebo first, so its four
-off-drug visits precede any exposure, keep $g_t = h_t = 0$ under every
+off-drug visits precede any exposure, keep $g_t = \Pi_t = 0$ under every
 rule, and keep the full slope $-0.1302$; the half-life acts on path 1
 alone (derived). Under the step rule path 1 loses its E9 slope entirely
 and keeps $1/(n_{\mathrm{off}}+1) = 1/5$ of it under E9b, so the pooled
@@ -5267,7 +5330,9 @@ natural-course and expectancy components trend over time. Without
 carryover the mean contrasts are $\mu_1 = -2.29$ and $\mu_2 = -11.12$,
 so the path-mean term of Equation~\eqref{eq:cg-pooled} is
 $\tfrac14(\mu_1-\mu_2)^2 = 19.5$ against $\sum_p \varpi_p\sigma_{\Delta,p}^2 = 35.9$
-(mean moderation), $54\%$ of it; carryover narrows path 1's contrast
+(mean moderation), $54\%$ of that within-path term and about $35\%$ of
+$\sigma^2_{\mathrm{res}}$ when the third term of
+Equation~\eqref{eq:cg-pooled} vanishes; carryover narrows path 1's contrast
 ($\mu_1 = -0.50$ at $t_{1/2} = 2$), and the term grows to $28.2$
 (verified; the means $\mu_p$ from the source's builder). Setting the
 term to zero, which a path-specific intercept in the second stage
@@ -5629,7 +5694,7 @@ communication and Paper 12. Throughout, $a_t =
 \subsection{The criterion}
 
 Under decayed mean moderation, the biomarker shifts the drug response
-by $\beta_{bm}\sigma_{BR}b_i h_t$, with $h_t = 1$ on drug and
+by $\beta_{bm}\sigma_{BR}b_i \Pi_t$, with $\Pi_t = 1$ on drug and
 $e^{-\lambda t_{sd}}$ off drug. The slope of $\Delta_i$ on $B_i$ is
 \begin{equation}
 \beta_{bm:D} = -\beta_{bm}\frac{\sigma_{BR}}{\sigma_{bm}}
@@ -5876,7 +5941,7 @@ compound-symmetry correlation estimates (derived; Source: \code{docs/45},
 Section 4.3). Under AR(1) at $\rho = 0.7$ per week, $\bar r_w = 0.272$,
 $\bar r_b = 0.069$ and $\bar r = 0.156$, so the true variance is 0.770
 (equal to $\mathbf a'A\mathbf a$) and the CS variance 0.422, and the
-implied ratio of model-based SE to true SD is
+implied ratio of working-covariance SE to true SD is
 \begin{equation}
 \kappa \approx \sqrt{0.422/0.770} = 0.740
 \label{eq:invf-kappa-val}
@@ -5921,7 +5986,7 @@ probability averaged over that law (argued, as for
 Equation~\eqref{eq:cg-pooled}; the path-mean term of the common-intercept
 form is absent; inspected in \code{04-design-search.R}). Under mean
 moderation $\sigma_{\Delta,p}^2 = \mathbf a_p'C_p\mathbf a_p$ and the moderation
-shift adds $(\beta_{bm}\sigma_{BR}\sum_t a_t h_t)^2$ to
+shift adds $(\beta_{bm}\sigma_{BR}\sum_t a_t \Pi_t)^2$ to
 $\operatorname{Var}(\Delta_p)$ (Equation~\eqref{eq:cg-tau}). Designs are
 ranked by the information
 $\mathcal I = \sum_p (n_p/N)\,\beta_{bm:D,p}^2\sigma_{bm}^2/
@@ -6215,7 +6280,7 @@ Paper 12 approximates E1 under mean moderation by the same two-group
 contrast and writes, for a participant with $k_{\text{on}}$ and
 $k_{\text{off}}$ visits at fixed times,
 \begin{equation}
-\beta_{bm:D} = \beta_D\,\beta_{bm}\,A, \qquad A = 1 - \bar D^{\,\text{off}}_{bc},
+\beta_{bm:D} = \beta_D\,\beta_{bm}\,\operatorname{gap}, \qquad \operatorname{gap} = 1 - \bar D^{\,\text{off}}_{bc},
 \qquad
 \operatorname{Var}(\hat\beta_{bm:D}) \approx \frac{\sigma^2 v_1}{N},
 \quad
@@ -6241,7 +6306,7 @@ pattern (crossover under-predicted, Hybrid and OL+BDC over-predicted
 after one common $\sigma^2$ is fitted), which it attributes to the same
 approximation without quantifying it. Since the exact form costs no
 more to evaluate, the screen should use it.} The source also reports
-that $A(t_{1/2})$ ranks designs correctly but overstates the attenuation
+that $\operatorname{gap}(t_{1/2})$ ranks designs correctly but overstates the attenuation
 of the fitted coefficient, and recommends it only as a relative screen
 (quoted).
 
@@ -6275,29 +6340,29 @@ is exact for \emph{any} working covariance.
 \subsection{The most efficient contrast}
 \label{sec:invf-optcontrast}
 
-Under mean moderation with profile $\mathbf h = (h_t)$ on a path whose
+Under mean moderation with profile $\boldsymbol\Pi = (\Pi_t)$ on a path whose
 response covariance is $C$, a contrast $\mathbf a$ has slope
-$-\beta_{bm}(\sigma_{BR}/\sigma_{bm})\,\mathbf a'\mathbf h$ and residual
+$-\beta_{bm}(\sigma_{BR}/\sigma_{bm})\,\mathbf a'\boldsymbol\Pi$ and residual
 variance $\mathbf a'C\mathbf a$, so the squared noncentrality is
-proportional to $(\mathbf a'\mathbf h)^2/\mathbf a'C\mathbf a$
+proportional to $(\mathbf a'\boldsymbol\Pi)^2/\mathbf a'C\mathbf a$
 (Equation~\eqref{eq:cg-ncp} with $r^2_{\Delta B}/(1 - r^2_{\Delta B})$).
 Among contrasts with $\mathbf 1'\mathbf a = 0$, which cancel the baseline
 level and any biomarker main effect, the Cauchy--Schwarz inequality in the
 $C$ inner product gives the maximizer and the maximum
 \begin{equation}
-\mathbf a^{\ast} \propto C^{-1}\big(\mathbf h - \bar h_C\mathbf 1\big),
-\quad \bar h_C = \frac{\mathbf 1'C^{-1}\mathbf h}{\mathbf 1'C^{-1}\mathbf 1},
+\mathbf a^{\ast} \propto C^{-1}\big(\boldsymbol\Pi - \bar\Pi_C\mathbf 1\big),
+\quad \bar\Pi_C = \frac{\mathbf 1'C^{-1}\boldsymbol\Pi}{\mathbf 1'C^{-1}\mathbf 1},
 \qquad
-\max_{\mathbf 1'\mathbf a = 0}\frac{(\mathbf a'\mathbf h)^2}{\mathbf a'C\mathbf a}
-  = \mathbf h'C^{-1}\mathbf h - \frac{(\mathbf 1'C^{-1}\mathbf h)^2}
+\max_{\mathbf 1'\mathbf a = 0}\frac{(\mathbf a'\boldsymbol\Pi)^2}{\mathbf a'C\mathbf a}
+  = \boldsymbol\Pi'C^{-1}\boldsymbol\Pi - \frac{(\mathbf 1'C^{-1}\boldsymbol\Pi)^2}
     {\mathbf 1'C^{-1}\mathbf 1},
 \label{eq:invf-optcontrast}
 \end{equation}
 which is the reciprocal of the GLS variance of the coefficient of
-$B_i h_t$ in the biomarker block $(B_i, B_i h_t)$ with $V = C$
+$B_i \Pi_t$ in the biomarker block $(B_i, B_i \Pi_t)$ with $V = C$
 (Equation~\eqref{eq:bp-plim}): a correctly specified mixed model attains
 it (derived; Source: \code{docs/39}, Section 10, item 6). The E9 weights
-attain it only when $C^{-1}(\mathbf h - \bar h_C\mathbf 1)$ is
+attain it only when $C^{-1}(\boldsymbol\Pi - \bar\Pi_C\mathbf 1)$ is
 proportional to the on/off weights. Relative efficiencies of E9
 (Table~\ref{tab:invf-opt}) were computed with the GLS form, which
 matches Equation~\eqref{eq:invf-optcontrast} to machine precision, and
@@ -6327,7 +6392,7 @@ the correlation decays (Hybrid under AR(1): 22.5\% of the information).
 \note{\code{docs/39}, Section 10, item 6, states that the best contrast
 is proportional to $C^{-1}$ times the moderation pattern; among
 contrasts invariant to a biomarker main effect it is
-$C^{-1}(\mathbf h - \bar h_C\mathbf 1)$, the projection that
+$C^{-1}(\boldsymbol\Pi - \bar\Pi_C\mathbf 1)$, the projection that
 Equation~\eqref{eq:invf-optcontrast} makes explicit.}
 
 \subsection{Time adjustment and the probability limit of the drug
@@ -6380,7 +6445,7 @@ model converges elsewhere, which is why the simulated means ($-8.16$,
 $-6.02$, $-5.99$ at $t_{1/2} = 0$) differ from them, most for the
 flexible forms. The source script labels them illustrations.} The size
 excess of the flexible adjustments in the Hybrid carryover cell (0.075
-spline and 0.080 visit factor against 0.056 linear under model-based
+spline and 0.080 visit factor against 0.056 linear under working-covariance
 inference; reproduced in \code{docs/45}, Section 4.4, and absent under
 CR2) is a property of inference, not of these limits; its mechanism is
 not established (quoted).
@@ -6538,6 +6603,21 @@ t|ptID)} residual correlation and a participant random intercept. The
 inferential machinery of \S\ref{sec:inference} does not know which
 architecture generated the data it is fitting.
 
+Equation~\eqref{eq:common-analysis} is the historical analysis. The
+recommended analysis F1 is, in the project's code notation,
+\code{Y \textasciitilde\ bmc + t + Dbc + bmc:Dbc + De + bmc:De}, with
+$B^c_i$ the biomarker centered at its baseline mean and $D_e$ the design
+expectancy $\eta_t$. It has a random intercept, \code{corCAR1} residual
+correlation and CR2 cluster-robust standard errors with Satterthwaite
+degrees of freedom. When the analysis half-life is fixed, the policy of
+2026-10-11 sets $t^a_{1/2} = 0.2$ week. F1A0B chooses the half-life by
+AIC without the interaction term and calibrates the test by a
+parametric bootstrap that repeats the selection. It is the provisional
+data-driven candidate and F1 at a fixed half-life is the validated
+fallback (\code{docs/57}, Sections~1 and 7). The stress test of
+Section~\ref{sec:invd-stress} fits F1 at a fixed 0.5 week, the value of the
+stored run, so its F1 figures are not those of the 0.2-week policy.
+
 The restated Paper 01 departs from this convention in two places. The
 published analysis it reproduces is the \code{lmer} model $Y_{it} =
 \beta_0 + \beta_B B_i + \beta_D D_{it} + \beta_T t + \beta_{bm:D} B_i
@@ -6552,8 +6632,8 @@ refined process, with the published recursive carryover
 continuous-time AR(1) residuals, expectancy terms and CR2 standard
 errors (Paper 01, Results; \code{docs/46}, \code{docs/47}). That
 selection comes from an exploratory comparison. (Updated 2026-10-15: a
-rerun under the refined process, with anchored carryover, randomized
-path allocation and, post hoc, 1,500 further trials per cell for the
+rerun with anchored carryover, randomized path allocation (no longer
+part of the refined process since 2026-10-21) and, post hoc, 1,500 further trials per cell for the
 eight surviving analyses, retains it; its two phase-variance versions
 G1 and G2 tie with it within the margin of the selection rule,
 \code{docs/47}.)
@@ -6658,6 +6738,14 @@ E1cr2, E3cr2, E2cr2, E7cr2 (G6--G9) & CR2 variants & E1/E3/E2/E7 formula, CR2 cl
 \bottomrule
 \end{tabular}
 \end{table}
+
+\noindent\note{Two label families share the letter G. Paper 02's G1 to G9
+are the display labels of the table above, and its later display adds
+G10 = E7null\_cr2 (the analysis with the half-life chosen without the
+interaction term) and the ladder labels A0 to A6 of \code{NOTATION.md}.
+The stress-test G1 and G2 of Table~\ref{tab:invd-analyses} are
+post hoc phase-variance models and are unrelated to Paper 02's G1 and
+G2. Every G label in this document says which family it belongs to.}
 
 \textbf{E3, the lag-adjusted (Jones--Kenward) specification.} The
 nuisance indicator $L_{it} = D_{i,t-1}(1-D_{it})$ marks off-drug
@@ -7035,7 +7123,7 @@ Equation~\eqref{eq:invf-e9b-exact} of \S\ref{sec:invf-blcov}.}
 
 \textbf{Proposition 5 (working covariance).} The GLS estimator under
 working $V$ has variance $A^{-1}MA^{-1}$, $A = \sum_i X_i'V^{-1}X_i$,
-$M = \sum_i X_i'V^{-1}\Sigma V^{-1}X_i$, and the model-based $A^{-1}$
+$M = \sum_i X_i'V^{-1}\Sigma V^{-1}X_i$, and the working-covariance $A^{-1}$
 is correct when $V \propto \Sigma$. The baseline row has no noise of
 its own ($\sigma_{00} = \sigma_{t0}$), so no random-intercept $V$ over
 nine rows is proportional to $\Sigma$ (derived).
@@ -7063,7 +7151,7 @@ independent of the biomarker and of every response component, so
 \end{equation}
 with $J$ the matrix of ones (derived; Source: \code{docs/41}, Section 3).
 With $\sigma_{BL} = 18.48$, $\sigma_{TV} = 10$, $\sigma_{PB,t} =
-10\eta_t$, $\sigma_{BR} = 8$, $\rho = 0.8$, $c_1 = 0.2$ and $c_\times =
+10\eta_t$, $\sigma_{BR} = 8$, $\rho_{cs} = 0.8$, $c_1 = 0.2$ and $c_\times =
 0.1$, $\operatorname{Var}(S_t) = \sigma_{TV}^2 + \sigma_{PB,t}^2 +
 \sigma_{BR}^2 + 2c_1(\sigma_{TV}\sigma_{PB,t} + \sigma_{TV}\sigma_{BR} +
 \sigma_{PB,t}\sigma_{BR})$ is 368.0 at an open-label visit and 257.0 at a
@@ -7376,9 +7464,9 @@ closed-form treatment of the classical split-plot RM-ANOVA under a
 dichotomized biomarker. In the symbols of \code{docs/26} (renamed on
 2026-10-07 so that none collides with a canonical symbol), the model is
 \begin{equation}
-Y_{gjit} = \mu + \xi_g + \phi_j + (\xi\phi)_{gj} +
-  u_{i(g)} + \upsilon_t + (\xi\upsilon)_{gt} + (\phi\upsilon)_{jt} +
-  (\xi\phi\upsilon)_{gjt} + \varepsilon_{gjit},
+Y_{gjit} = \mu + \xi_g + \vartheta_j + (\xi\vartheta)_{gj} +
+  u_{i(g)} + \upsilon_t + (\xi\upsilon)_{gt} + (\vartheta\upsilon)_{jt} +
+  (\xi\vartheta\upsilon)_{gjt} + \varepsilon_{gjit},
 \label{eq:rmanova-model}
 \end{equation}
 for biomarker stratum $g \in \{1,\dots,a\}$, treatment phase $j \in
@@ -7386,16 +7474,18 @@ for biomarker stratum $g \in \{1,\dots,a\}$, treatment phase $j \in
 within-phase timepoint $t \in \{1,\dots,T\}$, with $u_{i(g)}\sim
 \mathcal N(0,\sigma_u^2)$ the random participant effect and
 $\varepsilon_{gjit}\sim \mathcal N(0,\sigma_\varepsilon^2)$ independent
-within-participant error. The effect symbols $\xi$, $\phi$, $\upsilon$
-are local to this subsection ($\phi_j$ is not the decay function
-$\phi$ of \S\ref{sec:designs}). \note{2026-10-09: notation. The time
-effect was written $\tau_t$, as in \code{docs/26}; $\tau^2$ is the
-canonical heterogeneity variance, so it is $\upsilon_t$ here.} Here $n$ is the number of participants
+within-participant error. The effect symbols $\xi$, $\vartheta$,
+$\upsilon$ are local to this subsection. \note{2026-10-09: notation. The
+time effect was written $\tau_t$, as in \code{docs/26}; $\tau^2$ is the
+canonical heterogeneity variance, so it is $\upsilon_t$ here.
+2026-12-11: the condition effect was written $\phi_j$, which collides
+with the decay-family weight $\phi_t$ of \S\ref{sec:designs}; it is
+$\vartheta_j$ here.} Here $n$ is the number of participants
 \emph{per stratum}, so the total is $N = an$. Model
 \eqref{eq:rmanova-model} implies compound symmetry; the $F$-tests need
 only the weaker condition of sphericity of each within-participant
 factor, and a factor with two levels is always spherical. The
-biomarker-treatment interaction $(\xi\phi)_{gj}$ is the target; its
+biomarker-treatment interaction $(\xi\vartheta)_{gj}$ is the target; its
 test statistic is
 \begin{equation}
 F_{AB} = \frac{MS_{AB}}{MS_{B\times S(A)}} \sim F(df_{AB},\,
@@ -7497,7 +7587,7 @@ $E[MS_{B\times S(A)}] = \sigma_\varepsilon^2$, because each
 participant's phase means have residual variance
 $\sigma_\varepsilon^2/T$ and the factor $T$ rescales it (derived). For
 $a = b = 2$, the sum-to-zero interaction estimates are
-$\widehat{(\xi\phi)}_{gj} = \pm\hat L/4$, so
+$\widehat{(\xi\vartheta)}_{gj} = \pm\hat L/4$, so
 \begin{equation}
 SS_{AB} = nT \cdot 4\,(\hat L/4)^2 = \frac{nT\,\hat L^2}{4},
 \label{eq:invb-ssab-22}
@@ -7507,12 +7597,12 @@ Equation~\eqref{eq:rmanova-f-22}. (Derived. Every sum of squares, the
 degrees of freedom and the $F$ ratio agree with \code{aov()} fitted
 with error strata \code{subj/\allowbreak(phase*time)}, for
 $(a, b, n, T)$ equal to $(2, 2, 10, 3)$ and to $(3, 3, 8, 4)$; the
-estimate $\widehat{(\xi\phi)}_{11}$ equals $\hat L/4$ to machine
+estimate $\widehat{(\xi\vartheta)}_{11}$ equals $\hat L/4$ to machine
 precision; \code{check-gompertz-rmanova-cycles.R}.)
 
 \textbf{The time-resolved test.} Whether the biomarker modifies the
 treatment effect differently over within-phase time is the three-way
-term $(\xi\phi\upsilon)_{gjt}$, tested by
+term $(\xi\vartheta\upsilon)_{gjt}$, tested by
 \begin{equation}
 F_{AB\upsilon} = \frac{MS_{AB\upsilon}}{MS_{B\upsilon\times S(A)}}, \qquad
 df_1 = (a-1)(b-1)(T-1), \quad df_2 = a(n-1)(b-1)(T-1)
@@ -7652,7 +7742,7 @@ Realized Type~I error follows directly:
 \label{eq:theta-alpha}
 \end{equation}
 and exactly \emph{four} channels can move it away from nominal: a
-standardized bias $\delta$, a scale-distortion $\kappa$ (model-based
+standardized bias $\delta$, a scale-distortion $\kappa$ (reported
 SE too large or small relative to the true sampling SD), a
 degrees-of-freedom channel $\nu$, and the shape of $Z^\ast$'s
 distribution (departures from normality). Calibration is recovered
@@ -7667,7 +7757,7 @@ reduces to a closed form in $\kappa$ alone,
 with elasticity $d\log\alpha_{\mathrm{real}}/d\log\kappa \approx -4.6$
 at $\kappa=1$ (both constants verified numerically,
 \code{check-existing-sections.R}: slope $-0.229$, elasticity $-4.58$): a small
-overstatement of the model-based standard error produces a
+overstatement of the reported standard error produces a
 disproportionate fall in realized Type~I error. Paper 10 uses this to
 explain why ordinary least squares, which ignores the participant
 random effect, is strongly \emph{conservative} for this within-
@@ -7807,18 +7897,18 @@ the canonical carryover decay rate, so they are written $\ell_g$.}
 
 Paper 02's null-cell diagnostics find $\kappa$ from $1.05$ to $1.10$
 across specifications (empirical Type~I error $0.029$ to $0.039$
-against nominal $0.05$) for the model-based standard errors, and
+against nominal $0.05$) for the working-covariance standard errors, and
 $\kappa$ from $1.07$ to $1.26$ in the information-rich cells of its
 block S6, restored to about one by CR2. These values are consistent,
 via Equation~\eqref{eq:theta-closed} (which gives 0.040 at
 $\kappa = 1.05$ and 0.031 at $\kappa = 1.10$; verified numerically),
-with the mild conservatism of the compendium's model-based Wald tests.
+with the mild conservatism of the compendium's working-covariance Wald tests.
 Paper 02 attributes it to the mismatch between the random-intercept
 plus \code{corCAR1} working covariance and the covariance the
 data-generating process induces. The conservatism is not general: in
 the restated Paper 01's stress test (configuration C at $\rho = 0.7$,
 the covariance construct of the refined process), the
-published random-intercept analysis with model-based inference rejected
+published random-intercept analysis with working-covariance inference rejected
 at 0.069 pooled over 11 non-prognostic null cells (0.081 at $N = 35$),
 and analyses sharing the biomarker effect with baseline were
 anti-conservative when the biomarker was also prognostic (Paper 01,
@@ -7862,11 +7952,15 @@ and $\sigma_{BR} = 8$ at every visit; $E(TV_{it}) = G_{TV}(w_t)$ and
 $E(PB_{it}) = \eta_t G_{TV}(t_{pb,t})$, with $G_{TV}$ the modified
 Gompertz curve of Equation~\eqref{eq:gompertz-05} at $(m,
 d, r) = (6.506, 5, 0.35)$; and $E(BR_{it})$
-from $G_{BR}(t_{od,t})$ at $(10.986, 5, 0.42)$ with the anchored
-carryover of Equation~\eqref{eq:cg-anchor}
+from $G_{BR}(t_{od,t})$ at $(10.986, 5, 0.42)$, the published parameter
+set. The carryover has two forms. The stored run keeps the compounding
+recursion of the published code (see the note at the end of this
+subsection). The rerun of 2026-10-15 uses the anchored carryover of
+Equation~\eqref{eq:cg-anchor}
 ($\mu_{BR}^{\mathrm{anch}}$ form; Paper 01, Refinement 3),
 $\mu_{BR,t} = G_{BR}(t_{od,t}) + \mu_{BR,\mathrm{last}}\,\phi(t_{sd,t})$
-off drug after exposure. The correlation matrix $R_p$ is Equation~\eqref{eq:ce-R}
+off drug after exposure. Every figure below is labeled with the run it
+comes from. The correlation matrix $R_p$ is Equation~\eqref{eq:ce-R}
 with the response block $M = K \otimes A$ (configuration C, $\rho =
 0.7$, $c_1 = 0.2$) or $M_{\mathrm{CS}}$ (Equation~\eqref{eq:ce-cs-decomp},
 $\rho_{cs} = 0.8$, $c_1 = 0.2$, $c_\times = 0.1$), and the biomarker row
@@ -7923,8 +8017,12 @@ the refined process of Paper 01, but the stress test did not run the
 refined process in full (inspected, \code{11-strawman-stress-test.R}).
 Updated 2026-10-15: the driver now defaults to anchored carryover and
 randomized allocation, and the test has been rerun in that form
-(\code{docs/47}, section ``Rerun under the refined process''); the
-figures in this part are from the stored run.}
+(\code{docs/47}, section ``Rerun under the refined process''). The
+refined process no longer includes randomized allocation (2026-10-21),
+so the rerun is a rerun of anchored carryover with randomized
+allocation. The figures in this part are from the stored run:
+compounding carryover, fixed allocation, the 0.5-week analysis
+half-life, and the published parameter set.}
 
 \subsection{The fourteen analyses}
 \label{sec:invd-analyses}
@@ -7988,7 +8086,7 @@ ID & Terms & $t^{a}_{1/2}$ & Covariance & Inference & Status & $p$ & $q$ \\
 S   & core only & 0.5 & RC  & CR2 & protocol (strawman) & 5 & 3 \\
 DS  & core only & AIC & RC  & CR2 & protocol; reference, Amend.~1 & 5 & 3 \\
 C1  & core only & 0.5 & RCH & CR2 & protocol & 5 & 5 \\
-C2  & core only & 0.5 & RCH & model-based & protocol & 5 & 5 \\
+C2  & core only & 0.5 & RCH & working & protocol & 5 & 5 \\
 F1  & $\eta_t$, $B^{c}_i\eta_t$ & 0.5 & RC & CR2 & protocol; selected & 7 & 3 \\
 F2  & $B^{c}_i t$ & 0.5 & RC & CR2 & protocol & 6 & 3 \\
 ES  & $B^{c}_i\iota_t$ & 0.5 & RC & CR2 & protocol & 6 & 3 \\
@@ -7997,7 +8095,7 @@ DA  & core only & AIC & US & Kenward--Roger & protocol & 5 & 45 \\
 EA  & $B^{c}_i\iota_t$ & 0.5 & US & Kenward--Roger & protocol & 6 & 45 \\
 R   & core only & 0 ($X = D_{it}$) & CS & Satterthwaite & protocol (published ref.) & 5 & 2 \\
 G1  & $\eta_t$, $B^{c}_i\eta_t$ & 0.5 & RCH & CR2 & post hoc & 7 & 5 \\
-G2  & $\eta_t$, $B^{c}_i\eta_t$ & 0.5 & RCH & model-based & post hoc & 7 & 5 \\
+G2  & $\eta_t$, $B^{c}_i\eta_t$ & 0.5 & RCH & working & post hoc & 7 & 5 \\
 F1A & $\eta_t$, $B^{c}_i\eta_t$ & AIC & RC & CR2 & post hoc & 7 & 3 \\
 \bottomrule
 \end{tabular}
@@ -8013,7 +8111,7 @@ adjustment and degrees of freedom of Kenward and Roger (1997) as
 implemented in \code{mmrm} in its linear variant
 (\code{Kenward-Roger-Linear}), which omits the second-derivative terms
 of the covariance parameterization. Satterthwaite is the \code{mmrm}
-model-based standard error with Satterthwaite degrees of freedom. The
+working-covariance standard error with Satterthwaite degrees of freedom. The
 covariance-parameter counts $q$ are those behind the tie rule of
 \code{docs/46}, rule 5: F1 has 3 and G2 has 5 (inspected).
 
@@ -8022,7 +8120,7 @@ it is centered but not scaled (inspected). Test statistics and
 $p$-values are invariant to rescaling $B^{c}_i$, so no reported rate
 depends on this, but $\beta_{bm:D}$ in these fits is per unit of the
 biomarker, the raw-scale estimand of Equation~\eqref{eq:cg-estimand}.
-\code{docs/46} describes R as a random intercept with model-based
+\code{docs/46} describes R as a random intercept with working-covariance
 inference; the driver fits the marginal compound-symmetry structure of
 \code{mmrm} with Satterthwaite degrees of freedom, which equals a random
 intercept with independent errors when $r \ge 0$ (inspected).}
@@ -8097,12 +8195,27 @@ GEE working & independence, exchangeable or AR(1) working correlation with a san
 \label{sec:invd-aic}
 
 \noindent\textbf{Eight methods.} \code{docs/57} Section~4 describes
-eight procedures for using a data-chosen half-life while controlling
-size: F1A (select-then-test, liberal), F1A0 (test at the null-model
-choice), F1A0B (parametric bootstrap; recommended), F1AB
-(select-then-bootstrap-calibrated), and the paired alternatives DS,
-DA, ES, EA. The section below covers AIC selection; full bootstrap
-simulation (F1A0B, GP-15) is deferred.
+eight methods for using a data-chosen half-life while controlling
+size: (1) a half-life fixed in advance, with a sensitivity grid;
+(2) selection blind to the interaction (F1A0, and F1A0B when the test
+is calibrated by a parametric bootstrap of the selection); (3) sample
+splitting and cross-fitting; (4) reporting the half-life;
+(5) a parametric bootstrap of the whole procedure (F1AB);
+(6) joint estimation of the half-life as a continuous parameter;
+(7) the maximum statistic over the grid; and (8) marginalizing over
+the half-life. Section~4.9 adds permutation tests. F1A, which selects
+by AIC with the interaction term and tests as if the half-life were
+fixed, is liberal and is not recommended. F1A0B is the primary
+data-driven candidate and is provisional (\code{docs/57}, Section~7).
+The fixed analysis half-life of the current policy is 0.2 week
+(2026-10-11), with the grid $\{0, 0.2, 0.5, 1, 2\}$ for data-chosen
+half-lives in new runs. DS, DA, ES and EA are stress-test analyses
+(Table~\ref{tab:invd-analyses}), not methods of \code{docs/57}.
+The section below covers AIC selection. The bootstrap evidence for
+F1A0B is in \code{docs/57}, Section~8, where every bootstrap figure is
+a warp-speed figure (\code{docs/57}, Section~7.2, item 5), and is not
+reproduced here. A per-trial bootstrap simulation (GP-15) remains
+deferred.
 
 DS, DA and F1A choose
 \begin{equation}
@@ -8230,7 +8343,7 @@ Table~\ref{tab:invd-analyses} uses the biomarker only through columns
 linear in $B^{c}_i$, and $B^{\ast c}_i = -B^{c}_i$ whatever the
 centering; negating those columns negates their coefficients and
 leaves fitted values, likelihood, working covariance, every standard
-error (model-based, CR2 or Kenward--Roger), the degrees of freedom and
+error (working-covariance, CR2 or Kenward--Roger), the degrees of freedom and
 the two-sided $p$-value unchanged. Hence
 \begin{equation}
 \hat\beta_{bm:D}(-c_{bm}) \overset{d}{=} -\hat\beta_{bm:D}(c_{bm}),
@@ -8243,10 +8356,10 @@ the null cell (derived; Source: \code{docs/48}, Section 4, cited by
 Equation~\eqref{eq:invf-reflect} holds to machine precision for the
 Hybrid compound-symmetry construct (\code{check-baseline-design-search.R}); on one
 simulated trial, refitting S and F1 with the reflected biomarker
-reproduced the CR2 and model-based $p$-values to six decimals and
+reproduced the CR2 and working-covariance $p$-values to six decimals and
 negated the estimate (\code{check-stress-test-construct.R}, Section 8); and an
 \code{lme} fit with random intercept and \code{corCAR1} on simulated
-Hybrid data gave identical model-based ($0.0293568$) and CR2
+Hybrid data gave identical working-covariance ($0.0293568$) and CR2
 ($0.0210449$) $p$-values with the reflected biomarker and a
 log-likelihood difference of $5\times10^{-13}$ (\code{check-baseline-design-search.R})
 (all verified).
@@ -8284,6 +8397,14 @@ documented in \code{docs/58}.
 The estimand is the treatment \emph{main} effect $\beta_D$, with
 \textbf{no biomarker moderation channel at all} and a linear (not
 Gompertz) data-generating model.
+\note{Scope. The data-generating model below is Paper 04's original
+simulation, a linear model in days. \code{docs/58} develops the
+main-effect theory under the refined process, in weeks, with the
+analyses F1 and VF of that document and the \code{M-} prefix for their
+IDs. The two models are not interchangeable, and results under one do
+not carry to the other. This subsection has not been replaced by the
+\code{docs/58} model because the current state of Paper 04's own
+driver was not checked here.}
 
 \subsection{Data-generating model}
 
@@ -8423,7 +8544,7 @@ with $s_{\hat\theta}$ the empirical standard deviation of the
 replicate-level point estimates, $\mathrm{EmpSE} = s_{\hat\theta}$.
 Equation~\eqref{eq:perf-mcse-se} is the Monte Carlo standard error of
 the \emph{empirical} standard error (Morris et al., Table 6), not of
-the mean model-based standard error $\overline{\widehat{SE}}$. Here
+the mean reported standard error $\overline{\widehat{SE}}$. Here
 $\hat\theta_r$ denotes a generic replicate estimate; in Paper 10's
 sense it is the estimator of \S\ref{sec:calibration}. A replicate count
 of $n_{\mathrm{reps}} = 625$ is the recurring reference, the smallest
@@ -8528,7 +8649,7 @@ test uses (\S\ref{sec:invd-criteria}) ignores this component.} Applied to the pr
 Paper~01 output, size adjustment roughly halved the
 covariance-minus-mean gap in carryover loss (0.071 to about 0.029 in
 Hybrid, 0.217 to about 0.097 in OL+BDC), because the ratio $\kappa$ of
-model-based to empirical standard error rose with carryover from 1.12
+reported to empirical standard error rose with carryover from 1.12
 to 1.26 in the OL+BDC covariance cells (quoted from \code{docs/33},
 Section 2.4; reanalysis of stored replicates, not rechecked here).
 
@@ -8747,7 +8868,7 @@ Paper & Contribution to this compendium & Key equations \\
   \eqref{eq:invf-dbc-exact}, \eqref{eq:dbc},
   \eqref{eq:invf-parts}, \eqref{eq:invf-kappa}, \eqref{eq:invf-strat},
   \eqref{eq:invf-optcontrast}, \eqref{eq:invf-mar} \\
-Covar whitepaper, Architecture~C plan & 2024 revision of the
+Covar whitepaper, dual-channel plan & 2024 revision of the
   published code; dual channel conditional on the biomarker &
   \eqref{eq:invd-scalefactor}, \eqref{eq:invd-ratio-coupling},
   \eqref{eq:invd-dc-cond}, \eqref{eq:invd-matched-total} \\

@@ -166,7 +166,39 @@ property of every other run and not a separate job.
   parameter sets.
 - The two-encoding, four-design choice multiplies the cells in R3 to
   R9. Section 4 gives no cost estimate, so one is needed before launch.
-- Section 3 still lists these as open. It is not yet revised.
+- Section 3 lists these as open. The choices above supersede it.
+
+## 6a. Driver findings (inspected 2026-12-12)
+
+I opened the driver heads, not their full bodies. Nothing was run.
+
+- `55-run-a4-baseline.R` already fits A2, A3 and A4 with and without
+  the baseline row (the 'bl' suffix) on the 30 cells of job 27. That
+  is A4b in the paper 01 and 02 labels. It takes `--params published`
+  or `simcore2026`, `--check`, `--smoke` and `--max-reps`. Its cells use
+  the CO, Hybrid and OLBDC designs at N = 35 and 70, covariance
+  encoding, c_bm 0.45. It has no OL design, no N = 140 and no
+  mean-moderation cell. Its guard compares the plain refits with stored
+  estimates, so it cannot be pointed at new cells unchanged.
+- R1 is therefore partly met for paper 02's cells. It is not met for
+  paper 10's ladder. The paper 10 drivers (`diagnose-null-type1*.R`,
+  `diagnose-alt-cell-cr2.R`, `diagnose-kappa-analytic.R`) use
+  `p10_gen_long()` from `paper10-common.R` and I found no baseline-row
+  step in them. `add_bl_rows()` in script 55 is the function to reuse.
+- `paper10-common.R` fixes `dgp_arch = 'mvn'`. The mean-moderation
+  runs need a new cell grid or the paper 08 driver, which calls
+  `generateData` with `mean_moderation` on OL+BDC only.
+- `run-paper10-refined.sh` states about 10 CPU-hours, 1.5 to 2 hours of
+  wall time, for one parameter set, covariance encoding, three designs
+  and N = 35 and 70 (comment dated 2026-10-29, not re-timed). Adding the
+  baseline row, OL, N = 140, a second encoding and a second parameter
+  set multiplies that by roughly 2 for the parameter set, 2 for the
+  encoding and 1.3 for the extra design, before the row and N = 140
+  costs. I did not time any of it, so treat 50 CPU-hours as an
+  order-of-magnitude guess.
+- The CO design is also in script 55's grid, where A4 uses the
+  expectancy-free model, so the docs/64 problem does not arise there.
+  It does arise for any F-family or A5 fit on CO.
 
 ## 7. What was not checked
 

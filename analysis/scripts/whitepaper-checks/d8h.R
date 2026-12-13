@@ -1,0 +1,10 @@
+size <- function(b, se) pnorm(-1.96 - b / se) + pnorm(-1.96 + b / se)
+b0 <- 0.3269; se70 <- 1.2189
+for (n in c(35, 70, 150, 300)) cat('F1 Hybrid N =', n, round(size(b0, se70 * sqrt(70 / n)), 4), '\n')
+cat('S Hybrid', round(size(-0.606, 1.1366), 4), ' S OLBDC', round(size(-2.23, 1.18), 3), '\n')
+mcse <- function(p, n) sqrt(p * (1 - p) / n)
+cat('mcse 0.05 n=12000', round(mcse(.05, 12000), 4), ' n=11000', round(mcse(.05, 11000), 4), ' n=1000', round(mcse(.05, 1000), 4), ' n=500', round(mcse(.05, 500), 4), '\n')
+for (p in c(0.477, 0.513, 0.561, 0.614, 0.193, 0.269, 0.95, 0.944, 0.849, 0.844, 0.629, 0.615)) cat(p, round(mcse(p, 497), 4), '\n')
+cat('unpaired diff SE at 0.5, n=497:', round(sqrt(2) * mcse(.5, 497), 4), '\n')
+cat('ratio 0.036/0.031', round(0.036 / (sqrt(2) * mcse(.5, 497)), 2), ' 0.053/0.031', round(0.053 / (sqrt(2) * mcse(.55, 497)), 2), ' t1hifhi diff 0.076 / se ', round(0.0759 / sqrt(mcse(.193, 497)^2 + mcse(.269, 495)^2), 2), '\n')
+cat('docs/57: 0.500-0.352 diff se unpaired', round(sqrt(2) * mcse(.45, 500), 4), 'z', round(0.148 / (sqrt(2) * mcse(.45, 500)), 2), '\n')

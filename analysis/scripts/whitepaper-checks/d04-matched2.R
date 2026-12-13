@@ -1,0 +1,6 @@
+x <- read.csv('analysis/data/quick-sim/carryover-closed-form/matched-observed-correlation/matched-observed-correlation.csv')
+x$d <- abs(x$power_matched - x$power)
+x$dref <- abs(x$power_matched - x$power_ref)
+print(aggregate(cbind(d) ~ construct + rule, data = x, FUN = max))
+print(aggregate(cbind(dref) ~ construct + rule, data = x, FUN = max))
+print(aggregate(orc_off ~ rule + design, data = x[x$construct == 'CS', ], FUN = function(v) round(max(v), 3)))

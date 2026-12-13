@@ -1,0 +1,15 @@
+n <- c(n0 = 70, n1 = 140, n2 = 176, n3 = 244)
+cat('S leak 1-f:', round(n['n0'] / (n['n0'] + n['n3']), 4), '\n')
+cat('F1 leak:', round((1 / n['n3'] - 1 / n['n2']) / sum(1 / n), 4), '\n')
+cat('var ratio paths 1-2:', round(51.04 / 44.13, 4), ' paths 3-4:', round(51.77 / 45.03, 4), '\n')
+cat('conditional var reduction:', round(1 - 257 / 599, 3), '\n')
+cat('exact add n_off=3:', round(209.13 / 16, 2), ' n_off=4:', round(203.15 / 25, 2), '\n')
+tv <- 2 * (1 + 3 * 0.272) / 4 - 2 * 0.069
+cs <- 2 * (1 - 0.156) / 4
+cat('CO true var:', round(tv, 3), ' CS var:', round(cs, 3), ' kappa:', round(sqrt(cs / tv), 3), '\n')
+cat('MCSE n=500, p=.05:', round(sqrt(.05 * .95 / 500), 4), ' n=1000:', round(sqrt(.05 * .95 / 1000), 4), '\n')
+cat('MCSE n=300 p=.5:', round(sqrt(.25 / 300), 4), '\n')
+cat('rel loss F1 vs S AR1:', round(1 - 0.364 / 0.514, 3), ' CS:', round(1 - 0.522 / 0.554, 3), '\n')
+cat('rerun rel loss:', round(1 - 0.448 / 0.504, 3), '\n')
+cat('1/(noff+1):', 1 / 4, 1 / 5, '\n')
+cat('CR2 crit at nu=25:', round(qt(0.975, 25), 3), '\n')

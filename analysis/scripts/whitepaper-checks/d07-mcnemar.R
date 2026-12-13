@@ -31,4 +31,6 @@ for (nm in names(runs)) {
 }
 res <- rbindlist(res)
 print(res)
-fwrite(res, '/private/tmp/claude-501/s/601990380355/scratchpad/d07-out/mcnemar.csv')
+dir.create('analysis/data/whitepaper-checks/d07/out', showWarnings = FALSE,
+  recursive = TRUE)
+fwrite(res, 'analysis/data/whitepaper-checks/d07/out/mcnemar.csv')

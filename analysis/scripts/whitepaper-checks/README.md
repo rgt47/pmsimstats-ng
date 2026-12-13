@@ -23,14 +23,22 @@ Fourteen scripts were run from this location on 2026-12-12 and each exited
 with status 0. That is a structural check. We did not compare their
 printed output with the values in the drafts.
 
-Eight scripts were not run from this location.
+The seven `d07-*.R` scripts read the rerun in
+`analysis/data/quick-sim/carryover-closed-form/strawman-stress-th02/`.
+That folder was untracked on 2026-12-12. Their intermediate files now go
+to `analysis/data/whitepaper-checks/d07/`, which the scripts create. Run
+them in this order from the repository root: `d07-compare.R`,
+`d07-mcnemar.R`, `d07-tables2.R`, `d07-annex.R`, `d07-gen.R`,
+`d07-extra.R` and `d07-raw.R`. All seven exited with status 0 on
+2026-12-12. The files they wrote in `out/` and `tables/` are byte
+identical to those the drafting session produced.
 
-- `d07-annex.R`, `d07-compare.R`, `d07-extra.R`, `d07-gen.R`,
-  `d07-mcnemar.R`, `d07-raw.R` and `d07-tables2.R` read the untracked
-  rerun in `analysis/data/quick-sim/carryover-closed-form/strawman-stress-th02/`.
-  Several write to or read from the drafting session's scratch folder.
-- `d09-gxn1-check.R` loads the gxn1 package from
-  `~/prj/sfw/20-gxn1/gxn1`, which is a separate repository.
+One script was not run from this location. `d09-gxn1-check.R` loads the
+gxn1 package from `~/prj/sfw/20-gxn1/gxn1`, which is a separate repository.
+
+Line 10 of `d8h.R` sets both rates to 0.45. The ratio of 4.8 in D8 uses the
+cell rates 0.352 and 0.500, so that line reproduces the 4.70 value and not
+the 4.8 value.
 
 ## Scripts by document
 

@@ -1,5 +1,5 @@
 suppressMessages(library(data.table))
-pw <- fread('d07-out/power-cells.csv')
+pw <- fread('analysis/data/whitepaper-checks/d07/out/power-cells.csv')
 sel <- pw[!grepl('^prog', label) & cbm > 0 & analysis %in% c('S','F1')]
 w <- dcast(sel, label + cbm ~ analysis, value.var = c('raw_rec','raw_15','raw_2','adj_rec','adj_15','adj_2'))
 cat('n cells', nrow(w), '\n')
@@ -13,7 +13,7 @@ b <- pw[label=='curve-C07' & cbm==0.3 & analysis %in% c('S','F1')]
 print(b[, .(analysis, raw_rec, raw_15, raw_2)])
 for (r in c('raw_rec','raw_15','raw_2')) cat(r, round(b[analysis=='F1'][[r]]/b[analysis=='S'][[r]],3), '\n')
 ## null cell 2 F1, S
-nc <- fread('d07-out/null-cells.csv'); print(nc[cell==2 & analysis %in% c('S','F1')])
+nc <- fread('analysis/data/whitepaper-checks/d07/out/null-cells.csv'); print(nc[cell==2 & analysis %in% c('S','F1')])
 ## T4 and T3 raw ratio
 d <- fread('analysis/data/quick-sim/carryover-closed-form/strawman-stress/summary-full-anchored-fixed-ha0.5.csv')
 x <- d[hyp=='alt' & !grepl('^prog', label) & cbm>0 & analysis %in% c('S','F1'), .(cell,label,cbm,analysis,reject)]

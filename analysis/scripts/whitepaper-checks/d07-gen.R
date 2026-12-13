@@ -1,6 +1,7 @@
 suppressMessages(library(data.table))
-sp <- '/private/tmp/claude-501/s/601990380355/scratchpad'
-out <- file.path(sp, 'd07-out'); td <- file.path(sp, 'd07tables')
+base <- 'analysis/data/whitepaper-checks/d07'
+out <- file.path(base, 'out'); td <- file.path(base, 'tables')
+dir.create(td, showWarnings = FALSE, recursive = TRUE)
 root <- 'analysis/data/quick-sim/carryover-closed-form'
 f3 <- function(x) formatC(x, format = 'f', digits = 3)
 f4 <- function(x) formatC(x, format = 'f', digits = 4)

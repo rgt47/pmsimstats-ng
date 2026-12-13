@@ -1,7 +1,7 @@
 suppressMessages(library(data.table))
 root <- 'analysis/data/quick-sim/carryover-closed-form'
-out <- '/private/tmp/claude-501/s/601990380355/scratchpad/d07-out'
-dir.create(out, showWarnings = FALSE)
+out <- 'analysis/data/whitepaper-checks/d07/out'
+dir.create(out, showWarnings = FALSE, recursive = TRUE)
 ds <- file.path(root, 'strawman-stress')
 dn <- file.path(root, 'strawman-stress-th02')
 

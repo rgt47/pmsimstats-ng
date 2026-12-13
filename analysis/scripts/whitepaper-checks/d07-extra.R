@@ -1,6 +1,6 @@
 suppressMessages(library(data.table))
 root <- 'analysis/data/quick-sim/carryover-closed-form'
-pw <- fread('d07-out/power-cells.csv')
+pw <- fread('analysis/data/whitepaper-checks/d07/out/power-cells.csv')
 sel <- pw[!grepl('^prog', label)]
 sel[, d := adj_2 - adj_15]
 sel[, dr := raw_2 - raw_15]

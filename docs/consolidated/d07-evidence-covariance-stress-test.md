@@ -1826,21 +1826,22 @@ Rscript analysis/scripts/quick-sim/carryover-closed-form/\
 ```
 
 The tables of Sections 3.5 to 3.8 were recomputed from the replicate files by
-the scripts below. Each is stored as `analysis/scripts/whitepaper-checks/<name>.R`. The README of that directory records
-that the `d07-*` scripts were not run from there. They still need path edits
-before they run. `d07-compare.R` and `d07-mcnemar.R` write to an absolute scratchpad path, and `d07-gen.R`
-reads and writes absolute scratchpad paths. `d07-extra.R` and `d07-raw.R` read `d07-out/` from the
-working directory, which `d07-compare.R` creates.
+the scripts below. Each is stored as `analysis/scripts/whitepaper-checks/<name>.R`.
+On 2026-12-12 we ran all seven from the repository root in the order
+`d07-compare.R`, `d07-mcnemar.R`, `d07-tables2.R`, `d07-annex.R`, `d07-gen.R`,
+`d07-extra.R` and `d07-raw.R`. Each exited with status 0. The files they wrote
+to `analysis/data/whitepaper-checks/d07/out/` and `tables/` are byte identical
+to the files that produced the tables of this document (verified by `diff -rq`).
 
 | Script | Content | Output |
 |---|---|---|
-| `d07-compare.R` | pairing, pooled size, null cells, power cells, F1 to S ratios | `d07-out/*.csv` |
-| `d07-mcnemar.R` | McNemar counts | `d07-out/mcnemar.csv` |
-| `d07-tables2.R` | prognostic cells, maxima, maximin | `d07-tables2.out` |
+| `d07-compare.R` | pairing, pooled size, null cells, power cells, F1 to S ratios | `analysis/data/whitepaper-checks/d07/out/*.csv` |
+| `d07-mcnemar.R` | McNemar counts | `analysis/data/whitepaper-checks/d07/out/mcnemar.csv` |
+| `d07-tables2.R` | prognostic cells, maxima, maximin | console |
 | `d07-raw.R` | raw-power ratios, T3 and T4 ratios | console |
 | `d07-extra.R` | paired differences by half-life, prognostic cells | console |
 | `d07-annex.R` | kappa derivation, MCSE helpers, T4 pooled size | console |
-| `d07-gen.R` | markdown tables of Section 3.7 | `d07tables/*.md` |
+| `d07-gen.R` | markdown tables of Section 3.7 | `analysis/data/whitepaper-checks/d07/tables/*.md` |
 
 The script `14-*` of the project hardcodes the stored folder and was not
 run. No simulation was launched for this document.

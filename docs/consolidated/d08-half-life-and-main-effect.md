@@ -1653,7 +1653,9 @@ names the same job. `docs/47` credits the
 anchored rerun of the stress test to job 15 and to later jobs. Those are
 a different run (D10 conflict C-02). D10 entry E-06 records that an earlier
 trace row of this document read 'job 15 and later'. The row now reads job
-14, which agrees with `docs/57`. We did not read the `simrun` job log.
+14, which agrees with `docs/57`. D10 conflict C-07 records the check of
+2026-12-12. Zeus jobs 14 and 15 are benchmark runs of another project, so
+neither job number can be resolved from the host log.
 
 The first-pass evaluation of F1A0B (regime R6):
 

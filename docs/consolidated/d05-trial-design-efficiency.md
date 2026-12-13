@@ -61,8 +61,7 @@ The identifiers R1 to R6 are local to this draft. Other drafts use the same
 identifiers for different runs. D10 Section 3.4 holds the master
 identifiers. R1, R4 and R5 map to CF (closed form or derived). R2 maps to
 PUBA. R3 maps to G9A (grid 1, job 40) and G9B (grid 2, job 27). R6 is
-closed-form power from scripts 22 and 23. D10 has no row for it, and we
-map it to CF.
+closed-form power from scripts 22 and 23. D10 Section 3.4.1 maps it to CF.
 
 
 `docs/39` uses R1, with correlation 0.8 and a mean-moderation construct

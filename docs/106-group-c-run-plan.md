@@ -1,0 +1,143 @@
+# Group C run plan for M1 to M7
+*2026-12-12 19:12 PST*
+
+Author: pmsimstats team. This plan is a proposal for approval. Nothing
+in it has been started. No cost has been timed. Every duration below is
+an estimate from the cell counts in the marker text and from the
+8-core, 24 GB limit per job on the default simrun host. Evidence label
+for all entries: proposed.
+
+## 1. Principles
+
+- Run in the order of dependency. M1 R1 comes first because most other
+  items need a driver on the base specification.
+- Use simrun for any job over about 10 minutes. Ask before each launch.
+- Record commit, package versions, parameter set and seed in every
+  stored output. This also closes M1 R11 and the container reruns.
+- Pair arms on the same platform and seed stream. Container and local
+  draws are not identical.
+- Store replicate counts and MCSE with each summary. Fit failures stay
+  in the counts.
+- Replace a marker only from a stored file, never from a recalled value.
+
+## 2. Stage 0: engine work (no long runs)
+
+| Step | Marker | Work | Output |
+|---|---|---|---|
+| 0.1 | M1 R1 | Port the paper 04 engine DGP to the base specification (rho 0.7, c_1 0.2, anchored carryover, weeks, stop on non-PD). | Engine version tag |
+| 0.2 | M1 R2 | Baseline row or visit factor in the Hybrid and diagnostic-design analyses. | Driver flag |
+| 0.3 | M1 R11 | Version and commit stored in every artifact. | Shared helper |
+| 0.4 | M1 R12 | `check-pilot.R` and `00-smoke-test.R` pass after 0.1 to 0.3. | Test log |
+| 0.5 | (M2 R1, R13; M4 R13) | Extend the paper 10 drivers to OL, N = 35 and 140, and mean moderation. | Driver flags |
+
+Stage 0 is code work and short smoke runs. Gate: 0.4 passes, and the
+no-row arms reproduce stored rates to the printed digits, as the
+baseline-row path did on 2026-12-12.
+
+## 3. Stage 1: shared-cell runs (largest cost)
+
+One grid serves several manuscripts, so we run it once and read it
+from M2, M3 and M4.
+
+| Job | Markers served | Cells | Replicates | Est. time |
+|---|---|---|---|---|
+| J1 null and alternative grid | M2 R13, R3, R6; M4 R1, R13 | 4 designs x 2 encodings x N 35, 70, 140 x null and alternative x half-lives 0, 0.5, 1 | 3,000 | 6 to 12 h |
+| J2 decomposition | M2 R4 | Same designs, encodings and N, both parameter sets | 3,000 | 4 to 8 h |
+| J3 null calibration of main-effect arms | M1 R8 | Every arm, base specification | 5,000 | 2 to 4 h |
+| J4 M1 sensitivities | M1 R3, R4, R5, R6, R10 | S1, S2, S3, S7, S8, S4, and the paper 04 grid | 1,000 to 3,000 | 4 to 8 h |
+
+Gate before J1: a one-cell pilot at 200 replicates per design to
+time the job and to confirm the fit-failure rate.
+
+## 4. Stage 2: manuscript-specific runs
+
+| Manuscript | Markers | Run | Est. time |
+|---|---|---|---|
+| M2 | R5, R7, R8, R9 | Kenward-Roger, parametric bootstrap, selection-aware interval, four-strategy comparison, GEE and MMRM with the row | 6 to 10 h |
+| M3 | P3, P4, P9, P10, P11 | Placebo-response and trend pathways with the row, random-slope variants, noisy row | 6 to 10 h |
+| M3 | P8 | F1A0B, 1,000 trials with a full bootstrap, three cells | 10 to 24 h (bootstrap dominates) |
+| M4 | R3, R4, R5, R9, R10 | Three-component arm, c_1 0.2 at every lag, boundary cells, curve family, curve null cells | 6 to 10 h |
+| M4 | R11 | Worker-count dependence of dual-channel results | 1 to 2 h |
+| M5 | R2, R5, R6, R7, R9 | Calibration on the base DGP, stored-side comparison, seed check, population run, cells that run under the base DGP | 3 to 6 h |
+| M6 | R1 to R3, R5 to R10 | Unified dropout design comparison on one process, mean moderation repeat, CR2 null size, paired efficiency | 8 to 14 h |
+| M7 | R4, R5 | Per-replicate bootstrap LRT at N = 70, Lo-Mendell-Rubin test | 6 to 20 h (hlme fits) |
+
+Total, all stages: roughly 55 to 120 hours of job time, serial per
+host. Using the second host (`sim-mercury-ts`) for M7 and M3 P8 would
+shorten the elapsed time. Both estimates are unverified.
+
+## 5. Dependencies
+
+- M1 R1 gates M1 R3 to R10, M1 R11 and R12.
+- Stage 0.5 gates J1, J2 and M4 R13.
+- M7 R4 gates M7 R3. M7 R1 and R7 are run first as cheap hlme fits.
+- M5 R3, R4, R8 and R10 need gxn1 and the paper 02 driver. They run
+  before the release only if the release tag is fixed.
+- Blocked and not in this plan: M5 R1, M6 R1 and R12 wait on the gxn1
+  release. Container reruns M2 R12, M3 P12, M4 R12 and M5 R11 run once
+  after all stages, in one container, with versions recorded.
+
+## 6. Risks
+
+- The base specification may change power in cells the drafts already
+  describe. Text that cites a replaced number must be rewritten, not
+  patched.
+- M1 R7 (closed form on the base DGP) may not extend. If so, the
+  closed-form claim is dropped from M1.
+- hlme fits may fail more often with the row and a non-stationary
+  residual. Failure counts are reported, not dropped.
+- The M3 P8 bootstrap may exceed the time estimate by a factor of two
+  or more. A pilot at 50 trials gives the real cost before launch.
+- Paper 13's Hybrid bound (M3 P5) is still untraced.
+
+## 7. Proposed order and approval points
+
+1. Stage 0 (0.1 to 0.5). Approval point: none, no long runs.
+2. J1 pilot, then J1. Approval point A: launch J1.
+3. J2, J3, J4. Approval point B.
+4. Stage 2, M2 then M4 then M3, with M3 P8 last. Approval point C.
+5. M5, M6, M7 runs. Approval point D.
+6. Container rerun, marker cleanup, re-render, then the archive moves.
+
+## 8. Not covered
+
+- gxn1 release and its public flip.
+- T1 open items.
+- The stale `docs/86` and `docs/87` PDFs.
+- Moving papers 03 to 17 to `analysis/report/archive/`.
+
+## 9. Stage 0 progress (2026-12-12)
+
+Route decided: patch `nof1power` (the paper 05 engine). The paper 04
+linear DGP stays a labeled departure.
+
+- 0.1 done in part. `nof1power` 0.2.0 adds `rule = 'anchored'` to
+  `apply_carryover_to_component()` and the model-parameter column
+  `carryover_rule` (default `compounding`, so stored results are
+  unchanged). New tests in `inst/tinytest/test_carryover_rule.R`: 6
+  pass. The full suite gives 81 of 82. The one failure is
+  `test_trial_design.R` line 39 (`p1$tod`). It is in code this change
+  does not touch, and it was not investigated.
+- The driver switch is `PMSIM_SPEC=base` in `00-designs.R`. It sets
+  rho 0.7, c_1 0.2 at every lag and anchored carryover. The default
+  `legacy` keeps 0.3, 0.1 and 0.05 and compounding. Base runs write
+  `sensitivity-NN-name-base.rds`, so no stored file is overwritten.
+- Checks run: legacy-spec data with the new column equals data without
+  it in all four Hybrid paths (`all.equal`, same seed). Anchored differs
+  from compounding by at most 0.23 in the BR draws at half-life 1 week,
+  path 1. The smoke test passes in both specs.
+- 0.3 done for the paper 05 sweeps. `save_sweep()` stores spec, package
+  versions and an optional `PMSIM_GIT_REV`. Paper 04 artifacts are not
+  covered.
+- 0.4 partly done. `00-smoke-test.R` passes in both specs.
+  `check-pilot.R` passes (0 failures). A rerun of S1, S2, S3 and S7 is
+  still needed before M1 R12 closes.
+- 0.2 not started. The paper 05 Hybrid analysis already has a baseline
+  row with a shared time term. M1 R2 asks for a visit-factor or
+  baseline-to-follow-up term, which needs a change in the engine's
+  analysis.
+- Not done: the baseline-row analysis for the diagnostic designs, and
+  stage 0.5 (paper 10 drivers for OL, N = 35 and 140, mean moderation).
+- Text to fix in M1: the departure table says paper 05 uses days. The
+  code uses weeks (`STD_WEEKS`, `carryover_t1half` and the AR(1) gaps
+  are in weeks), with a 3/7 week half-life as the 3-day baseline.

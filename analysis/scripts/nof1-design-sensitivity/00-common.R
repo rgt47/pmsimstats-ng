@@ -368,13 +368,22 @@ save_sweep <- function(result, id, name, n_reps = NA, seed = 42 + id,
     base_N = BASE_N,
     engine_version = as.character(utils::packageVersion('nof1power')),
     git_rev = if (length(rev)) rev[1] else NA_character_,
+    git_rev_env = Sys.getenv('PMSIM_GIT_REV', NA_character_),
     r_version = R.version.string,
+    pkg_versions = vapply(
+      c('nof1power', 'nlme', 'clubSandwich', 'corpcor', 'dplyr'),
+      function(p) as.character(utils::packageVersion(p)),
+      character(1)
+    ),
+    spec = SPEC,
+    spec_defaults = SPEC_DEFAULTS,
     date = format(Sys.time(), '%Y-%m-%d %H:%M %Z'),
     notes = notes
   )
   out_path <- file.path(
     SENS_DATA_DIR,
-    sprintf('sensitivity-%02d-%s.rds', id, name)
+    sprintf('sensitivity-%02d-%s%s.rds', id, name,
+            if (SPEC == 'base') '-base' else '')
   )
   if (!is.null(checks)) {
     # A failed assertion must not discard hours of simulation: the

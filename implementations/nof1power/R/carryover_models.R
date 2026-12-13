@@ -84,12 +84,19 @@ carryover_decay <- function(tsd, halflife,
 #' @param form Decay form passed to [carryover_decay()].
 #' @param shape Weibull shape parameter; see [carryover_decay()].
 #' @param power Power exponent; see [carryover_decay()].
+#' @param rule `"compounding"` (default, the rule of the stored
+#'   results) adds the previous timepoint's already-adjusted mean times
+#'   the decay at the cumulative `tsd`. `"anchored"` adds the mean at
+#'   the last on-drug timepoint times the decay once, the rule of the
+#'   base specification.
 #' @return Numeric vector of adjusted component means.
 #' @export
 apply_carryover_to_component <- function(
     component_means, trial_data, halflife,
-    form = "exponential", shape = 1, power = 1.5) {
+    form = "exponential", shape = 1, power = 1.5,
+    rule = c("compounding", "anchored")) {
 
+  rule <- match.arg(rule)
   num_timepoints <- length(component_means)
 
   if (is.null(halflife) || halflife == 0 || num_timepoints <= 1) {
@@ -97,6 +104,21 @@ apply_carryover_to_component <- function(
   }
 
   carryover_indices <- which(!trial_data$on_drug & trial_data$tsd > 0)
+
+  if (rule == "anchored") {
+    original <- component_means
+    for (idx in carryover_indices) {
+      on_before <- which(trial_data$on_drug[seq_len(idx - 1)])
+      if (length(on_before) == 0) next
+      decay_factor <- carryover_decay(
+        trial_data$tsd[idx], halflife, form = form,
+        shape = shape, power = power
+      )
+      component_means[idx] <- component_means[idx] +
+        original[max(on_before)] * decay_factor
+    }
+    return(component_means)
+  }
 
   if (length(carryover_indices) > 0) {
     for (idx in carryover_indices) {

@@ -138,7 +138,8 @@ build_correlation_matrix <- function(
 #' @keywords internal
 compute_means <- function(baseline_param, resp_param, trial_data,
                           trial_design, factors, halflife,
-                          carryover_form, weibull_shape) {
+                          carryover_form, weibull_shape,
+                          carryover_rule = "compounding") {
   gompertz_by_cat <- function(cat, t_vec) {
     mod_gompertz(
       t_vec,
@@ -153,7 +154,8 @@ compute_means <- function(baseline_param, resp_param, trial_data,
   br_means <- gompertz_by_cat("br", trial_data$tod)
   br_means <- apply_carryover_to_component(
     br_means, trial_data, halflife,
-    form = carryover_form, shape = weibull_shape
+    form = carryover_form, shape = weibull_shape,
+    rule = carryover_rule
   )
 
   c(
@@ -238,11 +240,12 @@ build_sigma_matrix <- function(model_param, resp_param, baseline_param,
   halflife <- model_param$carryover_t1half
   carryover_form <- model_param$carryover_form %||% "exponential"
   weibull_shape <- model_param$weibull_shape %||% 1
+  carryover_rule <- model_param$carryover_rule %||% "compounding"
 
   means <- compute_means(
     baseline_param, resp_param, trial_data,
     trial_design, factors, halflife,
-    carryover_form, weibull_shape
+    carryover_form, weibull_shape, carryover_rule
   )
 
   correlations <- build_correlation_matrix(

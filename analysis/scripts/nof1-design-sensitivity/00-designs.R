@@ -28,6 +28,21 @@ suppressPackageStartupMessages({
 # Baseline parameters (prazosin-for-PTSD calibration)
 #=====================================================================
 
+#' Specification of the run. 'legacy' reproduces the stored paper 05
+#' sweeps. 'base' is the base specification of BASE-SPEC.md: serial
+#' correlation 0.7 per week, cross-component correlation c_1 = 0.2 at
+#' every lag, and carryover anchored at the last on-drug mean. Select it
+#' with the environment variable PMSIM_SPEC.
+SPEC <- Sys.getenv('PMSIM_SPEC', 'legacy')
+stopifnot(
+  'PMSIM_SPEC must be legacy or base' = SPEC %in% c('legacy', 'base')
+)
+SPEC_DEFAULTS <- if (SPEC == 'base') {
+  list(rho = 0.7, cf1t = 0.2, cfct = 0.2, rule = 'anchored')
+} else {
+  list(rho = 0.3, cf1t = 0.1, cfct = 0.05, rule = 'compounding')
+}
+
 #' Baseline sample size (total across paths or arms).
 BASE_N <- 35L
 
@@ -66,11 +81,14 @@ baseline_bl_param <- function() {
 #' heterogeneity (0 means none; see `generate_data()`).
 baseline_model_param <- function(N = 35, c.bm = 0.3,
                                  carryover_t1half = 3 / 7,
-                                 c.tv = 0.3, c.pb = 0.3,
-                                 c.br = 0.3,
-                                 c.cf1t = 0.1, c.cfct = 0.05,
+                                 c.tv = SPEC_DEFAULTS$rho,
+                                 c.pb = SPEC_DEFAULTS$rho,
+                                 c.br = SPEC_DEFAULTS$rho,
+                                 c.cf1t = SPEC_DEFAULTS$cf1t,
+                                 c.cfct = SPEC_DEFAULTS$cfct,
                                  carryover_form = 'exponential',
-                                 weibull_shape = 1, tau = 0) {
+                                 weibull_shape = 1, tau = 0,
+                                 carryover_rule = SPEC_DEFAULTS$rule) {
   data.frame(
     N = N, c.bm = c.bm, tau = tau,
     carryover_t1half = carryover_t1half,
@@ -78,6 +96,7 @@ baseline_model_param <- function(N = 35, c.bm = 0.3,
     c.cf1t = c.cf1t, c.cfct = c.cfct,
     carryover_form = carryover_form,
     weibull_shape = weibull_shape,
+    carryover_rule = carryover_rule,
     stringsAsFactors = FALSE
   )
 }

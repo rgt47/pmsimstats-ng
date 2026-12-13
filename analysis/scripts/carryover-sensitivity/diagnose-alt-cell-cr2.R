@@ -15,10 +15,12 @@
 ##
 ## Usage:
 ##   Rscript analysis/scripts/carryover-sensitivity/diagnose-alt-cell-cr2.R [--reps N]
+##   Accepts the cell options of diagnose-null-type1-cr2.R (--design, --n,
+##   --t1half, --arch, --bl-row).
 
 repo_root <- here::here()
 args <- c('--cbm', '0.45', '--seed', '20260521',
-          '--out', 'diag-alt-cell-cr2.rds',
+          '--prefix', 'diag-alt-cell-cr2',
           commandArgs(trailingOnly = TRUE))
 status <- system2('Rscript',
   c(file.path(repo_root,

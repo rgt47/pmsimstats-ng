@@ -23,6 +23,14 @@
 ##
 ## Usage:
 ##   Rscript analysis/scripts/carryover-sensitivity/diagnose-null-type1-cr2.R [--reps N]
+##     [--cbm X] [--seed S] [--bl-row] [--design OL|CO|Hybrid|OLBDC]
+##     [--n N] [--t1half W] [--arch mvn|mean_moderation]
+##
+## The defaults (Hybrid, N = 70, half-life 1 week, mvn) keep the stored
+## output names. Any other cell adds design, N, half-life and encoding
+## to the name. Under mean_moderation c_bm is the coefficient scaling
+## BR by the centered biomarker, not a correlation, so a non-null c_bm
+## is not comparable across encodings. The OL design needs --bl-row.
 
 suppressPackageStartupMessages({
   library(tibble)
@@ -50,18 +58,33 @@ N_REPS <- as.integer(arg_val('--reps', '3000'))
 C_BM   <- as.numeric(arg_val('--cbm', '0'))
 SEED   <- as.integer(arg_val('--seed', '20260520'))
 BL_ROW <- '--bl-row' %in% args
-OUT    <- arg_val('--out', 'diag-null-type1-cr2.rds')
+DESIGN <- arg_val('--design', 'Hybrid')
+N_TOT  <- as.integer(arg_val('--n', '70'))
+T1HALF <- as.numeric(arg_val('--t1half', '1'))
+ARCH   <- arg_val('--arch', 'mvn')
+stopifnot(ARCH %in% c('mvn', 'mean_moderation'))
+if (DESIGN == 'OL' && !BL_ROW)
+  stop('The OL design needs --bl-row: without the row Dbc is constant ',
+       'and bm:Dbc is aliased with bm.')
+is_default <- DESIGN == 'Hybrid' && N_TOT == 70L && T1HALF == 1 &&
+  ARCH == 'mvn'
+tag <- if (is_default) '' else sprintf(
+  '-%s-n%d-h%s-%s', tolower(DESIGN), N_TOT, format(T1HALF),
+  c(mvn = 'mvn', mean_moderation = 'mean')[[ARCH]])
+PREFIX <- arg_val('--prefix', 'diag-null-type1-cr2')
+OUT    <- arg_val('--out', paste0(PREFIX, tag, '.rds'))
 if (BL_ROW && !'--out' %in% args) OUT <- sub('\\.rds$', '-bl.rds', OUT)
 if ('--out' %in% args && BL_ROW && !grepl('-bl', OUT))
   stop('--bl-row needs an output name containing -bl')
 
 cell <- list(
   c_bm = C_BM, carryover_form = 'exponential', weibull_shape = 1,
-  t1half = 1.0, design = 'Hybrid', N = 70, rho = 0.7,
-  dgp_arch = 'mvn')
+  t1half = T1HALF, design = DESIGN, N = N_TOT, rho = 0.7,
+  dgp_arch = ARCH)
 
 design_set  <- build_design_set(cell$design)
-model_param <- p10_model_param(cell$N, cell$c_bm, cell$t1half, cell$rho)
+model_param <- p10_model_param(cell$N, cell$c_bm, cell$t1half, cell$rho,
+                               dgp_arch = cell$dgp_arch)
 
 na_row <- function(spec) tibble(
   spec = spec, estimate = NA_real_, mod_se = NA_real_,

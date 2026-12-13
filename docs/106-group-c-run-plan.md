@@ -141,3 +141,60 @@ linear DGP stays a labeled departure.
 - Text to fix in M1: the departure table says paper 05 uses days. The
   code uses weeks (`STD_WEEKS`, `carryover_t1half` and the AR(1) gaps
   are in weeks), with a 3/7 week half-life as the 3-day baseline.
+
+## 10. Stage 0.5 progress (2026-12-12)
+
+`diagnose-null-type1-cr2.R` and `diagnose-alt-cell-cr2.R` now take
+`--design` (OL, CO, Hybrid, OLBDC), `--n`, `--t1half`, `--arch` (mvn or
+mean_moderation) and `--prefix`. The defaults (Hybrid, N = 70, 1 week,
+mvn) keep the stored output names. Any other cell adds design, N,
+half-life and encoding to the file name.
+
+- Verified by running: the default cell with 60 replicates reproduces
+  the stored estimates and CR2 p-values to 4e-8 (300 paired rows).
+- Verified by running at 12 replicates, with the row: OL N = 70, CO
+  N = 35, OL+BDC N = 140 with mean moderation, Hybrid N = 70 with mean
+  moderation. All generate and fit. These runs check that the code
+  executes. Their rejection rates carry no information.
+- OL needs `--bl-row`. Without it Dbc is constant and bm:Dbc is aliased
+  with bm, so the driver stops. In OL the specifications E1, E2, G9 and
+  G10 give identical rows. E3 (lag term) and F1 (expectancy) fail in 12
+  of 12 replicates because expectancy and the lag are constant. The
+  failures are recorded in the fit-failure table, not dropped.
+- Under mean moderation c_bm scales BR by the centered biomarker. It is
+  not a correlation, so one non-null c_bm does not carry across
+  encodings. The alternative c_bm for that encoding needs a decision
+  before J1.
+- `diagnose-kappa-analytic.R` was not extended. It is analytic and
+  covers the covariance encoding only.
+
+## 11. Alternative c_bm for mean moderation (2026-12-12)
+
+Decision (user): match the two encodings, not the nominal value.
+
+Run: Hybrid, N = 70, half-life 0, A4b (G10) with CR2 and the row, 1,000
+replicates per cell, seed 20261212. The five output files were
+deleted after the numbers below were read and are not stored. The runs
+are seeded and take about 20 minutes, so the table can be regenerated.
+
+Power was 1.000 for covariance moderation at c_bm = 0.45 and 0.995 to
+1.000 for every mean-moderation cell, so power is saturated and cannot
+calibrate. The match is on the standardized effect, the mean estimate
+over its empirical SD (MCSE of each about 0.13):
+
+| Encoding | c_bm | Mean estimate | Empirical SD | Estimate / SD |
+|---|---|---|---|---|
+| Covariance | 0.45 | -3.730 | 0.645 | -5.78 |
+| Mean | 0.45 | -3.725 | 0.784 | -4.75 |
+| Mean | 0.50 | -4.138 | 0.784 | -5.28 |
+| Mean | 0.55 | -4.549 | 0.785 | -5.79 |
+| Mean | 0.60 | -4.963 | 0.787 | -6.31 |
+
+The on-drug slope is the same at nominal 0.45 (difference 0.005, MCSE
+0.03). The mean-moderation estimate has an empirical SD 1.21 times
+larger. Interpolation gives a matched mean-moderation c_bm of 0.55,
+with an uncertainty of about 0.02 from the MCSE of both z values. The
+match holds at half-life 0 only. With carryover the covariance
+encoding fades off drug and the mean shift does not, so the encodings
+differ in exposure profile and no single c_bm matches them there.
+Use 0.55 for the mean-moderation alternative cells of J1 and J2.

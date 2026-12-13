@@ -43,8 +43,14 @@ $\mu_{BL}$, $\mu_{TV}$, $\mu_{PB}$ (2026-12-05) are already in the tables
 below. The new rows are $\Pi_t$, $\chi_A$, $\operatorname{gap}$, $d_t$ and
 $\vartheta_j$, listed after the operator row. Two renames settle
 collisions: $h_t$ is now $\Pi_t$, and $\phi_j$ is now $\vartheta_j$.
-The letters $\omega$, $G$, $R$ and $a$ still carry two meanings each in
-the compendium, separated by context, and have no rule yet.
+The letters $\omega$, $G$, $R$ and $a$ were reviewed on 2026-12-13.
+The sensitivity $\omega_i$ is now $\varsigma_i$, the product $G$ of the
+pharmacodynamic model is now $\Gamma$, the responder label $R_i$ is
+$Z_i$, and the ceiling scalar $a$ is $\mathsf{a}$. The letter $\omega$
+keeps two meanings in the compendium, the eigenvalues of the ceiling
+sections and the measurement-error share of the design sections. The
+letter $R$ keeps the correlation matrix and the reliability $R_B$, and
+the stress-test analysis index $a$ is unchanged.
 
 ## Revision 2026-10-09
 
@@ -239,6 +245,9 @@ $\chi_A$ | mixing weight of the matched-total dual-channel family, $c_{bm,A} = \
 $\operatorname{gap}$ | coupling-gap factor of the paper 12 closed-form screen, $1 - \bar D_{bc}^{\,\mathrm{off}}$ (2026-12-11; formerly $A$) | none | | compendium, paper 12 |
 $d_t$ | calendar-week spacing between visit $t$ and visit $t-1$ (2026-12-11; formerly $\Delta w_t$, which collided with the E9 contrast $\Delta$) | weeks | | compendium |
 $\vartheta_j$ | condition effect of the repeated-measures ANOVA model (2026-12-11; formerly $\phi_j$, which collided with the decay family $\phi$); local to that model, with $\xi_g$ and $\upsilon_t$ | none | | compendium |
+$\varsigma_i$, $\bar\varsigma$ | participant drug sensitivity of the pharmacodynamic model, $BR_{it} = \varsigma_i h(t) + \xi_{it}$, and its mean (2026-12-13; formerly $\omega_i$, $\bar\omega$, which collided with the eigenvalues $\omega_j$ of the ceiling sections) | none | | compendium |
+$\Gamma$ | product $\bar\varsigma\zeta$ of the pharmacodynamic model, the biomarker-dependent amplitude of the mean response (2026-12-13; formerly $G$, which collided with the Gompertz curves $G_{TV}$ and $G_{PB}$) | none | | compendium |
+$\mathsf{a}$, $\mathsf{a}_n$ | scalar projections $[K_o^{-1}]_{33}$ and $[(K_o+nK_p)^{-1}]_{33}$ of the compound-symmetry ceiling algebra (2026-12-13; formerly $a$, $a_n$, which collided with the contrast weights $a_t$) | none | | compendium |
 
 **Reserved letters (2026-10-09).** Besides the letters of the tables
 above, these may not be reused for another meaning in a document that

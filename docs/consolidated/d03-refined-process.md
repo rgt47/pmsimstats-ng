@@ -1945,7 +1945,7 @@ the gap (docs/37 Section 5.4, `ch08`, derived). The statement that power
 depends only on the average coupling holds for a fixed encoding. It does
 not hold when the encoding changes the residual variance, as Section 3.6
 shows. Under the sensitivity model of Appendix D the contrast variance
-depends on carryover through the term $(\bar\omega^2\zeta^2 +
+depends on carryover through the term $(\bar\varsigma^2\zeta^2 +
 \sigma_v^2)\Delta_h^2$.
 
 Under the step rule every post-exposure visit has $g_t = 1$ in the Hybrid and
@@ -1961,7 +1961,8 @@ This appendix states the proposal of `docs/38`. It is derived and has not
 been implemented or simulated. Nothing below is a result of the refined
 process. Symbols follow `docs/44`. The time course is $h(t)$ and was
 $f(t)$ in docs/38. The contrast-weighted exposure is $\Delta_h$ and was
-$F$. The sensitivity is $\omega_i$ and was $\theta_i$. The moderation
+$F$. The sensitivity is $\varsigma_i$. It was $\theta_i$, and it was $\omega_i$ in
+docs/44 and in CM until 2026-12-13. The moderation
 strength is $\zeta$ and was $\kappa$. These renames avoid collisions with
 canonical symbols.
 
@@ -1992,36 +1993,36 @@ each on-drug interval from the residual level.
 A predictive biomarker acts on sensitivity. Patient $i$ has
 
 $$
-BR_{it} = \omega_i\,h(t) + \xi_{it}, \qquad
-\omega_i = \bar\omega\,(1 + \zeta b_i) + v_i,
+BR_{it} = \varsigma_i\,h(t) + \xi_{it}, \qquad
+\varsigma_i = \bar\varsigma\,(1 + \zeta b_i) + v_i,
 $$
 
 with $b_i$ the standardized biomarker, $v_i \sim \mathcal{N}(0,
 \sigma_v^2)$ the sensitivity the biomarker does not explain, and $\xi_{it}$
 serial noise with variance $\sigma_\xi^2$ independent of $b_i$ and $v_i$.
-The mean response is $\bar\omega h(t)$. The biomarker-dependent part
-$\bar\omega\zeta b_i h(t)$ has the same time course. The moderation
+The mean response is $\bar\varsigma h(t)$. The biomarker-dependent part
+$\bar\varsigma\zeta b_i h(t)$ has the same time course. The moderation
 profile is therefore $h(t)$ itself. This is Rule 2 of Section 3.6 with a
 pharmacodynamic justification.
 
 #### D.2 Implied moments
 
-Every second moment follows from $\bar\omega\zeta$, $\sigma_v$,
+Every second moment follows from $\bar\varsigma\zeta$, $\sigma_v$,
 $\sigma_\xi$ and the serial correlation $r_\xi$ of $\xi$ (derived):
 
 $$
-\mathrm{Var}(BR_t) = (\bar\omega^2\zeta^2 + \sigma_v^2)\,h(t)^2 +
+\mathrm{Var}(BR_t) = (\bar\varsigma^2\zeta^2 + \sigma_v^2)\,h(t)^2 +
 \sigma_\xi^2,
 $$
 
 $$
-\mathrm{Cov}(BR_t, BR_s) = (\bar\omega^2\zeta^2 + \sigma_v^2)\,h(t)h(s)
+\mathrm{Cov}(BR_t, BR_s) = (\bar\varsigma^2\zeta^2 + \sigma_v^2)\,h(t)h(s)
 + \sigma_\xi^2\,r_\xi(t, s),
 $$
 
 $$
-\mathrm{Cor}(B, BR_t) = \frac{\bar\omega\zeta\,h(t)}
-{\sqrt{(\bar\omega^2\zeta^2 + \sigma_v^2)h(t)^2 + \sigma_\xi^2}}.
+\mathrm{Cor}(B, BR_t) = \frac{\bar\varsigma\zeta\,h(t)}
+{\sqrt{(\bar\varsigma^2\zeta^2 + \sigma_v^2)h(t)^2 + \sigma_\xi^2}}.
 $$
 
 Four consequences follow. The biomarker correlation follows the response
@@ -2033,7 +2034,7 @@ correlation. The covariance is a positive semidefinite rank-one term plus
 a positive definite noise covariance, so it is valid for every design,
 schedule and half-life. No ceiling on $c_{bm}$ exists, because correlations
 are outputs and not inputs. The peak correlation is
-$c_{bm}^{\text{peak}} = \bar\omega\zeta/\sqrt{\bar\omega^2\zeta^2 +
+$c_{bm}^{\text{peak}} = \bar\varsigma\zeta/\sqrt{\bar\varsigma^2\zeta^2 +
 \sigma_v^2 + \sigma_\xi^2}$.
 
 #### D.3 Consequences for the interaction test
@@ -2042,26 +2043,26 @@ With the paired statistic E9 define $\Delta_h = \sum_t a_t h(t) =
 \bar h_{\text{on}} - \bar h_{\text{off}}$. Then (derived, docs/38 Section 6)
 
 $$
-\beta_{bm:D} = -\frac{\bar\omega\zeta\,\Delta_h}{\sigma_{bm}}, \qquad
-\mathrm{Var}(\Delta) = (\bar\omega^2\zeta^2 + \sigma_v^2)\Delta_h^2 + V_0,
+\beta_{bm:D} = -\frac{\bar\varsigma\zeta\,\Delta_h}{\sigma_{bm}}, \qquad
+\mathrm{Var}(\Delta) = (\bar\varsigma^2\zeta^2 + \sigma_v^2)\Delta_h^2 + V_0,
 $$
 
 $$
-r_{\Delta B} = -\frac{\bar\omega\zeta\,\Delta_h}
-{\sqrt{(\bar\omega^2\zeta^2 + \sigma_v^2)\Delta_h^2 + V_0}}.
+r_{\Delta B} = -\frac{\bar\varsigma\zeta\,\Delta_h}
+{\sqrt{(\bar\varsigma^2\zeta^2 + \sigma_v^2)\Delta_h^2 + V_0}}.
 $$
 
 Here $V_0$ is the variance from serial noise and the other response
-factors, assumed independent of $\omega_i$. With $G = \bar\omega\zeta$ and
-$H = \bar\omega^2\zeta^2 + \sigma_v^2$ the magnitude
-$\lvert r_{\Delta B}\rvert = G\lvert\Delta_h\rvert/\sqrt{H\Delta_h^2 + V_0}$
-has derivative $GV_0/(H\Delta_h^2 + V_0)^{3/2} > 0$ in $\lvert\Delta_h\rvert$.
+factors, assumed independent of $\varsigma_i$. With $\Gamma = \bar\varsigma\zeta$ and
+$H = \bar\varsigma^2\zeta^2 + \sigma_v^2$ the magnitude
+$\lvert r_{\Delta B}\rvert = \Gamma\lvert\Delta_h\rvert/\sqrt{H\Delta_h^2 + V_0}$
+has derivative $\Gamma V_0/(H\Delta_h^2 + V_0)^{3/2} > 0$ in $\lvert\Delta_h\rvert$.
 Power is therefore strictly increasing in the contrast-weighted exposure.
 
 Two features differ from the published construct. The contrast variance
 now depends on carryover. Power is capped by the share of sensitivity
 variation that the biomarker explains, because $\lvert r_{\Delta B}\rvert
-< \bar\omega\zeta/\sqrt{\bar\omega^2\zeta^2 + \sigma_v^2}$ for every
+< \bar\varsigma\zeta/\sqrt{\bar\varsigma^2\zeta^2 + \sigma_v^2}$ for every
 $\Delta_h$. With $h \in [0, 1]$ the attainable value is lower still. No
 design can exceed the bound.
 
@@ -2084,7 +2085,7 @@ reported across a range.
 
 #### D.5 What adopting the model would involve
 
-A new `dgp_architecture` value would need parameters $\bar\omega$,
+A new `dgp_architecture` value would need parameters $\bar\varsigma$,
 $\zeta$ or $c_{bm}^{\text{peak}}$, $\sigma_v$, $\sigma_\xi$ with its
 correlation, and the response half-life. No correlation matrix would be
 formed. Three checks are required before use (docs/38 Section 9). Size must
@@ -2100,7 +2101,7 @@ one study of 24 normotensive volunteers. The response half-life is unknown.
 Multiplicative moderation is a modeling choice. A biomarker that acts on
 the onset or offset rate would need moderation of $k_{\text{out}}$ and
 would give a different profile. The derivations assume joint normality and
-independence of the other response factors from $\omega_i$. Shared
+independence of the other response factors from $\varsigma_i$. Shared
 patient-level effects would add terms to $V_0$ and to $\beta_{bm:D}$.
 
 ### Appendix E. Five processes on the seventeen features

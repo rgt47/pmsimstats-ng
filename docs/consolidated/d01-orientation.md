@@ -768,8 +768,11 @@ The first collided with the drug-response time course $h(t)$, and the second
 with the decay family $\phi$. The same revision registered $\chi_A$ for the
 mixing weight of the dual-channel family, $\operatorname{gap}$ for the
 coupling-gap factor of paper 12 and $d_t$ for the calendar-week spacing of
-visits. The letters $\omega$, $G$, $R$ and $a$ still carry two meanings each
-in CM and have no rule yet (NOTATION, Revision 2026-12-11).
+visits. The letters $\omega$, $G$, $R$ and $a$ were reviewed on 2026-12-13.
+The pharmacodynamic sensitivity $\omega_i$ is now $\varsigma_i$, the product $G$
+is now $\Gamma$, the responder label $R_i$ is $Z_i$, and the ceiling scalar $a$
+is $\mathsf{a}$. The letters $\omega$ and $R$ keep two local meanings each
+(NOTATION, Revision 2026-12-11).
 
 Seven decisions of 2026-10-09 settle other collisions. The main ones follow.
 

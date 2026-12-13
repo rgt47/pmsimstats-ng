@@ -673,8 +673,12 @@ main-effect DGP. Group 12 was applied for the '40 of 162' count only.
   `\operatorname{gap}`, the compound-symmetry passage uses `\rho_{cs}`,
   the exposure profile `h_t` is now `\Pi_t` and the RM-ANOVA effect
   `\phi_j` is now `\vartheta_j` (decided 2026-12-11). All are registered
-  in `NOTATION.md`. Not done: `\omega`, `G`, `R` and `a`, which still
-  carry two meanings each and have no rule.
+  in `NOTATION.md`. Update, 2026-12-13: the sensitivity `\omega_i` is
+  now `\varsigma_i`, the product `G` is `\Gamma`, the responder label
+  `R_i` is `Z_i` and the ceiling scalar `a` is `\mathsf{a}`
+  (commit `6dd8a4e79`). The stress-test index `a` stays an index
+  (decided 2026-12-13). `\omega` keeps its eigenvalue and
+  measurement-error meanings, and D8 keeps its log half-life use.
 - Group 8. The '+0.6' correlation is flagged as not reproduced, and not
   removed.
 - Group 10. The F1 and F1A0B definitions, the 0.2-week policy and the

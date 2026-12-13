@@ -393,10 +393,29 @@ only through the gate. Within that restriction, and with $\omega$ bounded
 away from 0 and 1, one multivariate normal with a correlation that is
 present on drug and fades off drug reproduces the second moments of the
 mixture. A power calculation for a Wald test of $\beta_{bm:D}$ in a
-linear mixed model then rests on those moments. We did not verify the
-formula numerically in this draft. **[RERUN R12: check the formula
-against the 20,000-participant calibration draws of
-Table \@ref(tab:rr-cal). This item is not in docs/104.]**
+linear mixed model then rests on those moments.
+
+```{r r12-formula, echo = FALSE}
+mf <- readRDS(file.path('..', '..', 'data', 'latent-class-mixture-application',
+                        'published', 'mixture-formula-check.rds'))
+mfr <- function(gs) mf[mf$gating_slope == gs, ]
+mf_mcse <- function(r, n) (1 - r^2) / sqrt(n)
+```
+
+We checked the formula on a fresh draw of 20,000 participants per gating slope with
+the driver's class-scaling generator, a different seed from the calibration draws of
+Table \@ref(tab:rr-cal). At gating slope 1.5, $\omega$ was
+`r f3(mfr(1.5)$omega)`, $\Delta_B$ was `r f3(mfr(1.5)$delta_b)` and $\Delta_{BR}$ was
+`r sprintf('%.2f', mfr(1.5)$delta_br)`. The formula gave a marginal correlation of
+`r f3(mfr(1.5)$cor_formula_abs)` and the draw gave `r f3(mfr(1.5)$cor_draw)` (MCSE about
+`r f3(mf_mcse(mfr(1.5)$cor_draw, 20000))`). At gating slope 1 the values were
+`r f3(mfr(1)$cor_formula_abs)` and `r f3(mfr(1)$cor_draw)`. Both differences are about one MCSE
+or less. The within-class correlation of $B$ and $BR$ in the responder class was
+`r f3(mfr(1.5)$cor_within_class1)` at slope 1.5, which supports the conditional
+independence the formula requires. The nonresponder class has no variation in $BR$ at
+the reference visit, so a within-class correlation is not defined there. The formula
+therefore holds for this generator at the visit of the calibration. It is not a check
+of the power calculation that rests on it.
 
 ## Where the approximation may fail
 
@@ -554,18 +573,19 @@ The stored metadata has an empty commit field in both blocks, so the
 code version is not recorded. **[RERUN R8: record the commit and
 container of the run. This needs a rerun or a recovered log.]**
 
-The header comment of the driver describes the defaults of the
+The header comment of the driver described the defaults of the
 `simcore2026` parameter set. These are a drug-response standard
 deviation of 8, a time-varying standard deviation of 6, a
 placebo-response standard deviation of 2 and a standard normal
-biomarker. The stored metadata and `PARAM_SET` files record the
-published set, and the stored standard deviations
+biomarker. The driver does not fix the parameter set. It takes the set from
+a `--params` argument, then the `PMSIM_PARAMS` environment variable, then the
+default of `simulation-core.R`, which is `simcore2026`. We read this selection
+logic. The stored metadata and `PARAM_SET` files record the published set, so
+the run was started with `--params published`. The stored standard deviations
 (`r rpv('tv', 'sd')`, `r rpv('pb', 'sd')` and `r rpv('br', 'sd')`) and
-biomarker mean agree with the Methods text. We take the stored metadata
-as authoritative and treat the header comment as stale. We did not read
-the driver code that selects the parameter set. **[RERUN R2: confirm
-the selection logic in the driver and correct its header comment. This
-is an edit and a read, not a simulation.]**
+biomarker mean agree with the Methods text. We corrected the header comment of the
+driver to state this. A rerun of the driver without `--params published` would use
+the `simcore2026` set and would not reproduce the stored results.
 
 # Results
 

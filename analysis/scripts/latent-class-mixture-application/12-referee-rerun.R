@@ -30,11 +30,17 @@
 ## correlation (lambda = ln 2 / t_half), anchored carryover on the mean
 ## (package default), stopOnNonPD = TRUE (package default: a non-PD
 ## matrix is refused, never repaired), DGP carryover half-life 0.5 week.
-## Response and baseline parameters are the compendium defaults
-## (default_resp_param(), default_baseline_param() in simulation-core.R:
-## BR sd 8, TV sd 6, PB sd 2; biomarker N(0, 1); baseline N(70, 100)),
-## not the pilot's BR sd 5. Every analysis builds Dbc at the project's
-## policy analysis half-life of 0.2 week.
+## Response and baseline parameters come from default_resp_param() and
+## default_baseline_param() in simulation-core.R, which dispatch on the
+## active parameter set: a `--params NAME` argument, else PMSIM_PARAMS,
+## else DEFAULT_PARAM_SET ('simcore2026'). Under simcore2026 they are BR
+## sd 8, TV sd 6, PB sd 2, biomarker N(0, 1), baseline N(70, 100). Under
+## 'published' they are Hendrickson's values (biomarker mean 124.3, SD
+## 15.4). The stored output (published/referee-rerun-null and -alt) used
+## the published set (meta.rds and PARAM_SET record it), so pass
+## `--params published` to reproduce it. The pilot's BR sd 5 is not used.
+## Every analysis builds Dbc at the project's policy analysis half-life
+## of 0.2 week.
 ##
 ## DGP cells (M5), each at N in {35, 70, 140}:
 ##   null   the single-Gaussian null, c.bm = 0;

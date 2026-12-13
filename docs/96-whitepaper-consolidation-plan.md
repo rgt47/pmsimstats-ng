@@ -728,8 +728,16 @@ Each changes what a document says.
    files of the rerun were not yet compared when this was recorded.
 4. **Gradual-onset rule.** The correlation rule and the 0.1-week
    half-life differ between `docs/81`, `docs/91` and `docs/92`.
+   *Decided 2026-12-13:* Rule 2, the correlation proportional to the
+   drug-response mean (gradual or trajectory in `docs/91` and `docs/93`).
+   Rule 1, the decayed rule, stays in D3 and D4 as the published-process
+   comparison. D3 and D4 need edits to state Rule 2 as the refined
+   process. Unverified: which stored runs used which rule.
 5. **Stress-test numbers after remediation.** Decide whether D7 reports
    stored, anchored or remediated runs, or reruns what is missing.
+   *Decided 2026-12-13:* rerun at the grid {0, 0.2, 0.5, 1, 2} weeks with
+   committed code. This joins the rerun of decision 6. Stored runs are
+   not carried into D7 as results.
 6. **Half-life policy.** Confirm 0.2 week throughout, with 0.5 shown only
    as a stress-test value.
    *Decided 2026-12-11:* rerun at 0.2 week with the grid
@@ -739,6 +747,9 @@ Each changes what a document says.
 7. **Paper 01 against paper 15.** The G10 null rate is 0.108 and 0.110
    in one and 0.038 to 0.062 in the other (`docs/75`). `docs/95` does
    not resolve it.
+   *Decided 2026-12-13:* reconcile by rerun. One driver gives one G10
+   null rate with its MCSE and replicate count. The driver is not yet
+   chosen. Until the rerun, D3 and D4 state both ranges as unresolved.
 8. **`legacy/23`.** Keep it, or move its unique tables into D10 and
    retire it.
    *Decided 2026-12-11:* retire it. Its unique tables move to D10.

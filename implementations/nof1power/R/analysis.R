@@ -36,6 +36,12 @@
 #'     \item `use_corCAR1` (default `TRUE`): fit the continuous-time
 #'       AR(1) residual correlation. `FALSE` fits independent
 #'       residuals with the random intercept only.
+#'     \item `baseline_step` (default `FALSE`): add `+ fu`, an
+#'       indicator that equals 1 at every follow-up visit and 0 at the
+#'       baseline row. It lets the mean change between baseline and
+#'       follow-up differ from the shared time trend. The term is
+#'       added only when `Dbc` varies among follow-up visits, since
+#'       otherwise `fu` is collinear with `Dbc`.
 #'     \item `parallel_analysis` (default `'ancova'`): analysis of a
 #'       parallel-group design (every participant on one arm for all
 #'       follow-up visits) when `target_coef = 'main'`. `'ancova'`
@@ -72,6 +78,7 @@ lme_analysis <- function(trial_design_set, dat, op) {
   if (!("full_model_out" %in% names(op))) op$full_model_out <- FALSE
   if (!("target_coef" %in% names(op))) op$target_coef <- "interaction"
   if (!("use_corCAR1" %in% names(op))) op$use_corCAR1 <- TRUE
+  if (!("baseline_step" %in% names(op))) op$baseline_step <- FALSE
   if (!("parallel_analysis" %in% names(op))) {
     op$parallel_analysis <- "ancova"
   }
@@ -208,6 +215,13 @@ lme_analysis <- function(trial_design_set, dat, op) {
   if ((var_in_exp > 1) && (op$useDE == TRUE)) {
     model_base <- paste0(model_base, " + De")
   }
+  use_step <- isTRUE(as.logical(op$baseline_step)) &&
+    any_Db_variation &&
+    length(unique(datamerged$Dbc[datamerged$t > 0])) > 1
+  if (use_step) {
+    datamerged$fu <- as.numeric(datamerged$t > 0)
+    model_base <- paste0(model_base, " + fu")
+  }
   if (op$simplecarryover && var_in_tsd) {
     model_base <- paste0(model_base, " + tsd")
   }
@@ -221,6 +235,7 @@ lme_analysis <- function(trial_design_set, dat, op) {
   if ((var_in_exp > 1) && (op$useDE == TRUE)) {
     model_vars <- c(model_vars, "De")
   }
+  if (use_step) model_vars <- c(model_vars, "fu")
   datamerged <- datamerged |>
     dplyr::filter(dplyr::if_all(
       dplyr::all_of(model_vars), ~ !is.na(.x)

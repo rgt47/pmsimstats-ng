@@ -204,8 +204,11 @@ wrap_param_set <- function(param_tbl, name = 'default') {
 #' @param analysis_t1half Analysis half-lives in weeks used to build
 #'   `Dbc`. The project policy value when the half-life is fixed is
 #'   0.2 week. 0 gives the binary on/off indicator.
+#' @param baseline_step Add the baseline-to-follow-up indicator
+#'   (nof1power 0.3.0). The default `FALSE` reproduces stored runs.
 default_analysisparams <- function(target_coef = 'main',
-                                   analysis_t1half = 0.2) {
+                                   analysis_t1half = 0.2,
+                                   baseline_step = FALSE) {
   data.frame(
     useDE = TRUE,
     t_random_slope = FALSE,
@@ -215,6 +218,7 @@ default_analysisparams <- function(target_coef = 'main',
     carryover_scalefactor = 1,
     target_coef = target_coef,
     parallel_analysis = 'ancova',
+    baseline_step = baseline_step,
     stringsAsFactors = FALSE
   )
 }

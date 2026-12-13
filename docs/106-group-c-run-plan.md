@@ -132,10 +132,13 @@ linear DGP stays a labeled departure.
 - 0.4 partly done. `00-smoke-test.R` passes in both specs.
   `check-pilot.R` passes (0 failures). A rerun of S1, S2, S3 and S7 is
   still needed before M1 R12 closes.
-- 0.2 not started. The paper 05 Hybrid analysis already has a baseline
-  row with a shared time term. M1 R2 asks for a visit-factor or
-  baseline-to-follow-up term, which needs a change in the engine's
-  analysis.
+- 0.2 code done (nof1power 0.3.0). `lme_analysis` takes
+  `op$baseline_step` (default FALSE, so stored runs are unchanged).
+  When TRUE it adds `fu`, 1 at follow-up and 0 at the baseline row, if
+  `Dbc` varies among follow-up visits (OL and parallel designs get no
+  term, since `fu` would equal `Dbc`). `default_analysisparams()` has
+  a `baseline_step` argument. Tests: `test_baseline_step.R`, 4 of 4
+  pass. The M1 R2 rerun of the Hybrid cells is not done.
 - Not done: the baseline-row analysis for the diagnostic designs, and
   stage 0.5 (paper 10 drivers for OL, N = 35 and 140, mean moderation).
 - Text to fix in M1: the departure table says paper 05 uses days. The
@@ -198,3 +201,22 @@ match holds at half-life 0 only. With carryover the covariance
 encoding fades off drug and the mean shift does not, so the encodings
 differ in exposure profile and no single c_bm matches them there.
 Use 0.55 for the mean-moderation alternative cells of J1 and J2.
+
+## 12. J1 pilot (2026-12-12)
+
+Five cells at 200 replicates, N = 70, half-life 1 week, with the row,
+seed 20261213, 7 workers on the local host. Outputs deleted after
+reading. Evidence: run, not stored.
+
+| Cell | s per replicate | Fit failures | G10 CR2 rejection (MCSE) |
+|---|---|---|---|
+| OL, mvn, c_bm 0 | 0.10 | E3 and F1 200 of 200 | 0.055 (0.016) |
+| CO, mvn, c_bm 0 | 0.12 | none | 0.035 (0.013) |
+| Hybrid, mvn, c_bm 0 | 0.12 | none | 0.030 (0.012) |
+| OL+BDC, mvn, c_bm 0 | 0.12 | none | 0.025 (0.011) |
+| Hybrid, mean, c_bm 0.55 | 0.13 | none | 0.995 (0.005) power |
+
+Projection for J1 (144 cells, 3,000 replicates): about 6 minutes per
+cell at N = 70, about 14 hours in total. N = 140 is slower and N = 35
+faster, so the total is uncertain. The 200-replicate rates say nothing
+about size. No generation failures in any cell.

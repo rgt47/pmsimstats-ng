@@ -401,8 +401,8 @@ build_sigma_matrix <- function(model_param, resp_param, baseline_param,
     cat("Sigma matrix positive definite:", is_pd, "\n")
   }
 
-  ## stop_on_nonpd: the refined process's recommendation (docs/series/
-  ## ch10-refined-process.md; paper 01 Table tab:spec and Appendix
+  ## stop_on_nonpd: the refined process's recommendation (docs/consolidated/
+  ## d03-refined-process.md; paper 01 Table tab:spec and Appendix
   ## B.2; mirrors R/generateData.R's stopOnNonPD) is to raise an
   ## error instead of silently repairing a non-positive-definite
   ## covariance matrix. Default TRUE since 2026-10-26 (docs/60); the

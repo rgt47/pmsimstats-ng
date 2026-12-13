@@ -129,7 +129,7 @@ remains undecided.
    items that the drafts or `docs/96` have since settled and three
    minor items. Section 3.6 tags each with
    what would resolve it.
-5. The registers of 2026-10-15 in `docs/series/appA` to `appD` were stale
+5. The registers of 2026-10-15 in `docs/legacy/series/appA` to `appD` were stale
    by two months. We rebuilt them from the later sources and marked the
    entries that we could not check.
 
@@ -392,7 +392,7 @@ spans, by rule of the notation lint.
 | `02-G1` to `02-G9`, `06-C1` to `06-C4`, `08-T1`, `10-M0` | paper-local codes | `docs/43` | prefix scheme, not rows of the registry CSV |
 
 Table: Analysis label map (inspected, from `NOTATION.md`, D6 Section 1.5,
-D9 Section 5.4 and `docs/series/appA`)
+D9 Section 5.4 and `docs/legacy/series/appA`)
 
 Seven collisions need a warning.
 
@@ -410,10 +410,10 @@ Seven collisions need a warning.
    `docs/87` and the `a5` preset of gxn1. It now means A4 plus the
    expectancy terms. Paper 15 uses A6 for the baseline-row analysis. We use
    A4b.
-5. The analysis-ID registry in `docs/series/appA` and `analyses.csv`
+5. The analysis-ID registry in `docs/legacy/series/appA` and `analyses.csv`
    defines C1, C2, ES, EA, F2, R and the two G rows differently from
    `docs/46`. We adopted `docs/46`. Section 3.7 lists the conflicts.
-6. `docs/series/appA` describes M-VF as the 'vertically flipped test'.
+6. `docs/legacy/series/appA` describes M-VF as the 'vertically flipped test'.
    `docs/58` defines it otherwise (D8 open item 12).
 7. The toy rung B of `docs/67` has no expectancy term. It is not E0.
 
@@ -664,10 +664,10 @@ drafts. The decision numbers in the 'Decision' column are those of
 
 ### 3.7 Analysis ID registry
 
-The registry of record is `docs/series/registry/analyses.csv`. It has a
+The registry of record is `docs/legacy/series/registry/analyses.csv`. It has a
 header and 55 rows with the columns id, track, formula_description,
 inference, source_docs and notes. We read all rows on 2026-12-12. The
-prose companion is `docs/series/appA-analysis-catalog.md`. Section 3.2 is
+prose companion is `docs/legacy/series/appA-analysis-catalog.md`. Section 3.2 is
 the map to use.
 
 The registry holds 55 rows in six groups. The first group is S, C1, C2, A,
@@ -716,7 +716,7 @@ statement, the evidence label and where the correction stands. Labels
 'referee' mean that a referee report asserted the entry. We did not
 recheck them, with the exceptions marked 'reproduced' or 'inspected'.
 
-The sources `docs/series/appC-errata.md` and Section 5 of `docs/59` hold
+The sources `docs/legacy/series/appC-errata.md` and Section 5 of `docs/59` hold
 earlier errata, mostly corrected on 2026-10-07 to 2026-10-15. Section
 3.8.2 lists them in brief.
 
@@ -778,7 +778,7 @@ checked against the numbered whitepaper.
 
 #### 3.8.2 Earlier errata
 
-`docs/series/appC-errata.md` lists errors found before the referee passes.
+`docs/legacy/series/appC-errata.md` lists errors found before the referee passes.
 
 - `docs/36` Section 8 gives its own errata.
 - `docs/40` Section 11 lists corrections to the path table.
@@ -792,7 +792,7 @@ The status of these items in the current files has not been rechecked
 
 ### 3.9 Bibliography
 
-`docs/series/appG-bibliography.md` is the bibliography of record. It
+`docs/legacy/series/appG-bibliography.md` is the bibliography of record. It
 states that its literature synthesis holds 50 references and it lists 20
 entries (OI-50). Seven entries were corrected on 2026-10-07 (Hendrickson
 2020, Shi and Ye 2024, Chen and Chen 2014, Hawksworth 2024, Schmid and Yang
@@ -840,7 +840,7 @@ was independently verified (`docs/81` Section 6B).
 
 ### 3.10 Implementation status
 
-`docs/series/appD-open-items.md` lists open items under the prefixes PKG,
+`docs/legacy/series/appD-open-items.md` lists open items under the prefixes PKG,
 ANA, CQ, TST, SCR, DGP and LT, and an implementation-status table. All
 statuses date from 2026-10-15. Two dated changes make parts of it stale.
 
@@ -861,7 +861,7 @@ carryover decay (OI-17).
 
 ### 3.11 Decision history
 
-The frozen decision history is `docs/series/appB-decision-history.md`,
+The frozen decision history is `docs/legacy/series/appB-decision-history.md`,
 which carries rows from 2026-04-15 to 2026-10-11, and Section 7 of
 `docs/96` (2026-12-11). The table gives the rows that bear on the numbers
 in D2 to D9.
@@ -908,7 +908,7 @@ notes' was wrong. `docs/96` line 669 says that group 12 was applied for the
 give the status by group and for each row of Section 5.2 and 5.3. We do not
 copy the conflict text of the 41 rows of Section 5.1, which `docs/59`
 records as resolved by propagation. The resolution log is
-`docs/series/notes/phase1/phase1-cr-log.md`, which we did not read.
+`docs/legacy/series/notes/phase1/phase1-cr-log.md`, which we did not read.
 
 | Group | Rows | Count | Status |
 |---|---|---|---|
@@ -953,7 +953,7 @@ the dropout chapter, which D7 Section 3.8 and D9 carry in part. GP-28
 
 ### 3.14 Legacy note
 
-The legacy record is `docs/series/appI-legacy-record.md`. It has twelve
+The legacy record is `docs/legacy/series/appI-legacy-record.md`. It has twelve
 sections, numbered 0 to 11, and a change log. This note summarizes what a
 reader needs to interpret older documents. We read the tables and text of
 Sections 0 to 6 and the openings of Sections 7 to 11. All numbers below are quoted from
@@ -1028,7 +1028,7 @@ of `docs/legacy/20` and is not a bibliography. Section 3.9 carries the
 corrections that matter.
 
 Documents `docs/00`, `docs/01` and `docs/07a` are dropped. A reader should
-treat legacy numbers as unverified unless a document under `docs/series/`
+treat legacy numbers as unverified unless a document under `docs/legacy/series/`
 or a consolidated draft restates them.
 
 ### 3.15 Literature and novelty record

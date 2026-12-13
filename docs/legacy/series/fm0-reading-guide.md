@@ -7,6 +7,10 @@
 for every docs/NN.
 **Prerequisites:** None
 
+> **Archived 2026-12-12.** This series is replaced by the ten
+> consolidated whitepapers D1 to D10 in `docs/consolidated/`. Use the
+> files here only as a record. See `README.md` in this folder.
+
 ---
 
 ## About this series

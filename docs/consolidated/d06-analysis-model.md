@@ -1744,7 +1744,7 @@ reproduced the crossover $\kappa$ of 0.740 and the three MCSE values. It reprodu
 the relative losses of 29.2%, 5.8% and 11.1% and the critical value 2.06 at 25
 degrees of freedom. The script is stored in `analysis/scripts/whitepaper-checks/`. The README there records that
 it exited with status 0 from that location and that its output was not
-compared with the draft. The `docs/series/` copies of the sources, which we did not read,
+compared with the draft. The `docs/legacy/series/` copies of the sources, which we did not read,
 may differ from the numbered documents.
 
 ## 7. Open items

@@ -3,6 +3,13 @@
 
 **Author.** pmsimstats team
 
+> **Archived 2026-12-12.** This series is replaced by the ten
+> consolidated whitepapers D1 to D10 in `docs/consolidated/`. Several
+> chapters contain errors that the consolidation corrected, and
+> `fm1-executive-summary.md` is stale. Cite the consolidated documents,
+> and use these files only as a record. The mapping from each chapter
+> to its successor is in `docs/96`, Section 5.
+
 **Purpose.** Refactored whitepaper series for the pmsimstats-ng project:
 front matter `fm0` to `fm2`, chapters `ch01` to `ch28`, appendices
 `appA` to `appJ`, and registries under `registry/`. Built according to

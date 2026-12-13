@@ -45,7 +45,7 @@ it. The 15.4%/6.9% figure is therefore **not currently narrated in
 any live manuscript**: it survives only in NOTATION.md's historical
 record above, the archived draft
 (`analysis/report/01-dgp-mean-moderation-vs-mvn/archive/report-2026-10-07-pre-restatement.Rmd`),
-and `docs/series/ch07-architectures.md` (which cites it onward from
+and `docs/legacy/series/ch07-architectures.md` (which cites it onward from
 "paper 01" rather than from a live source, and runs no simulation of
 its own). Cite NOTATION.md Part 2 directly for this figure, not
 "paper 01," until it is rerun and re-narrated somewhere live.
@@ -112,10 +112,12 @@ pmsimstats-ng/
 
 ## Documentation map
 
-The whitepaper series lives at `docs/series/`. Start with
-`docs/series/fm0-reading-guide.md` (reading paths and audience
-guide) and `docs/series/fm1-executive-summary.md` (headline
-results). The index of legacy documents is `docs/legacy/INDEX.md`.
+The consolidated whitepapers D1 to D10 live at `docs/consolidated/`.
+They are revised drafts without a second-author review. Start with
+`docs/consolidated/d01-orientation.md` (reading paths and conventions).
+The earlier series is archived at `docs/legacy/series/`, and its
+`fm1-executive-summary.md` is stale. The index of legacy documents is
+`docs/legacy/INDEX.md`. The consolidation plan is `docs/96`.
 
 **External archive.** Historical and exploratory material is kept
 outside the repo at `/Users/zenn/Dropbox/prj/alz/10-pmsimstats-ng/

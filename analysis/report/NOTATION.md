@@ -8,11 +8,11 @@ compendium (see "Revision 2026-10-09" below); revised 2026-12-11 to register
 the symbols added to the compendium and to settle two collisions (see
 "Revision 2026-12-11" below)*
 
-The whitepaper series at `docs/series/` is the current reference.
-Chapter cross-references in this file use the form `series/chNN`.
-The consolidation plan `docs/96` replaces that series with ten
-documents (D1 to D10). Until they exist, the `series/chNN` pointers
-stay valid, and the mapping from each chapter to its successor is in
+The ten consolidated whitepapers D1 to D10 in `docs/consolidated/` are
+revised drafts and replace the series that was at `docs/series/`. The
+series is archived at `docs/legacy/series/`. Chapter cross-references
+in this file use the form `series/chNN`. They point to the archived
+chapters, and the mapping from each chapter to its successor is in
 `docs/96`, Section 5.
 
 This file is the single source of truth for mathematical notation,

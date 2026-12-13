@@ -25,7 +25,7 @@ Compendium}\\[0.3em]
 and analysis models across the manuscripts under
 \code{analysis/report/} and the whitepapers under \code{docs/}}
 \author{pmsimstats team}
-\date{2026-08-20; reviewed and extended 2026-10-08; corrections applied 2026-12-11}
+\date{2026-08-20; reviewed and extended 2026-10-08; corrections applied 2026-12-11; Part~VI added 2026-12-12}
 
 \begin{document}
 \maketitle
@@ -37,7 +37,7 @@ outcome model, one family of trial designs, and one analysis-model
 convention, but each paper varies a different piece of that shared
 machinery to ask a different question. This document collects, in one
 place and in the compendium's own notation, the mathematics that each
-manuscript actually states, ordered as a pipeline in five parts.
+manuscript actually states, ordered as a pipeline in five parts, with a sixth Part added in December 2026.
 Part~I fixes the scope and the notation. Part~II states the
 data-generating process: the response trajectory, the trial designs
 and treatment exposure, carryover on the mean, the encodings by which
@@ -83,10 +83,14 @@ stress-test figures quoted here remain those of the stored run.)
 review, \code{docs/96}, Section 6.6. The glossary and symbol tables now
 follow \code{NOTATION.md} as of 2026-10-09, the repair status follows
 the stop default of 2026-10-26, and the regime of each stress-test
-figure is stated. The document still stops at \code{docs/52}. It does
-not contain the gradual-onset profile (\code{docs/91}, \code{docs/93}),
-the estimand units (\code{docs/78}), the baseline-row labels, or
-closed-form power for the refined process.)
+figure is stated. Parts~I to V still stop at \code{docs/52}.)
+
+(Added 2026-12-12: Part~VI collects the gradual-onset profile
+(\code{docs/91}, \code{docs/93}), the estimand units (\code{docs/78}),
+the baseline-row labels (\code{docs/77}, \code{docs/86}) and the
+closed-form power under graded and gradual coupling. Part~VI states two
+rules for the onset of the interaction and two closed-form values. It
+does not settle either choice.)
 \end{abstract}
 
 \tableofcontents
@@ -247,6 +251,24 @@ it:
   power, and calibration-ratio definitions used identically across
   every paper, size-adjusted power, and the selection criteria of the
   stress test (\S\ref{sec:invd-criteria}).
+\end{enumerate}
+
+\noindent\textbf{Part~VI: additions of December 2026.}
+\begin{enumerate}[label=\textbf{\arabic*.}, itemsep=2pt, resume]
+\item \textbf{Gradual onset of the biomarker interaction}
+  (\S\ref{sec:go}, \code{docs/91}, \code{docs/93}) states the decayed and
+  gradual rules, their two encodings, the normalization, the
+  feasibility condition and the slope of the paired contrast under any
+  profile.
+\item \textbf{Estimand units} (\S\ref{sec:units}, \code{docs/78}) gives
+  the invariance of the test to the biomarker scale, the one exception,
+  and the per-unit and per-SD estimands.
+\item \textbf{The baseline row and its labels} (\S\ref{sec:blrow},
+  \code{docs/77}, \code{docs/86}) gives the baseline row, what it adds to
+  A4, and the A0 to A6 and A0b to A4b labels.
+\item \textbf{Closed-form power under graded and gradual coupling}
+  (\S\ref{sec:rcf}) gives the closed-form power and sample size by rule
+  and encoding, with the Monte Carlo check.
 \end{enumerate}
 
 Every symbol is defined at first use and, where the compendium's own
@@ -8749,6 +8771,664 @@ K \sim \mathrm{Binomial}(n, 1/2), \quad n = n_{10} + n_{01}
 it on $m_a$ by more than 0.05 with $p < 0.05$ in at least half the
 alternative cells.
 
+%#############################################################
+\part{Additions of December 2026}
+\label{part:dec2026}
+%#############################################################
+
+This Part collects four results that were written after the compendium
+stopped at \code{docs/52}: the gradual onset of the biomarker
+interaction (\code{docs/91}, \code{docs/93}), the units of the
+interaction estimand (\code{docs/78}), the baseline-row labels
+(\code{docs/77}, \code{docs/86}, \code{NOTATION.md}), and the
+closed-form power of the interaction test under the refined process.
+It was drafted on 2026-12-12 from those sources and from D4 of the
+consolidated whitepapers (\code{docs/consolidated/}). Evidence labels
+follow the rest of the compendium. \emph{Derived} marks an algebraic
+result checked in this Part, \emph{quoted} marks a number taken from a
+source without recomputation, \emph{inspected} marks a statement read
+from code or stored output, \emph{inferred} marks a reading we did not
+test, and \emph{unverified} marks a claim we did not check. The studies
+are exploratory.
+
+Two decisions that bear on this Part are open and are not settled
+here. Decision~4 asks whether the project adopts Rule~1 (the decayed
+rule) or Rule~2 (the rule proportional to the drug-response mean) for
+the gradual onset of the interaction. Decision~10 asks which of two
+closed-form values the whitepapers report for the refined process. This
+Part states both rules and both values, with the computation behind
+each.
+
+%=============================================================
+\section{Gradual onset of the biomarker interaction}
+\label{sec:go}
+%=============================================================
+
+\subsection{The question}
+\label{sec:go-question}
+
+A predictive biomarker changes how much a participant responds to the
+drug. The biomarker is measured once, at baseline, and the drug is
+present at some visits and absent at others. A simulation therefore
+needs a rule that sets how strongly the biomarker is tied to the drug
+response $BR_{it}$ at every visit. Three regimes need a statement.
+Before first exposure no response exists, so the association is zero
+(Equation~\eqref{eq:cor-carryover}). On drug, the mean $\mu_{BR}(t)$
+builds on a Gompertz curve and then plateaus, and the association may or
+may not follow it. Off drug after an exposure, the mean falls from its
+last on-drug value as $\mu_{BR,\mathrm{last}}\,2^{-t_{sd}/t_{1/2}}$
+(anchored carryover), and the association may follow the carryover, fade
+faster, or vanish.
+
+A collaborator's comments on Paper~01 (\code{docs/91}, comments 52, 53
+and 78) raised the point that the decayed rule applies the full
+correlation $c_{bm}$ at the first on-drug visit, when $\mu_{BR}$ is a
+small fraction of its maximum. The rule fades off drug but does not build
+on drug. We have no argument from the pharmacology that separates a
+small mean at the start of drug from a small mean off drug. The rule is a
+modeling choice (inspected, \code{docs/91}, Section 2).
+
+\subsection{Two encodings and the profile}
+\label{sec:go-profile}
+
+Two things are separate and are often run together. The first is the
+\emph{encoding}, the quantity that varies over visits. In the
+\emph{correlation encoding} the correlation of the biomarker with $BR$
+at visit $t$ is $c_{bm}\,g_t$ (Equation~\eqref{eq:cor-carryover}). In
+the \emph{mean-shift encoding} the biomarker adds $c_{bm}\,\sigma_{BR}\,
+b_i\,g_t$ to $BR_{it}$, with $b_i$ the standardized biomarker. The second
+is the \emph{profile} $g_t$, the object of choice. The two encodings are
+not the same model. Conditional on the biomarker, the correlation
+encoding is a mean shift with a smaller residual variance
+(Equation~\eqref{eq:archB-conditional}), so the two give different power
+at the same nominal strength (derived).
+
+The profiles in use are the following, with $\lambda = \ln 2/t_{1/2}$.
+
+\begin{description}[itemsep=2pt]
+\item[Constant after first exposure.] $g_t = 1$ at every visit after the
+  first exposure. This is the published code in its step form
+  (\S\ref{sec:cov-carryover}).
+\item[Decayed (Rule~1).] $g_t = 1$ on drug and $e^{-\lambda t_{sd}}$ off
+  drug after first exposure, and $0$ before it. This is the graded rule
+  of Equation~\eqref{eq:cor-carryover}.
+\item[On drug only.] $g_t = 1$ on drug and $0$ off drug.
+\item[Gradual (Rule~2).] $g_t \propto \mu_{BR}(t)$. The biomarker scales
+  the amplitude of the response,
+  \begin{equation}
+  BR_{it} = \mu_{BR}(t)\,(1 + b\, b_i) + \varepsilon_{it},
+  \label{eq:go-amplitude}
+  \end{equation}
+  where $b$ is the fractional change in response per standard deviation
+  of the biomarker and $\varepsilon_{it}$ is the residual of the
+  component. The interaction signal at visit $t$ is $b\,b_i\,\mu_{BR}(t)$.
+  The interaction rises with the response on drug, is zero before
+  exposure, and falls with the carryover mean off drug, so one curve
+  carries it (\code{docs/91}, Section 3; \code{docs/93}, Section 3).
+\end{description}
+
+\noindent Rule~2 is the rule that \code{docs/91} and \code{docs/93} call
+gradual or trajectory. We read it as the proportional rule of
+decision~4, but we did not compare it line by line with the proportional
+variants of \code{docs/38} (inferred).
+
+The mean-shift form already in the package
+(Equation~\eqref{eq:gompertz-mean-mod-code}) applies only on drug. Rule~2
+extends it to every visit after first exposure with
+\begin{equation}
+g_t = \frac{\mu_{BR}(t)}{\bar\mu_{BR}^{\,\mathrm{on}}},
+\qquad
+\text{shift}_{it} = c_{bm}\,\sigma_{BR}\,b_i\,g_t,
+\label{eq:go-meanshift}
+\end{equation}
+where $\bar\mu_{BR}^{\,\mathrm{on}}$ is the mean of $\mu_{BR}$ over the
+on-drug visits (\code{docs/91}, Section 5.1; inspected in gxn1 as
+\code{mean\_rule = 'carryover'}). Under anchored carryover $\mu_{BR}$ is
+zero before first exposure, so the shift is zero there without a guard.
+At $t_{1/2} = 0$ the off-drug mean is zero and the form reduces to the
+on-drug-only profile with trajectory scaling. The combination of
+trajectory scaling with the decayed mean rule is not Rule~2. Off drug the
+scale already holds the carryover mean, and the decay factor would
+multiply it again, so the interaction would fall as the square of the
+carryover curve (\code{docs/91}, Section 4).
+
+The correlation encoding of Rule~2 sets
+\begin{equation}
+\mathrm{Cor}(B_i, BR_{it}) = c_{bm}\,u_t, \qquad
+u_t = \frac{\mu_{BR}(t)}{D}, \qquad
+D = \max_{\text{paths},\,t}\ \mu_{BR}(t).
+\label{eq:go-corr}
+\end{equation}
+The denominator $D$ is one value for the whole design. A per-path maximum
+would give a path with a short exposure a profile that reaches one,
+although its mean never does. With the common denominator the peak of
+$u_t$ over the design is one, so the peak correlation is exactly $c_{bm}$
+and every other visit is below it (inspected, \code{docs/91},
+Section 5.3).
+
+\subsection{Normalization and feasibility}
+\label{sec:go-feasible}
+
+A profile proportional to $\mu_{BR}(t)$ needs a denominator, and the
+denominator changes what $c_{bm}$ means. Dividing by the on-drug average
+(Equation~\eqref{eq:go-meanshift}) sets the average on-drug strength to
+$c_{bm}$, so tables at a given $c_{bm}$ stay comparable with the decayed
+rule. The peak then exceeds $c_{bm}$ in designs whose response keeps
+rising. Dividing by the design-wide maximum
+(Equation~\eqref{eq:go-corr}) sets the peak to $c_{bm}$ and lowers the
+average, so results at a given $c_{bm}$ are not comparable with the other
+rules. A paper that uses either form should state the normalization and
+report the observed-response correlation by visit.
+
+In the correlation encoding the joint covariance matrix must be positive
+definite. For a single link of strength $c$ and profile $u$, the
+condition is
+\begin{equation}
+c^2\, u^\top M^{-1} u < 1,
+\label{eq:go-schur}
+\end{equation}
+where $M$ is the correlation matrix of the response nodes (Schur
+complement; \code{docs/93}, Section 5). A profile bounded by one gives
+entries that do not exceed $c$, but this does not by itself guarantee a
+valid matrix. The largest feasible $c_{bm}$ must be computed from
+Equation~\eqref{eq:go-schur}. Table~\ref{tab:go-ceiling} gives the
+values computed with \code{coupling\_ceiling()} in gxn1 for compound
+symmetry. We quote them from \code{docs/91}, Section 5.3, and did not
+recompute them here.
+
+\begin{table}[ht]
+\centering
+\caption{Largest feasible $c_{bm}$ under the decayed rule (graded) and
+Rule~2 normalized by the design-wide maximum (trajectory), compound
+symmetry (quoted, \code{docs/91}, Section 5.3).}
+\label{tab:go-ceiling}
+\begin{tabular}{llrr}
+\toprule
+Design & $t_{1/2}$ (weeks) & Graded & Trajectory \\
+\midrule
+Hybrid    & 0.2        & 0.257 & 0.310 \\
+Hybrid    & 0.5        & 0.274 & 0.335 \\
+Hybrid    & 1          & 0.307 & 0.372 \\
+Hybrid    & 2          & 0.369 & 0.415 \\
+Crossover & 0.2 to 2   & 0.256 & 0.323 \\
+OL+BDC    & 0.2        & 0.265 & 0.288 \\
+OL+BDC    & 1          & 0.348 & 0.370 \\
+OL+BDC    & 2          & 0.469 & 0.467 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The trajectory ceiling lies above the graded ceiling in every cell except
+OL+BDC at two weeks (0.467 against 0.469), and $c_{bm} = 0.25$ lies
+below both in every cell. The result holds for the cells shown. We have
+not proved it in general.
+
+\subsection{The slope of the paired contrast under any profile}
+\label{sec:go-slope}
+
+The paired contrast E9 forms $\Delta_i = \sum_t a_t Y_{it}$ with
+$a_t = 1/n_{\mathrm{on}}$ on drug and $-1/n_{\mathrm{off}}$ off drug
+(\S\ref{sec:cg-moments}). Only $BR$ covaries with $B$, so for any profile
+$g_t$ that is zero at baseline,
+\begin{equation}
+\beta_{bm:D}^{\mathrm{E9}}
+  = -c_{bm}\,\frac{\sigma_{BR}}{\sigma_{bm}}\,
+    \big(\bar g_{\mathrm{on}} - \bar g_{\mathrm{off}}\big),
+\qquad
+\beta_{bm:D}^{\mathrm{E9b}}
+  = -c_{bm}\,\frac{\sigma_{BR}}{\sigma_{bm}}\,
+    \Big(\bar g_{\mathrm{on}} - \tfrac{n_{\mathrm{off}}}{n_{\mathrm{off}}+1}
+    \bar g_{\mathrm{off}}\Big),
+\label{eq:go-slope}
+\end{equation}
+where $\bar g_{\mathrm{on}}$ and $\bar g_{\mathrm{off}}$ are the means of
+$g_t$ over the post-baseline on-drug and off-drug visits (derived from
+Equation~\eqref{eq:cg-slope}, which is the case $\bar g_{\mathrm{on}} =
+1$). Three consequences follow.
+
+\begin{enumerate}[label=(\roman*), itemsep=2pt]
+\item Under the mean-shift form of Equation~\eqref{eq:go-meanshift},
+  $\bar g_{\mathrm{on}} = 1$ by construction, and the slope loses
+  $\bar g_{\mathrm{off}}$, the mean of the carryover mean over the
+  off-drug visits relative to $\bar\mu_{BR}^{\,\mathrm{on}}$ (derived;
+  \code{docs/91}, Section 5.5).
+\item Under the decayed rule $\bar g_{\mathrm{off}}$ is the mean of
+  $e^{-\lambda t_{sd}}$ over the off-drug visits. Both rules fade off
+  drug at the rate $\lambda$. They differ in the level from which they
+  fade. The decayed rule fades from $c_{bm}$. Rule~2 fades from the
+  strength reached at discontinuation, which is proportional to
+  $\mu_{BR,\mathrm{last}}$ and so depends on how long the participant was
+  on drug (inferred from the form of the rules; \code{docs/93},
+  Section 4).
+\item The contrast subtracts the off-drug interaction from the on-drug
+  interaction. This is the mechanism by which carryover biases a
+  treatment effect, applied to the interaction. We take it to be the
+  reason that a profile with more off-drug interaction gives less power
+  (inferred, and not tested by varying the off-drug share directly).
+\end{enumerate}
+
+\subsection{Analysis mismatch and open points}
+\label{sec:go-limits}
+
+The analysis indicator $D_{bc}$ is $1$ on drug and decays off drug at an
+analysis half-life (Equation~\eqref{eq:dbc}). Under Rule~2 the true
+interaction also ramps on drug. The analysis is then misspecified on
+drug as well as, possibly, in its half-life. The cost of this mismatch is
+part of the power loss reported in Section~\ref{sec:rcf-mc}, and we have
+not separated it from the cost of the contrast (inspected,
+\code{docs/91}, Section 5.6).
+
+The following points limit what the Part shows.
+
+\begin{enumerate}[label=\arabic*., itemsep=2pt]
+\item No empirical data distinguish Rule~1 from Rule~2. Both are modeling
+  choices. Rule~2 has a mechanistic argument, which is that a predictive
+  biomarker scales the response and so the interaction cannot exist
+  before the response. Rule~1 has an argument only for the regime in
+  which it was written (decision~4 is open).
+\item Rule~2 covers amplitude scaling. A biomarker could change how fast
+  the response builds, which gives a different profile.
+\item The standard deviation $\sigma_{BR}$ is taken as constant over
+  visits. If it varied, the statement of the observed-response
+  correlation would change.
+\item The covariance form of Rule~2 (Equation~\eqref{eq:go-corr}) is built
+  and tested in gxn1, but it has no counterpart in the package
+  \code{R/generateData.R}, so the parity test does not cover it
+  (inspected, \code{docs/91}, Section 8). No power study of it exists
+  beyond the closed form of Section~\ref{sec:rcf-cf}.
+\end{enumerate}
+
+%=============================================================
+\section{Estimand units and the scale of the biomarker}
+\label{sec:units}
+%=============================================================
+
+Papers~01 and~02 put the biomarker into the analysis model on different
+scales, and the scale changes the units of the interaction coefficient.
+It changes the test only in one class of models. This section states
+the invariance, the class of exceptions, and the conversion between the
+two scales (Source: \code{docs/78}).
+
+\subsection{Invariance of the test}
+\label{sec:units-invariance}
+
+\textbf{Proposition U1 (invariance).} Let a model contain an intercept,
+the biomarker $B$, a drug term $X$ and the product $BX$, and let every
+term that contains $B$ come with its lower-order terms. Replace $B$ by
+$(B - a)/s$ with $s > 0$. Then the fitted values, the likelihood up to a
+constant, the residuals and the CR2 hat matrix are unchanged. The
+interaction coefficient and its standard error are both multiplied by
+$s$, so the $t$ statistic, the Satterthwaite degrees of freedom and the
+$p$-value are unchanged.
+
+\emph{Proof} (derived). The new columns $(1, (B-a)/s, X, (B-a)X/s)$ are
+linear combinations of the old columns $(1, B, X, BX)$, and the old
+columns are linear combinations of the new. The two models therefore span
+the same mean space. The REML likelihood depends on the design only
+through that space and so changes by a constant. The variance estimates
+do not move. The CR2 adjustment depends on the hat matrix, which depends
+only on the column space, and the Satterthwaite degrees of freedom
+follow from it. The AIC comparison of candidate half-lives compares
+models that all shift by the same constant, so the chosen half-life does
+not change. The coefficient of $BX$ scales by $s$ because
+$B = a + s\,B^\ast$ with $B^\ast$ the new biomarker. $\square$
+
+The condition on lower-order terms holds for A0 to A4 of Paper~02, for A4
+with the baseline row, for the expectancy-term model F1 (which has
+$B D_e$ and $D_e$), and for the analysis of Hendrickson et al. Hence the
+scale does not change size, power or the AIC choice of half-life in
+those analyses. \code{docs/78} confirmed this numerically on twenty
+synthetic data sets of 70 participants with eight visits each, fitted
+raw and standardized. The ratio of the estimates was 15.4 in every data
+set, and the largest differences in $t$, degrees of freedom and $p$ were
+below $10^{-9}$ (quoted, not rerun here).
+
+\subsection{The exception: a term without its lower-order term}
+\label{sec:units-exception}
+
+The free-baseline model of the stress test (analysis ES) is
+$Y \sim bmc + t + X + bmc{:}X + bmc{:}bl0$, where $bl0$ is $1$ at the
+baseline visit and $0$ elsewhere, and there is no $bl0$ main effect.
+Shifting the biomarker by $a$ adds $a\cdot bl0$ to the span of the
+$bmc{:}bl0$ column. With the biomarker centered, the term lets only the
+slope on the biomarker differ at baseline. With the raw biomarker it also
+moves the baseline mean, by an amount tied to that slope. That is a
+different and unintended model (derived).
+
+On synthetic data with a baseline row, 300 replicates per setting,
+\code{docs/78} found rejection rates that differ between the raw and
+the centered fit by less than two Monte Carlo standard errors (about
+0.015), so we claim no difference in size or power. The individual fits
+did differ. The $p$-values differed by up to 0.66 within one data set.
+When the baseline lies five points off the linear trend, the raw fit
+moves the mean estimate to $-0.1174$ at the true $-0.13$ and the
+centered fit gives $-0.1247$ (quoted). The stress test as run centers at
+the sample baseline mean, so it fits the intended model. The centering is
+part of the model's definition and should be stated with it.
+
+\subsection{Per-unit and per-SD estimands}
+\label{sec:units-conversion}
+
+Under covariance moderation the estimand per raw biomarker unit is
+\begin{equation}
+\beta_{bm:D} = -c_{bm}\,\frac{\sigma_{BR}}{\sigma_{bm}},
+\label{eq:units-raw}
+\end{equation}
+and the estimand per biomarker SD is
+\begin{equation}
+\theta = \sigma_{bm}\,\beta_{bm:D} = -c_{bm}\,\sigma_{BR}.
+\label{eq:units-sd}
+\end{equation}
+At $c_{bm} = 0.25$, $\sigma_{BR} = 8$ and $\sigma_{bm} = 15.36$, the
+per-unit value is $-0.25 \times 8/15.36 = -0.130$ and the per-SD value
+is $-2.0$ (derived). At $c_{bm} = 0.45$ the per-SD value is $-3.6$. The
+two scales differ by the factor $\sigma_{bm} = 15.36$ in parameter set~1
+and by $1$ in set~2, where the biomarker is $\mathcal N(0, 1)$. Paper~01
+reports per raw unit and Paper~02 reports per biomarker SD, and the
+coefficient tables of the two papers are comparable only after the
+conversion. Per raw unit, the same $c_{bm}$ gives a coefficient 15.4
+times smaller in set~1 than in set~2.
+
+\begin{table}[ht]
+\centering
+\caption{The scale of the biomarker in the analysis model, by driver
+(inspected, \code{docs/78}, Section 1).}
+\label{tab:units-drivers}
+\begin{tabular}{p{7.4cm}p{6.6cm}}
+\toprule
+Analysis & Biomarker in the model \\
+\midrule
+Reruns of Hendrickson et al.'s code (Paper~01) & Raw \\
+Package \code{lme\_analysis()} & Raw \\
+A4 on the Figure~4B grid and the Appendix~B.4 rerun (Paper~01) &
+  Standardized by the DGP mean and SD \\
+All Paper~02 analyses & Standardized by the DGP mean and SD \\
+Stress test, study~2 (Paper~01) & Centered at the sample baseline mean,
+  raw SD units \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In a simulation the DGP mean and SD are known constants, so the
+standardization is a fixed linear map. In a real trial they would be
+estimated. The per-SD effect is then an effect per sample SD, which is
+itself random. At $N = 70$ the sample SD varies by roughly
+$1/\sqrt{2(N-1)} = 8.5$ percent (derived). The test is unaffected by
+Proposition~U1. The standard error of the per-population-SD effect would
+ignore this variation, and coverage would be slightly below nominal. We
+have not measured the size of that loss (unverified).
+
+\subsection{What is open}
+\label{sec:units-open}
+
+\code{docs/78} recommends no refits, a statement of the scale and the
+conversion in each paper, and a stated centering rule for ES. Its
+recommendations 2 to 4 were applied to the text of Papers~01 and~02 on
+2026-11-23. Recommendation~5, to center the biomarker at the sample mean
+in the vignette and in \code{analyze\_trial\_extended()} and to report the
+per-unit effect with the per-SD value beside it, is open. The checks used
+synthetic data with a simple design and not the papers' data-generating
+process. The invariance is algebraic and carries over exactly. The size of
+the ES difference under the stress test's own process is not known, and
+the stress test has not been rerun with a raw biomarker in ES
+(unverified).
+
+%=============================================================
+\section{The baseline row and the baseline-row labels}
+\label{sec:blrow}
+%=============================================================
+
+\subsection{The baseline row}
+\label{sec:blrow-row}
+
+The published analysis adds one outcome row per participant at baseline
+($t = 0$, off drug), as Section~\ref{sec:bp-prog} describes. In the
+notation of the stored analyses the row sets $Y = BL$, $t = 0$, and
+$D_b = D_{bc} = L = t_{sd} = D_e = 0$. Because $D_{bc}$ rebuilt at any
+candidate half-life is zero on that row, the row enters the half-life
+selection as well as the final fit. Every visit outcome is
+$Y_{t} = BL - (TV_t + PB_t + BR_t)$ in the data-generating process, so
+the baseline row records each participant's intercept without
+visit-level noise (inspected, \code{docs/77}, Summary 5). A real baseline
+measurement is noisier. The gain reported below is therefore an upper
+bound.
+
+\subsection{What the row adds to A4}
+\label{sec:blrow-gain}
+
+\code{docs/77} fitted A4 with and without the row to the 30 cells of
+job~27 (parameter set~1, 500 replicates per cell, complete data,
+predictive-only biomarker). The plain refits reproduced the stored
+estimates within $10^{-4}$ in all 15{,}000 replicates. Pooled over the
+six null cells, A4 rejects at 0.051 and A4 with the row at 0.052, a paired
+difference of $+0.001$ (SE 0.004). Pooled over the six reference
+alternatives ($c_{bm} = 0.45$, $t_{1/2} = 1$ week), power rises from
+0.372 to 0.544, a paired difference of $+0.171$ (SE 0.008). With the row
+A4 nearly matches the oracle analysis that uses the true half-life, also
+fitted with the row (0.544 against 0.548). \code{docs/86} repeated the comparison in the five scenario
+families of Paper~02 (92 cells, 47{,}000 trials). The gain was 4 points
+under serial correlation, 7 under misspecified decay, 10 under a patient
+slope, 12 under dropout and 17 on the base grid, with no size difference
+beyond two paired standard errors in any family. With baseline error equal
+to the visit error, the gain shrinks to roughly a third to a half on the
+base grid, under misspecified decay and under dropout, and is lost under
+serial correlation (all quoted, not rerun here).
+
+\subsection{The labels}
+\label{sec:blrow-labels}
+
+\code{NOTATION.md} fixes two label sets, and they are easy to confuse.
+The ladder labels A0 to A6 number the analyses by rung: A0 is the
+published analysis, the next four rungs are the carryover
+specifications of Section~\ref{sec:e-specs}, A5 is A4 plus the expectancy terms $\eta_t$
+and $B^c_i\eta_t$ (stored as F1A0), and A6 is A5 fitted with the baseline
+row. The baseline-row labels A0b to A4b add the suffix b to mark a fit
+with the row, so that A4b is A4 with the row (stored \code{E7null\_cr2},
+G10 in the companion papers). Every analysis of Paper~02 includes the
+row, so the suffix is always present there. Stored summary files written
+before 2026-12-09 keep A0 to A4 in their column names, and Paper~02's
+\code{shared-data.R} relabels them on input. Paper~01 names its two
+paired contrasts in words, the post-baseline contrast (formerly E9) and
+the baseline-row contrast (formerly E9b, which counts baseline as one
+more off-drug visit; \S\ref{sec:cg-moments}).
+
+One historical label needs care. Until 2026-12-11 \code{docs/86} called
+A4 with the baseline row A5, and its file name still reads
+\code{86-a5-baseline-row-evaluation.md}. The label A5 now belongs to A4
+plus the expectancy terms. Any document that dates from before
+2026-12-11 and uses A5 for A4 with the row means A4b.
+
+%=============================================================
+\section{Closed-form power of the interaction test under graded and
+gradual coupling}
+\label{sec:rcf}
+%=============================================================
+
+This section gives the closed-form power of the paired contrast E9 for
+the profiles of Section~\ref{sec:go}, with the Monte Carlo check that
+exists for them. The setting is that of Section~\ref{sec:cg}: Hybrid
+design, $N = 70$, $c_{bm} = 0.25$, compound symmetry with
+$\rho_{cs} = 0.8$, and $\sigma_{TV} = 10$, $\sigma_{PB,t} = 10\eta_t$,
+$\sigma_{BR} = 8$, $\sigma_{bm} = 15.36$. The coupling rules are those
+of the refined process (graded or gradual coupling and anchored
+carryover). The covariance structure of the closed form is compound
+symmetry, as in the published process, and not the separable AR(1) of
+the refined process. The separable AR(1) enters only through the sample
+sizes of Table~\ref{tab:rcf-n}.
+
+\subsection{The closed form}
+\label{sec:rcf-cf}
+
+For any profile $g_t$ the slope is Equation~\eqref{eq:go-slope}. The
+residual variance of the contrast is $\mathrm{Var}(\Delta)$ of
+Equation~\eqref{eq:cg-var} under the mean-shift encoding and
+$\mathrm{Var}(\Delta) - \beta_{bm:D}^2\sigma_{bm}^2$ under the
+correlation encoding (Equation~\eqref{eq:cg-tau}). The power then follows
+from the noncentral $t$ calculation of Equation~\eqref{eq:cg-ncp}. The
+variance does not depend on $t_{1/2}$, so the half-life acts only through
+the slope. The encoding acts through the residual variance. At no
+carryover the decayed rule has $\bar g_{\mathrm{on}} = 1$ and
+$\bar g_{\mathrm{off}} = 0$ in both encodings, so the same slope gives
+0.721 under the correlation encoding and 0.681 under the mean-shift
+encoding. The difference of 0.04 is the cost of the encoding, which
+lowers the residual variance by $\beta_{bm:D}^2\sigma_{bm}^2$ in one case
+and not in the other (derived; the values are quoted).
+
+Table~\ref{tab:rcf-power} gives the closed-form power by rule and
+encoding. The first column of rows reproduces Table~1 of Paper~01
+exactly in its decayed correlation row, which checks the pipeline
+(quoted, \code{docs/91}, Section 7.1).
+
+\begin{table}[ht]
+\centering
+\caption{Closed-form power of E9 by carryover half-life (weeks), Hybrid,
+compound symmetry, $N = 70$, $c_{bm} = 0.25$. Closed form, so no Monte
+Carlo standard error. Quoted from \code{docs/91}, Sections 7.1 and 7.4,
+and from the stored \code{table1-gradual.csv}.}
+\label{tab:rcf-power}
+\begin{tabular}{lrrrrrr}
+\toprule
+Profile (encoding) & 0 & 0.2 & 0.5 & 1 & 2 \\
+\midrule
+Constant after first exposure (correlation) & 0.721 & --- & 0.050 & 0.050 & 0.050 \\
+Decayed, Rule~1 (correlation)               & 0.721 & 0.712 & 0.631 & 0.473 & 0.278 \\
+Decayed, Rule~1 (mean shift)                & 0.681 & --- & 0.599 & 0.454 & 0.272 \\
+Gradual, Rule~2 (mean shift)                & 0.681 & 0.670 & 0.566 & 0.373 & 0.170 \\
+Gradual, Rule~2 (correlation, design maximum) & 0.427 & 0.418 & 0.338 & 0.217 & 0.110 \\
+On drug only (mean shift)                   & 0.681 & 0.682 & 0.682 & 0.682 & 0.682 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent The dashes mark a cell that the sources do not report. The 0.2
+week values of the Rule~2 rows and of the on-drug-only row are those of
+the stored output as listed in D4 (\code{docs/consolidated/d04-covariance-ceiling-power.md},
+Table~20; inspected). Three points follow.
+
+\begin{enumerate}[label=\arabic*., itemsep=2pt]
+\item The encoding costs 0.040 at no carryover (0.721 against 0.681,
+  and 85 against 93 participants for 80 percent power), 0.032 at 0.5 week
+  (0.631 against 0.599) and 0.006 at two weeks (0.278 against 0.272).
+  The decayed factor itself therefore costs little at the half-lives
+  tested (derived from the table).
+\item Rule~2 is the profile that lowers power at long half-lives. At two
+  weeks it gives 0.170 against 0.272 for the same encoding with the
+  decayed factor, a difference of 0.10 at one encoding.
+\item The design-wide denominator of Equation~\eqref{eq:go-corr} sets the
+  level of the correlation-encoding row and not the shape of the loss.
+  At one week in the Hybrid design the power is 0.217 for that form
+  against 0.373 for the mean-shift form normalized by the on-drug
+  average. The relative shortfall of the expected slope is the same in
+  both to within 0.1 percentage point (33.2 and 33.3 percent), so the
+  normalization shifts power without changing the proportional loss
+  (quoted, \code{docs/91}, Section 5.3).
+\end{enumerate}
+
+The two values of decision~10 are the correlation encoding of
+Table~\ref{tab:rcf-power} under Rule~1, which gives 0.721 and 0.278 at
+zero and two weeks, and under Rule~2 with the design-wide maximum, which
+gives 0.427 and 0.110. Both are exact for the construct stated and for
+the paired contrast. The choice between them depends on decision~4 and
+on the normalization, and neither is chosen here.
+
+\subsection{Sample size for 80 percent power}
+\label{sec:rcf-n}
+
+Table~\ref{tab:rcf-n} gives the total sample size for 80 percent power
+in the Hybrid design, with $c_{bm} = 0.25$.
+
+\begin{table}[ht]
+\centering
+\caption{Total sample size for 80 percent power by half-life (weeks),
+closed form, Hybrid. Quoted from \code{docs/91}, Section 7.2, and the
+stored \code{table1-gradual.csv}.}
+\label{tab:rcf-n}
+\begin{tabular}{lrrrrr}
+\toprule
+Profile, covariance & 0 & 0.2 & 0.5 & 1 & 2 \\
+\midrule
+Decayed, compound symmetry                    &  85 &  87 & 104 & 151 &   285 \\
+Gradual (mean shift), compound symmetry       &  93 &  95 & 120 & 201 &   530 \\
+Gradual (correlation), compound symmetry      & 171 & 176 & 226 & 387 & 1{,}040 \\
+Decayed, separable AR(1)                      & 229 & 233 & 279 & 404 &   760 \\
+Gradual (mean shift), separable AR(1)         & 237 & 243 & 310 & 524 & 1{,}394 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Under the mean-shift form the sample size under Rule~2 is 1.0
+to 1.1 times the decayed value up to 0.2 week, 1.1 to 1.2 times at 0.5
+week, 1.3 times at one week, and 1.8 to 1.9 times at two weeks (quoted).
+
+\subsection{Monte Carlo with the recommended analysis}
+\label{sec:rcf-mc}
+
+\code{docs/91}, Section 7.3, ran A4b (the exposure-weighted drug
+indicator at a half-life chosen by AIC, CR2 standard errors and the
+baseline row) in the Hybrid design with $N = 70$, separable correlation
+and 1{,}000 replicates per cell. The Monte Carlo standard error is about
+0.007 for size and 0.015 for power. The Rule~2 arm was the mean-shift
+form, run through an in-memory patch of the shift function before the
+rule was committed to gxn1, and it has not been rerun with the committed
+code (quoted).
+
+\begin{table}[ht]
+\centering
+\caption{Size ($c_{bm} = 0$) and power ($c_{bm} = 0.25$) of A4b by
+half-life (weeks), 1{,}000 replicates per cell (quoted, \code{docs/91},
+Section 7.3).}
+\label{tab:rcf-mc}
+\begin{tabular}{lrrrrr}
+\toprule
+ & 0 & 0.2 & 0.5 & 1 & 2 \\
+\midrule
+Size, decayed  & 0.048 & 0.040 & 0.045 & 0.049 & 0.060 \\
+Size, gradual  & 0.055 & 0.050 & 0.053 & 0.060 & 0.049 \\
+Power, decayed & 0.523 & 0.505 & 0.400 & 0.309 & 0.263 \\
+Power, gradual & 0.534 & 0.513 & 0.402 & 0.259 & 0.175 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Size cannot depend on the rule, because at $c_{bm} = 0$ the draws are the
+same, and the ten values lie between 0.040 and 0.060. Power agrees to
+within 0.011 up to 0.5 week. It is lower under Rule~2 by 0.05 at one
+week and by 0.09 at two weeks. The direction and the size of the loss
+agree with the closed form, and the level differs because the analyses
+differ. At $c_{bm} = 0.25$ the mean on-drug correlation of the biomarker
+with the observed response is 0.115 in the Hybrid design under every
+rule. Under Rule~2 it varies by visit, from 0.059 at the lowest on-drug
+visit to 0.174 at the peak at one week, against 0.104 to 0.125 under the
+decayed rule. Matching the rules on the on-drug average changed power by
+at most 0.007, so the differences above come from the off-drug profile
+(quoted).
+
+\subsection{What is not computed}
+\label{sec:rcf-open}
+
+\begin{enumerate}[label=\arabic*., itemsep=2pt]
+\item Monte Carlo power under the covariance form of Rule~2 does not
+  exist, so rule and encoding are confounded in the comparison of
+  Rule~2 with the decayed correlation rule. Only the comparison of
+  Table~\ref{tab:rcf-power} between the mean-shift rows isolates the
+  rule.
+\item The closed forms cover the paired contrast and not the F1 analysis
+  or any covariance-moderation test of the stress test.
+\item The Monte Carlo covers one design, one value of $c_{bm}$ and 1{,}000
+  replicates, and the Rule~2 arm used the patched code.
+\item Rule~2 is the most pessimistic of the profiles for the paired
+  contrast. An estimator that used the off-drug visits differently might
+  lose less. We tested no other estimator.
+\item Table~\ref{tab:rcf-power} and the sources behind it were not
+  recomputed in this compendium. The check script
+  \code{89-gradual-onset-tables.R} and the stored CSV files were
+  inspected through \code{docs/91} and D4 only (unverified here).
+\end{enumerate}
+
+\noindent Decisions~4 and~10 remain open. The closing sections of the
+whitepaper D10 (\code{docs/consolidated/d10-registers-and-record.md})
+hold their status.
+
 %=============================================================
 \section*{Summary: which manuscript supplies which piece}
 \addcontentsline{toc}{section}{Summary: which manuscript supplies which piece}
@@ -8872,6 +9552,12 @@ Covar whitepaper, dual-channel plan & 2024 revision of the
   published code; dual channel conditional on the biomarker &
   \eqref{eq:invd-scalefactor}, \eqref{eq:invd-ratio-coupling},
   \eqref{eq:invd-dc-cond}, \eqref{eq:invd-matched-total} \\
+\code{docs/77}, \code{78}, \code{86}, \code{91}, \code{93} &
+  Baseline row and its labels; estimand units and biomarker scale;
+  gradual onset of the interaction; closed-form power under graded and
+  gradual coupling (Part~VI) &
+  \eqref{eq:go-amplitude}--\eqref{eq:go-slope},
+  \eqref{eq:units-raw}, \eqref{eq:units-sd} \\
 \bottomrule
 \end{longtable}
 

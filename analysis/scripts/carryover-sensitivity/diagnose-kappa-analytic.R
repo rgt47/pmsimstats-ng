@@ -41,8 +41,15 @@
 ## Equal path weights (1/4) are used; the simulation allocates
 ## 18, 18, 17, 17 at N = 70.
 ##
+## Baseline row (--bl-row, M2 R2). Adds the baseline visit to every path
+## as a first row with t = 0, no drug, carryover or expectancy terms, and
+## Sx = BL (the A4b data layout of 55-run-a4-baseline.R). The row enters
+## the moments, the design columns and the working covariance at time 0.
+## The output file name gets the suffix '-bl'.
+##
 ## Usage (from the repository root):
 ##   Rscript analysis/scripts/carryover-sensitivity/diagnose-kappa-analytic.R
+##   Rscript .../diagnose-kappa-analytic.R --bl-row
 ##
 ## Writes output/paper10-refined/diag-kappa-analytic.rds, or
 ## output/paper10-<set>/ under a parameter set other than simcore2026.
@@ -55,6 +62,8 @@ suppressPackageStartupMessages({
   library(purrr)
   library(tibble)
 })
+
+BL_ROW <- '--bl-row' %in% commandArgs(trailingOnly = TRUE)
 
 repo_root <- here::here()
 source(file.path(repo_root, 'implementations/tidyverse/R/functions.R'))
@@ -98,6 +107,10 @@ path_moments <- function(td, mp, carry = c('anchored', 'recursive')) {
     for (f in c('tv', 'pb', 'br'))
       A[k, lab == paste(tpn[k], f, sep = '.')] <- -1
   }
+  if (BL_ROW) {
+    a0 <- numeric(length(lab)); a0[lab == 'BL'] <- 1
+    A <- rbind(a0, A)
+  }
   mu_all <- s$means
   if (carry == 'recursive') {
     idx <- match(paste(tpn, 'br', sep = '.'), lab)
@@ -112,6 +125,12 @@ long_p <- map(seq_along(ds), function(i) {
   for (nm in ds[[i]]$timepoint_name) f[[nm]] <- 0
   dl <- prepare_long_data(f, ds[i], carryover_t1half = 1)
   stopifnot(identical(dl$timepoint_name, ds[[i]]$timepoint_name))
+  if (BL_ROW) {
+    z <- dl[1, ]
+    z[1, ] <- NA
+    z$t <- 0; z$Db <- 0; z$Dbc <- 0; z$L <- 0; z$De <- 0
+    dl <- bind_rows(z, dl)
+  }
   dl
 })
 
@@ -248,7 +267,11 @@ homo_check <- local({
       for (f in c('tv', 'pb', 'br'))
         A[k, lab == paste(tpn[k], f, sep = '.')] <- -1
     }
-    list(V = A %*% s$sigma %*% t(A), mu = rep(0, nt))
+    if (BL_ROW) {
+      a0 <- numeric(length(lab)); a0[lab == 'BL'] <- 1
+      A <- rbind(a0, A)
+    }
+    list(V = A %*% s$sigma %*% t(A), mu = rep(0, nrow(A)))
   }
   momh <- map(ds, ~ pm_h(.x, mk_mp(0.2)))
   map_dfr(c('E1', 'E2'), ~ kappa_pop(momh, .x, 'M3', 'correct'))
@@ -291,9 +314,10 @@ out_dir <- if (param_set() == 'simcore2026') {
     'analysis/scripts/carryover-sensitivity/output',
     paste0('paper10-', param_set())))
 }
+out_name <- if (BL_ROW) 'diag-kappa-analytic-bl.rds' else
+  'diag-kappa-analytic.rds'
 saveRDS(list(kappa = res, homo_check = homo_check, pd_check = pd_check,
-             misfit = misfit, elapsed_secs = elapsed,
+             misfit = misfit, elapsed_secs = elapsed, bl_row = BL_ROW,
              params = param_meta(), date = Sys.Date()),
-        file.path(out_dir, 'diag-kappa-analytic.rds'))
-cat(sprintf('Wrote %s (%.0f s)\n',
-            file.path(out_dir, 'diag-kappa-analytic.rds'), elapsed))
+        file.path(out_dir, out_name))
+cat(sprintf('Wrote %s (%.0f s)\n', file.path(out_dir, out_name), elapsed))

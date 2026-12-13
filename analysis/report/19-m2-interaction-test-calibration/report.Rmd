@@ -501,8 +501,13 @@ biomarker and the drug response, present on drug and absent off drug. The
 mean-shift encoding instead shifts the drug-response mean by the centered
 biomarker. At the null, $c_{bm} = 0$, the two encodings generate identical
 data under a common seed. The script that checks this
-(`check-null-architecture-equivalence.R`) has no stored output
-[RERUN R11: store the output of the architecture-equivalence check]. The
+(`check-null-architecture-equivalence.R`) now has stored output. It compared the
+correlation matrix and one data draw under a common seed for the CO and Hybrid designs
+at half-lives of 0 and 1 week. At $c_{bm} = 0$ both were identical, with a largest
+absolute difference of 0 in all four cells. At $c_{bm} = 0.45$ both differed, with
+largest absolute differences in the data between 6.1 and 14.2. The check covers two
+designs and one draw per cell, and it compares data, not rejection rates
+(`analysis/data/carryover-sensitivity/architecture-equivalence/`). The
 estimand is the coefficient $\theta$ of the biomarker-by-drug term, with
 $\theta = 0$ under the null.
 
@@ -926,8 +931,34 @@ difference. Replicates with a failed fit are excluded from each rate and counted
 
 This check covers one design, one half-life, one parameter set and the covariance
 encoding. The four-design grid at $N = 35$, 70 and 140 and the mean-moderation encoding
-remain open [RERUN R1: extend to the full grid]. [RERUN R2: exact population $\kappa$
-of the model with the baseline row]
+remain open [RERUN R1: extend to the full grid].
+
+```{r r2-kappa, echo = FALSE}
+kd <- file.path(r1d)
+ka <- readRDS(file.path(kd, 'diag-kappa-analytic.rds'))$kappa
+kb <- readRDS(file.path(kd, 'diag-kappa-analytic-bl.rds'))
+kbl <- kb$kappa
+kvb <- function(k, s, mm) k[k$dgp == 'refined' & k$spec == s & k$model == 'M3' &
+                           k$mean_model == mm, ]
+```
+
+We also computed the population value of $\kappa$ with the baseline row. The method is
+the exact calculation of paper 10, with no Monte Carlo error. It adds a first visit with
+no drug, carryover or expectancy terms and with $S_x$ equal to the baseline score. The
+setting is the refined process, Hybrid, half-life 1 week, equal path weights, and the
+random-intercept plus CAR(1) working covariance (the earlier simcore2026 set). Without
+the row and with the expectancy mean, the population $\kappa$ of the E2 specification was
+`r f3(kvb(ka, 'E2', 'expect')$kappa)`. With the row it was `r f3(kvb(kbl, 'E2', 'expect')$kappa)`.
+The implied model-based size was `r f3(kvb(ka, 'E2', 'expect')$size_pred)` and
+`r f3(kvb(kbl, 'E2', 'expect')$size_pred)`. The same calculation with a free mean for each
+visit gave `r f3(kvb(ka, 'E2', 'visit')$kappa)` without the row and
+`r f3(kvb(kbl, 'E2', 'visit')$kappa)` with it. When the working model is correct, the
+$\kappa$ of the calculation is 1. With the row it is
+`r f3(kb$homo_check$kappa[2])` for E2, because the baseline visit has no
+time-varying or placebo component and the working covariance no longer matches the
+data. These values are for the model-based test. They do not include the CR2 correction
+or the half-life selection of A4b. [RERUN R2: the same calculation at the other
+designs, half-lives and the published set].
 
 # Remedies {#sec-remedies}
 

@@ -71,3 +71,21 @@ results by path. Papers 01 and 02 stay in place.
 - Not group A after all: M1 R11 and R12 depend on the code changes of
   M1 R1 to R3. M4 R7 is a derivation, not a read. M6 R4 needs gxn1
   preset knowledge. All three stay open.
+
+## Group B progress (2026-12-12)
+
+- M2 R11 done. Output of `check-null-architecture-equivalence.R` stored in
+  `analysis/data/carryover-sensitivity/architecture-equivalence/`. At
+  c_bm = 0 the CO and Hybrid correlation matrices and data are identical
+  at half-lives 0 and 1. At c_bm = 0.45 they differ.
+- M4 R2 partly done. The same output backs the null-cell statement.
+  OL+BDC and null rejection rates of both encodings remain open.
+- M2 R2 partly done. `diagnose-kappa-analytic.R --bl-row` (new flag) gives
+  the population kappa with the row. Refined process, Hybrid, half-life
+  1, simcore2026 set, M3 working covariance, E2: expectancy mean 1.058
+  without and 1.023 with the row, free visit mean 1.008 and 1.020. The
+  no-row run reproduces the stored file to 6e-9. Other designs,
+  half-lives and the published set remain open.
+- Reclassified as not cheap: M5 R3, R4, R8 and R10 need gxn1 and the
+  paper 02 driver, and the 500-replicate output of R10 was not kept.
+  M7 R1 and R7 need hlme fits. All stay open.

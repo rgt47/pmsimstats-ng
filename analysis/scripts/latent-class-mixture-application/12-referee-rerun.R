@@ -1,7 +1,7 @@
 ## analysis/scripts/latent-class-mixture-application/12-referee-rerun.R
 ##
 ## Rerun of the paper 03 pilot requested by the referee report of
-## 2026-10-28 (analysis/report/03-latent-class-mixture-application/
+## 2026-10-28 (analysis/report/archive/03-latent-class-mixture-application/
 ## referee-report-2026-10-28.md; Major comments M1, M2, M4, M5, M6, M9
 ## and Suggestions 1 to 5). Modeled on
 ## analysis/scripts/carryover-sensitivity/36-run-referee-variants.R.

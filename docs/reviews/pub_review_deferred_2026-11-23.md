@@ -115,8 +115,8 @@ Totals: 23 items; 7 resolved-since; 0 no-longer-applies; 8 done now;
 ## 2. Done now
 
 - **A8b. READMEs for series 10 and 11.** New files
-  `analysis/report/10-interaction-test-calibration/README.md` and
-  `analysis/report/11-combined-dgp-architecture/README.md`. Strictly
+  `analysis/report/archive/10-interaction-test-calibration/README.md` and
+  `analysis/report/archive/11-combined-dgp-architecture/README.md`. Strictly
   factual: current title, last render (`pdfinfo`), file roles,
   inputs, driver and render commands taken from the manuscripts'
   own build notes; no findings summarized. `[verified]` for each

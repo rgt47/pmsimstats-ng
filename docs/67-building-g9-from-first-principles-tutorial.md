@@ -970,7 +970,7 @@ following limits are documented in the project.
   variance components. *Biometrics Bulletin* 2(6):110-114.
 - Project documents: paper 02 (`analysis/report/02-carryover-sensitivity/`,
   rendered 2026-10-29), paper 10
-  (`analysis/report/10-interaction-test-calibration/`), `docs/40`
+  (`analysis/report/archive/10-interaction-test-calibration/`), `docs/40`
   (Hybrid design primer), `docs/49` and `docs/56` (expectancy terms),
   `docs/57` (data-chosen half-life), `docs/62` (G- and F-family
   catalog), `docs/63` (why correlation fades with time).

@@ -9,7 +9,7 @@
 #' table (17, no simulation), then S1, S12,
 #' S12b (15), S2, S6, S7, S4, S5, S8, S9, S3, S10, S11, and last the
 #' table of cell summaries (16). The commands, the expected host time
-#' and the check list are in analysis/report/05-nof1-design-
+#' and the check list are in analysis/report/archive/05-nof1-design-
 #' sensitivity/README.md.
 #'
 #' Each sweep is sourced in its own R environment (via local()) so

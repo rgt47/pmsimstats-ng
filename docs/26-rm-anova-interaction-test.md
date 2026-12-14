@@ -11,7 +11,7 @@ and sets out how it relates to the mixed-model Wald test that
 pmsimstats-ng uses. The derivations are analytic; the few numerical
 statements are checked against stored simulation output or flagged.
 The simulation study this note proposed was later carried out as
-paper 08 (`analysis/report/08-test-procedure-design-sensitivity/`),
+paper 08 (`analysis/report/archive/08-test-procedure-design-sensitivity/`),
 and dated notes in Sections 6 and 8 point to its results.
 
 ```{=latex}
@@ -398,7 +398,7 @@ because it models the AR(1) structure directly.
 *Correction, 2026-10-07.* An earlier version of this section said
 that equations (11) and (15) presuppose compound symmetry and
 attributed the 13 to 17 percent figure to strict RM-ANOVA. Paper 08
-(`analysis/report/08-test-procedure-design-sensitivity/`, Section
+(`analysis/report/archive/08-test-procedure-design-sensitivity/`, Section
 2) makes the same correction and reports that its pre-averaged
 strict RM-ANOVA arm holds nominal Type I error (inspected).
 

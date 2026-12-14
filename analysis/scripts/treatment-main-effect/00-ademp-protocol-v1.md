@@ -4,7 +4,7 @@
 
 This document is the working protocol for the exploratory
 simulation study that underlies
-`analysis/report/04-treatment-main-effect/` (full and short
+`analysis/report/archive/04-treatment-main-effect/` (full and short
 variants). The study is exploratory, and its findings should be
 confirmed in an independent study. ADEMP structure follows
 Morris, White and Crowther (2019). Each study states its Aims

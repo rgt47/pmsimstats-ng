@@ -1,6 +1,6 @@
 ## analysis/scripts/carryover-sensitivity/diagnose-null-type1-stages46.R
 ##
-## Paper 10 (analysis/report/10-interaction-test-calibration/),
+## Paper 10 (analysis/report/archive/10-interaction-test-calibration/),
 ## stages 4 and 6 of type1-examination-plan.md.
 ##
 ## Stage 4  Two-factor ladder at the primary null cell. The same

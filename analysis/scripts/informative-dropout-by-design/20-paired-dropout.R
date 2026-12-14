@@ -1,7 +1,7 @@
 ## 20-paired-dropout.R
 ##
 ## Paired (common-random-numbers) rerun for paper 09,
-## analysis/report/09-informative-dropout-by-design/report.Rmd.
+## analysis/report/archive/09-informative-dropout-by-design/report.Rmd.
 ## Written 2026-10-29 in response to the 2026-10-28 referee report
 ## (M1, M2, M4 to M7, M12, M13).
 ##

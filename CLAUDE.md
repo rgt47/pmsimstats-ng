@@ -604,7 +604,7 @@ intercept.
   reorganization plan (historical).
 - `docs/legacy/23-documentation-compendium.md` — April 2026 documentation
   hub (historical; superseded by the documents above).
-- `analysis/report/11-combined-dgp-architecture/planning/plan-architecture-c.md` — original implementation plan for
+- `analysis/report/archive/11-combined-dgp-architecture/planning/plan-architecture-c.md` — original implementation plan for
   the dual-channel architecture (formerly "Architecture C"), written
   when it was to be a third approach in paper 01. Superseded as to
   manuscript placement; see below.
@@ -618,7 +618,7 @@ both channels simultaneously with independent parameters `c.bm_a`
 (mean channel) and `c.bm_b` (covariance channel), and recovers the
 mean- and covariance-moderation architectures as its single-channel
 limits. It was moved out of paper 01 into its own companion paper,
-paper 11 (`analysis/report/11-combined-dgp-architecture/`). The move
+paper 11 (`analysis/report/archive/11-combined-dgp-architecture/`). The move
 is documented in
 `analysis/report/01-dgp-mean-moderation-vs-mvn/archive/whitepapers/architecture-c-extraction-plan.md`.
 

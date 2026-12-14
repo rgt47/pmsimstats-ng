@@ -4,7 +4,7 @@
 
 This document is the working protocol for the exploratory
 simulation study that underlies
-`analysis/report/06-component-decomposition/`. The study is
+`analysis/report/archive/06-component-decomposition/`. The study is
 exploratory, and its findings should be confirmed in an
 independent study. ADEMP structure follows Morris, White and
 Crowther (2019).

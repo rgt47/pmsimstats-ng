@@ -4,7 +4,7 @@
 
 This document is the working protocol for the exploratory
 five-study simulation program described in
-`analysis/report/03-latent-class-mixture-application/
+`analysis/report/archive/03-latent-class-mixture-application/
 simulation-plan.md`. The study is exploratory, and its findings
 should be confirmed in an independent study. ADEMP structure
 follows Morris, White and Crowther (2019). Each study states its
@@ -95,7 +95,7 @@ inefficiency from a mis-specified analysis model.
    a specified target ($0.3$ or $0.6$). The PB-class-correlated
    cell is the natural mechanism for generating apparent
    subadditivity in a one-component additive analysis (see the
-   subadditivity discussion in `analysis/report/06-component-
+   subadditivity discussion in `analysis/report/archive/06-component-
    decomposition/`); explicitly reporting power and bias under
    both cells lets the analyst distinguish 'true mechanistic
    subadditivity' from 'apparent subadditivity emerging from

@@ -1,6 +1,6 @@
 ## analysis/scripts/carryover-sensitivity/diagnose-null-type1-kr.R
 ##
-## Paper 10 (analysis/report/10-interaction-test-calibration/),
+## Paper 10 (analysis/report/archive/10-interaction-test-calibration/),
 ## Kenward-Roger check. Kenward-Roger is available in R for marginal
 ## models through the mmrm package, which has no random intercept.
 ## The fits here are therefore of the ladder rung M2, not of the

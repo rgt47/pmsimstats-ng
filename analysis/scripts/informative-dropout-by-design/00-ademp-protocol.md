@@ -15,7 +15,7 @@ hypothesis, not a published result.
 
 This document is the working protocol for the exploratory
 simulation study that underlies
-`analysis/report/09-informative-dropout-by-design/`. The study
+`analysis/report/archive/09-informative-dropout-by-design/`. The study
 is exploratory, and its findings should be confirmed in an
 independent study. ADEMP structure follows Morris, White and
 Crowther (2019).

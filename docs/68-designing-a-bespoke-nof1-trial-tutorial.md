@@ -835,7 +835,7 @@ start is the reason the trial can run at all.
   10, 18 and 26), compound symmetry fitted worst, and the best
   parametric model had about 10 percent visit-specific noise with the
   rest decaying at 0.975 per week (`~/prj/alz/14-murray-nejm`,
-  `analysis/report/04-sbp-caps-replication/results.md`). Under that
+  `analysis/report/archive/04-sbp-caps-replication/results.md`). Under that
   estimate the Hybrid's contrast noise is 0.37 to 0.41 of the
   crossover's, a larger advantage than under the extended DGP's
   assumption of 0.7 per week (0.59 to 0.69). The trial measured
@@ -900,4 +900,4 @@ start is the reason the trial can run at all.
   tutorial), paper 01 (`analysis/report/01-dgp-mean-moderation-vs-mvn/`,
   rendered 2026-10-29), paper 02
   (`analysis/report/02-carryover-sensitivity/`, rendered 2026-10-29),
-  paper 09 (`analysis/report/09-informative-dropout-by-design/`).
+  paper 09 (`analysis/report/archive/09-informative-dropout-by-design/`).

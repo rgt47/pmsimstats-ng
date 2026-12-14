@@ -3,7 +3,7 @@
 
 **Author.** pmsimstats team
 
-**Manuscript.** `analysis/report/04-treatment-main-effect/report.Rmd`
+**Manuscript.** `analysis/report/archive/04-treatment-main-effect/report.Rmd`
 (to be rebuilt).
 
 **Protocol history.** This file replaces the working protocol of
@@ -205,7 +205,7 @@ or the inference that the paper describes. Seven problems were found
 The compendium's own documents had already recorded parts of this
 (`compendium-mathematics.tex`, Section "The treatment main-effect
 track", notes of 2026-10-08), and the remediation plan
-(`analysis/report/04-treatment-main-effect/00-remediation-plan.md`,
+(`analysis/report/archive/04-treatment-main-effect/00-remediation-plan.md`,
 Problems 4 and 5) asked for a correct small-sample test and an
 estimand defined under the Gompertz process. Neither can be repaired
 inside the current DGP, because the DGP lacks the features that make

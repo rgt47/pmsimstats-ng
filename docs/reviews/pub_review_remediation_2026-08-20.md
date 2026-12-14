@@ -44,7 +44,7 @@ Deferred below.
 
 - **Whitepaper Major Issue 2.9 / Checklist item 5 (series 04's two
   irreconcilable pipelines).** `[verified]` Already resolved by the
-  prior pass: `analysis/report/04-treatment-main-effect/
+  prior pass: `analysis/report/archive/04-treatment-main-effect/
   report_short.Rmd` carries a `[SUPERSEDED, NOT AUTHORITATIVE]` title
   and an in-document warning block naming `report.Rmd` as sole
   authoritative source; `README.md` updated to match. Confirmed by
@@ -118,7 +118,7 @@ Deferred below.
   explicit randomization-path decomposition," contradicting the
   Discussion's own honest statement that this is "consistent with,"
   not formally tested. Edited both passages in
-  `analysis/report/09-informative-dropout-by-design/report.Rmd` to
+  `analysis/report/archive/09-informative-dropout-by-design/report.Rmd` to
   state the decomposition is scoped as future work and not delivered
   as a quantified result in the present submission, matching what
   Results/Discussion actually reports. Not re-rendered to PDF (see

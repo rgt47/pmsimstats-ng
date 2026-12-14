@@ -1,6 +1,6 @@
 ## analysis/scripts/carryover-sensitivity/diagnose-null-type1-cr2.R
 ##
-## Paper 10 (analysis/report/10-interaction-test-calibration/),
+## Paper 10 (analysis/report/archive/10-interaction-test-calibration/),
 ## Section "A cluster-robust standard error restores the size".
 ## At the primary null cell, each replicate is analyzed by
 ##   - M3 (lme, random intercept + corCAR1) for E1, E2, E3, tested

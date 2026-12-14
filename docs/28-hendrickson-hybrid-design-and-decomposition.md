@@ -58,7 +58,7 @@ Table: Notation index and glossary of symbols used in this document
 
 This white paper consolidates, in one place, three things that are
 otherwise distributed across the package source and the paper-06
-manuscript (`analysis/report/06-component-decomposition/`):
+manuscript (`analysis/report/archive/06-component-decomposition/`):
 
 1. what the original Hendrickson et al. (2020) approach actually
    does, on both the data-generating and the analysis side;
@@ -603,7 +603,7 @@ the recoverable region of Section 3.4.
    of the Gompertz calibration.)
 2. pmsimstats team. Paper 06, *Three-component decomposition of
    treatment response in aggregated N-of-1 trials*
-   (`analysis/report/06-component-decomposition/report-slim.Rmd`),
+   (`analysis/report/archive/06-component-decomposition/report-slim.Rmd`),
    Sections 4 (identifiability), 5 (analysis-side methodology), 6
    (omitted-variable-bias identity), and 7 (Studies A, B, C).
 3. pmsimstats team. Component-decomposition pedagogy

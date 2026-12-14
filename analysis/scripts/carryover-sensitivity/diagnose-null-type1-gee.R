@@ -1,6 +1,6 @@
 ## analysis/scripts/carryover-sensitivity/diagnose-null-type1-gee.R
 ##
-## Paper 10 (analysis/report/10-interaction-test-calibration/),
+## Paper 10 (analysis/report/archive/10-interaction-test-calibration/),
 ## Section "The marginal-model alternative". Fits the GEE counterpart
 ## of the analysis model (geepack::geeglm, Gaussian, identity link) at
 ## the primary null cell and tests the interaction with

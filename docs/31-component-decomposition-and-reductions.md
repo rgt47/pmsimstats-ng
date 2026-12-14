@@ -2453,13 +2453,13 @@ Metadata of the published references below were verified on
   from belief. (Earlier versions listed Rohsenow as sole author.)
 - pmsimstats team. Paper 06, Three-component decomposition of
   treatment response in aggregated N-of-1 trials
-  (`analysis/report/06-component-decomposition/`). Supplies the
+  (`analysis/report/archive/06-component-decomposition/`). Supplies the
   identifiability conditions, the omitted-variable-bias identity,
   Study A, the contamination pilot and Study B.
 - pmsimstats team. Paper 13, dropping the placebo-belief component
-  (`analysis/report/13-two-component-drop-pb/`), and Paper 14,
+  (`analysis/report/archive/13-two-component-drop-pb/`), and Paper 14,
   dropping natural history
-  (`analysis/report/14-two-component-drop-tv/`). The evidence base
+  (`analysis/report/archive/14-two-component-drop-tv/`). The evidence base
   for Part V.
 - pmsimstats team. Component-decomposition pedagogy
   (`docs/24-component-decomposition-pedagogy.md`). The standalone

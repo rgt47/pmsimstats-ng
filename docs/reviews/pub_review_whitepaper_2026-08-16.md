@@ -234,7 +234,7 @@ address an unnamed target publication ("the results published in
 
 **2.1. Series 11's headline result is not yet validated against its
 own stated correctness gate, and its abstract says so.**
-*Location:* `analysis/report/11-combined-dgp-architecture/report.Rmd`,
+*Location:* `analysis/report/archive/11-combined-dgp-architecture/report.Rmd`,
 Abstract and Section 4.2 ("Boundary validation against the companion
 baselines"), lines 66-67 and 323-347. **Inspected.**
 *Problem:* Section 2.2 states explicitly that the boundary
@@ -388,7 +388,7 @@ some other way.
 **2.6. Series 04's central comparison confounds trial design with
 observation count, and its Limitations section does not disclose
 this.** *Location:*
-`analysis/report/04-treatment-main-effect/report.Rmd` (per the
+`analysis/report/archive/04-treatment-main-effect/report.Rmd` (per the
 internal compendium's assessment, **inferred**, not independently
 re-read by this reviewer beyond the compendium's citation of the
 Limitations section's content). *Problem:* both arms are matched at
@@ -414,7 +414,7 @@ unargued).
 **2.7. Series 11 duplicates conceptual content already claimed by
 series 03, and the division of labor between the two is stated but
 not tested for redundancy from a reader's perspective.**
-*Location:* `analysis/report/11-combined-dgp-architecture/report.Rmd`
+*Location:* `analysis/report/archive/11-combined-dgp-architecture/report.Rmd`
 Section 2.2 (lines 163-192) and Section 6 (lines 470-493), citing
 `@pmsimstats-paper03` twice as having already "introduce[d] it
 conceptually as the general node of a biomarker-moderation spectrum
@@ -480,8 +480,8 @@ to be redone or retracted.
 **2.9. Series 04 reports two irreconcilable primary results for the
 same headline comparison, and one of the two pipelines is not
 reproducible.** *Location:*
-`analysis/report/04-treatment-main-effect/report.Rmd` versus
-`analysis/report/04-treatment-main-effect/report_short.Rmd`.
+`analysis/report/archive/04-treatment-main-effect/report.Rmd` versus
+`analysis/report/archive/04-treatment-main-effect/report_short.Rmd`.
 **Inspected (delegated).** *Problem:* at the primary effect size,
 `report.Rmd` (n_sim = 2,000) reports N-of-1 power 1.000 against RCT
 power 0.675; `report_short.Rmd` (n_sim = 1,500), addressing the
@@ -507,7 +507,7 @@ currently-working driver before either is cited anywhere.
 
 **2.10. Series 05's entire Results section is self-disclosed as
 generated from a discarded, non-canonical baseline.** *Location:*
-`analysis/report/05-nof1-design-sensitivity/report.Rmd`,
+`analysis/report/archive/05-nof1-design-sensitivity/report.Rmd`,
 "Reproducibility and execution" subsection, approximately line 392.
 **Inspected (delegated).** *Problem:* a boxed author note states
 verbatim that every quoted power/bias/coverage number in the
@@ -533,7 +533,7 @@ meant to be 05, or reconcile if it is).
 **2.11. Series 06's Study B recovery numbers are not traceable to
 any loaded data object, repeating a defect a prior internal referee
 already flagged for the paper.** *Location:*
-`analysis/report/06-component-decomposition/report.Rmd`, Study B
+`analysis/report/archive/06-component-decomposition/report.Rmd`, Study B
 subsection ("recovery under a belief-decoupling design"); compare
 `referee-report-2026-06-15.md`, item R3. **Inspected (delegated).**
 *Problem:* the setup chunk contains exactly two `readRDS()` calls
@@ -559,7 +559,7 @@ the 2026-06-15 referee already prescribed for the rest of the paper.
 
 **2.12. Series 07's cover letter contradicts the current
 manuscript's headline finding, and a promised diagnostic is never
-delivered.** *Location:* `analysis/report/07-gompertz-
+delivered.** *Location:* `analysis/report/archive/07-gompertz-
 evaluation/cover-letter.md` versus `report.Rmd` Results/Discussion;
 `report.Rmd` Introduction (identifiability/"sloppiness" framing,
 citing Jagadeesan 2023 and Tjorve 2017) versus Results/Discussion/
@@ -589,7 +589,7 @@ contributions.
 it contains an unedited content placeholder in running prose, has
 not been through any referee cycle, and its flagship explanatory
 mechanism is asserted rather than tested.** *Location:*
-`analysis/report/09-informative-dropout-by-design/report.Rmd`,
+`analysis/report/archive/09-informative-dropout-by-design/report.Rmd`,
 Simulation Design section (literal string "(Forthcoming detail.
 Pmsimstats infrastructure with the existing R/censordata.R
 hazard-based dropout module...)"); Discussion/Conclusions
@@ -640,8 +640,8 @@ reached submission readiness. *Remediation:* refresh the README in
 the same pass that finalizes the paper.
 
 **3.2.** *Location:*
-`analysis/report/10-interaction-test-calibration/` and
-`analysis/report/11-combined-dgp-architecture/`. **Verified**,
+`analysis/report/archive/10-interaction-test-calibration/` and
+`analysis/report/archive/11-combined-dgp-architecture/`. **Verified**,
 2026-08-16, by directory listing. Neither directory contains a
 `README.md` or a `cover-letter.md`, unlike every other series in the
 compendium. *Remediation:* add both once the manuscripts are
@@ -652,7 +652,7 @@ pass as their siblings, consistent with 11's incomplete state
 found no other defect in 10; its missing README appears to be pure
 housekeeping lag rather than a signal of incompleteness).
 
-**3.3.** *Location:* `analysis/report/06-component-decomposition/`.
+**3.3.** *Location:* `analysis/report/archive/06-component-decomposition/`.
 **Verified** word count by this review (`wc -w report.Rmd` = 18,238
 words), which does not match the internal compendium's stated
 figure of "roughly 26,000 words" for the same file. *Remediation:*
@@ -675,7 +675,7 @@ abstract now states the 240-replicate pilot framing explicitly; 09's
 abstract no longer reads "[Forthcoming]"). One item in this class is
 now further along than the compendium's 2026-08-12 snapshot recorded:
 series 06's four chronological referee reports
-(`analysis/report/06-component-decomposition/referee-report-2026-06-1{2,3,4,5}.md`,
+(`analysis/report/archive/06-component-decomposition/referee-report-2026-06-1{2,3,4,5}.md`,
 **inspected**, 2026-08-16) show the second-round referee's single
 remaining blocker was that "Study B" (the balanced-placebo recovery
 analysis the paper's own framework requires to demonstrate its
@@ -712,7 +712,7 @@ proofread pass; also apply the project's own US-English standard
 (the vignettes otherwise read as American English).
 
 **3.7.** *Location:*
-`analysis/report/09-informative-dropout-by-design/report.Rmd`.
+`analysis/report/archive/09-informative-dropout-by-design/report.Rmd`.
 **Inferred** from the internal compendium's most recent, directly
 cited verification pass. The design-by-dropout prototype remains
 single-architecture (mean-moderation only) at a single biomarker-
@@ -724,7 +724,7 @@ $c_{bm}$ value before treating the design ordering as
 architecture-general.
 
 **3.8.** *Location:*
-`analysis/report/07-gompertz-evaluation/report.Rmd`. **Inferred**
+`analysis/report/archive/07-gompertz-evaluation/report.Rmd`. **Inferred**
 from the internal compendium. The manuscript's own README promises
 to identify non-saturating growth, biphasic, and breakpoint response
 regimes; these are discussed narratively but not simulated. *Why it
@@ -751,7 +751,7 @@ it costs nothing.
 
 **3.10.** *Location:* every series' `references.bib`
 (e.g., `analysis/report/01-dgp-mean-moderation-vs-mvn/references.bib`
-lines 274-311, `analysis/report/11-combined-dgp-architecture/
+lines 274-311, `analysis/report/archive/11-combined-dgp-architecture/
 references.bib` lines 294-311). **Verified**, 2026-08-16, by grepping
 `references.bib` in each series directory for `pmsimstats-paper`
 citekeys. Every manuscript that cites a sibling companion paper

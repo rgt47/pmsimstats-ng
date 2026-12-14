@@ -1,6 +1,6 @@
 ## analysis/scripts/carryover-sensitivity/diagnose-null-type1.R
 ##
-## Paper 10 (analysis/report/10-interaction-test-calibration/),
+## Paper 10 (analysis/report/archive/10-interaction-test-calibration/),
 ## Section "The conservatism is standard-error over-estimation".
 ## Stages 1 to 3 of type1-examination-plan.md: the first-order
 ## decomposition of the null rejection rate of the biomarker-by-drug

@@ -1,7 +1,7 @@
 ## analysis/scripts/carryover-sensitivity/diagnose-kappa-analytic.R
 ##
 ## Population (pseudo-true) calibration ratio kappa for paper 10
-## (analysis/report/10-interaction-test-calibration/), computed
+## (analysis/report/archive/10-interaction-test-calibration/), computed
 ## exactly from the data-generating covariance and mean of Sx on each
 ## Hybrid path. No Monte Carlo error. Adopted from the 2026-10-28
 ## referee's p10-kappa-lib.R / p10-kappa-analytic.R, with a mean-model

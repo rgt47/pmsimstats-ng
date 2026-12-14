@@ -2,7 +2,7 @@
 ##
 ## Shared set-up for the paper 10 diagnostic drivers
 ## (diagnose-null-type1*.R, diagnose-alt-cell-cr2.R; manuscript
-## analysis/report/10-interaction-test-calibration/). Sourced after
+## analysis/report/archive/10-interaction-test-calibration/). Sourced after
 ## implementations/tidyverse/R/functions.R and simulation-core.R.
 ##
 ## DGP (corrected 2026-10-29, referee report 2026-10-28, Major 2):

@@ -76,7 +76,7 @@ Four statements qualify this table.
    The anchored runs (C3, T2 to T5) use the refined-process carryover.
    Only the stress-test runs T2, T3 and T5 also randomize the allocation.
 4. T4 is a file set, `summary-full-anchored-fixed-ha0.5.csv` and its
-   siblings. `analysis/report/15-prognostic-biomarker/report.Rmd` names
+   siblings. `analysis/report/archive/15-prognostic-biomarker/report.Rmd` names
    it the third reported run, gives its command and uses its files. The
    date of the run is not recorded. No numbered document in `docs/`
    reports it, and we quote only the values of Section 3.6.3.

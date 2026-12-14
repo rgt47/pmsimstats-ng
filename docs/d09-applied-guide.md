@@ -1888,7 +1888,7 @@ the run identifier. A dash means the source gives none.
 | F1 stored size and power | `analysis/scripts/recommended-analysis/56-stress-summary.R` | `analysis/data/quick-sim/carryover-closed-form/strawman-stress/` | stress test as run 2026-10-07 |
 | F1A0B power, `docs/57` | `analysis/scripts/data-chosen-half-life/` | `decision-power-f1-nosym-ext3-anchored.csv` | stress-test extension, 2026-10-10 |
 | F1A0B power, `docs/64` | `analysis/scripts/carryover-sensitivity/05-f1a0b-evaluation.R` | `analysis/data/carryover-sensitivity/f1a0b-evaluation/` | 500 replicates per cell |
-| CSP 563 tables | scripts `01` to `04` in the private compendium `~/prj/alz/14-murray-nejm/murraynejm/analysis/report/04-sbp-caps-replication/` | `results.md`, `results-components.md` | two analysis plans committed before fitting |
+| CSP 563 tables | scripts `01` to `04` in the private compendium `~/prj/alz/14-murray-nejm/murraynejm/analysis/report/archive/04-sbp-caps-replication/` | `results.md`, `results-components.md` | two analysis plans committed before fitting |
 | Contrast noise, CSP 563 row | `analysis/scripts/whitepaper-checks/d09-check.R` | console output | reproduced 2026-12-12 |
 | `gxn1` closed form | `analysis/scripts/whitepaper-checks/d09-gxn1-check.R`, needs the external `gxn1` repository | console output | head `50a5c53` |
 

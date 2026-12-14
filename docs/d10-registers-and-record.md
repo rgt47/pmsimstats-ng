@@ -261,7 +261,7 @@ brackets, the identifier of the master register of Section 3.4. Section
 | D9 | 3.4 one trial, large trial | docs/56 T6, T7 | `56-example-trial.R` | `analysis/data/recommended-analysis/` | seeds 20261009, 20261010 | 'T5', predates label change [T1] |
 | D9 | 3.4 size and power | docs/56 T8, T9 | `56-stress-summary.R` | `SS/summary-full*.csv`, `decision-power-ds-nosym-all14.csv` | run 2026-10-07 | stored, recursive, fixed [T1] |
 | D9 | 3.4 F1A0B power | docs/57 §8.3, docs/64 | `05-f1a0b-evaluation.R` | as D6 | none | quoted, not reconciled [X57, X64] |
-| D9 | 3.5 CSP 563 | docs/69 §3.1 to 6 | compendium scripts 01 to 04, scratch `d09-check.R` | `results.md`, `results-components.md` in the private CSP 563 compendium `~/prj/alz/14-murray-nejm/murraynejm/analysis/report/04-sbp-caps-replication/`, not in this repository | none | observed data, quoted and reproduced [CSP] |
+| D9 | 3.5 CSP 563 | docs/69 §3.1 to 6 | compendium scripts 01 to 04, scratch `d09-check.R` | `results.md`, `results-components.md` in the private CSP 563 compendium `~/prj/alz/14-murray-nejm/murraynejm/analysis/report/archive/04-sbp-caps-replication/`, not in this repository | none | observed data, quoted and reproduced [CSP] |
 | D9 | 3.6 gxn1 | docs/84 §7.9, docs/94, docs/85 §11 | scratch `d09-gxn1-check.R`, grep | console | head `50a5c53` | inspected, reproduced closed form [GX] |
 | D9 | 3.7 host | `RERUN-anchored.md` §4.2 | none | none | none | inspected |
 

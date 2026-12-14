@@ -21,7 +21,7 @@ and what each result implies for the simulations and the manuscripts.
 
 **Source.** All analyses were run in the private compendium
 `~/prj/alz/14-murray-nejm/murraynejm`, branch `sbp-caps-replication`,
-directory `analysis/report/04-sbp-caps-replication/`. Two analysis
+directory `analysis/report/archive/04-sbp-caps-replication/`. Two analysis
 plans were committed before any model in them was fitted (`plan.md`,
 `plan-components.md`); a measurement-error follow-up and the parameter
 summaries were added afterwards and are labeled as such. Only
@@ -426,6 +426,6 @@ estimates (inferred; none has been simulated):
 - Project documents: `docs/39` (design optimization), `docs/40`
   (Hybrid design primer), `docs/64` and paper 02 (prognostic
   scenarios), `docs/68` (design tutorial), papers 04, 09 and 10.
-- Analysis sources: `~/prj/alz/14-murray-nejm/murraynejm/analysis/report/04-sbp-caps-replication/`
+- Analysis sources: `~/prj/alz/14-murray-nejm/murraynejm/analysis/report/archive/04-sbp-caps-replication/`
   (`plan.md`, `results.md`, `plan-components.md`,
   `results-components.md`, scripts `01` to `04`).

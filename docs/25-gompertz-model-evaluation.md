@@ -12,7 +12,7 @@ the biomarker-treatment interaction test, and which alternative
 families could serve as sensitivity analyses. The argument is from the
 literature and from inspection of the package source; no simulation
 was run for this note. Several of its recommendations were later
-taken up by paper 07 (`analysis/report/07-gompertz-evaluation/`), and
+taken up by paper 07 (`analysis/report/archive/07-gompertz-evaluation/`), and
 dated notes in Sections 6 to 8 point to that work.
 
 ```{=latex}
@@ -425,7 +425,7 @@ $\hat\beta_{bm:D}$ (argued, not simulated):
    validity.
 
    *Note, 2026-10-07.* Paper 07
-   (`analysis/report/07-gompertz-evaluation/`) has since run this
+   (`analysis/report/archive/07-gompertz-evaluation/`) has since run this
    sensitivity: a 16-cell factorial (four families, both
    architectures, two effect sizes; $N = 70$, OL+BDC,
    $t_{1/2} = 0$, 1,000 replicates per cell). As reported in its
@@ -527,7 +527,7 @@ Table: Alternative parametric response families with strengths, weaknesses, and 
    companion to this document at
    `analysis/report/01-dgp-mean-moderation-vs-mvn/` and the
    sensitivity papers at `analysis/report/02-carryover-sensitivity/`
-   and `analysis/report/05-nof1-design-sensitivity/`) should state
+   and `analysis/report/archive/05-nof1-design-sensitivity/`) should state
    in the simulation-design section that the Gompertz is chosen
    for parsimony and tractability, that its sigmoidal shape is
    defensible but not the only defensible choice, and that the
@@ -568,7 +568,7 @@ Table: Alternative parametric response families with strengths, weaknesses, and 
    Gompertz family. This would also bring the framework into
    better alignment with the latent-class and finite-mixture
    formulations developed in the companion paper at
-   `analysis/report/03-latent-class-mixture-application/`.
+   `analysis/report/archive/03-latent-class-mixture-application/`.
 
 6. **Acknowledge response-then-relapse as a scope exclusion.**
    Until the framework supports non-monotone response trajectories,

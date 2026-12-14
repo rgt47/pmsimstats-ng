@@ -430,7 +430,7 @@ $d = 5$, $r = 0.35$.)
 **How much the choice of curve matters.** Manuscript 07 replaced the
 Gompertz with a logistic, a hyperbolic tangent and a piecewise-linear
 curve, matched at the ceiling and at the week-5 response, in the
-OL+BDC design at $N = 70$ (`analysis/report/07-gompertz-evaluation/`).
+OL+BDC design at $N = 70$ (`analysis/report/archive/07-gompertz-evaluation/`).
 Under covariance moderation the curve family has no effect at all: the
 interaction sits in the correlation matrix, not in the mean. With
 matched random-number seeds the four families gave identical rejection

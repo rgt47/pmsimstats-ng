@@ -1024,7 +1024,7 @@ are the agents' and are unchecked by me.
 
 ### Paper 03 (latent-class and mixture formulations)
 
-Source: `analysis/report/03-latent-class-mixture-application/report.Rmd`
+Source: `analysis/report/archive/03-latent-class-mixture-application/report.Rmd`
 (manuscript dated 2026-10-28), read in full, and the two-page summary
 `whitepaper-latent-class-mixture-summary.md` (2026-07-29), read in full.
 

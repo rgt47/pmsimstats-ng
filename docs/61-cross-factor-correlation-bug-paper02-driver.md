@@ -435,7 +435,7 @@ confirm none of their output is cited before relying on that claim.
 Correction (2026-10-29): the `diagnose-null-type1*.R`,
 `diagnose-alt-cell-cr2.R` and `check-null-architecture-equivalence.R`
 scripts do feed paper 10
-(`analysis/report/10-interaction-test-calibration/`), whose tables
+(`analysis/report/archive/10-interaction-test-calibration/`), whose tables
 were produced with `c.cfct = 0.1`, and they now take `c.cfct = 0.2`
 from `paper10-common.R`.
 

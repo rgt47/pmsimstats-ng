@@ -4,7 +4,7 @@
 
 This document is the working protocol for the exploratory
 simulation study that underlies
-`analysis/report/08-test-procedure-design-sensitivity/`. The
+`analysis/report/archive/08-test-procedure-design-sensitivity/`. The
 study is exploratory, and its findings should be confirmed in an
 independent study. ADEMP structure follows Morris, White and
 Crowther (2019).

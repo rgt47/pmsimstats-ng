@@ -5,7 +5,7 @@
 # (paper10-common.R: c.cfct = 0.2, carryover decaying from the last
 # on-drug mean, stop_on_nonpd = TRUE) and writes the replicate-level
 # outputs to output/paper10-refined/. The manuscript
-# analysis/report/10-interaction-test-calibration/report.Rmd switches
+# analysis/report/archive/10-interaction-test-calibration/report.Rmd switches
 # each table from the pre-correction run to these outputs once the
 # corresponding file holds the full replicate count.
 #

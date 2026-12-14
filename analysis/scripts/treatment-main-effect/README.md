@@ -3,7 +3,7 @@
 *2026-05-06 10:17 PDT*
 
 Driver scripts for the manuscript at
-`analysis/report/04-treatment-main-effect/`.
+`analysis/report/archive/04-treatment-main-effect/`.
 
 ## Paper 04 pilot (2026-10-28)
 
@@ -76,7 +76,7 @@ library(nof1power)
 ```
 
 Install instructions are in
-`analysis/report/04-treatment-main-effect/README.md`.
+`analysis/report/archive/04-treatment-main-effect/README.md`.
 
 ## Path adjustments after migration
 

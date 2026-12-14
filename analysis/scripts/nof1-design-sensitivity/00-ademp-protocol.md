@@ -4,7 +4,7 @@
 **Author.** pmsimstats team
 
 This is the working protocol for the exploratory simulation study
-behind `analysis/report/05-nof1-design-sensitivity/`. It replaces the
+behind `analysis/report/archive/05-nof1-design-sensitivity/`. It replaces the
 protocol of 2026-05-07, whose grids matched none of the drivers. The
 study is exploratory. No analysis plan was fixed in advance, and the
 findings need confirmation in an independent study. The ADEMP
@@ -120,7 +120,7 @@ separate seed file.
 ## Deviations log
 
 - 2026-10-28. Protocol rewritten after the referee report of
-  2026-10-28 (`analysis/report/05-nof1-design-sensitivity/
+  2026-10-28 (`analysis/report/archive/05-nof1-design-sensitivity/
   referee-report-2026-10-28.md`). Changes: published Hybrid schedule;
   common estimand; ANCOVA for the parallel group; analysis half-life
   crossed with the DGP half-life in S2, S3, S11, S12; feasibility

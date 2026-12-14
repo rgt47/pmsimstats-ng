@@ -144,6 +144,6 @@ sim_summary <- readRDS(here::here(
 Then re-render:
 
 ```bash
-cd analysis/report/06-component-decomposition
+cd analysis/report/archive/06-component-decomposition
 Rscript -e "rmarkdown::render('report.Rmd')"
 ```

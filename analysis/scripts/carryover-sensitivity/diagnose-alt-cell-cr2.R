@@ -1,6 +1,6 @@
 ## analysis/scripts/carryover-sensitivity/diagnose-alt-cell-cr2.R
 ##
-## Paper 10 (analysis/report/10-interaction-test-calibration/),
+## Paper 10 (analysis/report/archive/10-interaction-test-calibration/),
 ## Section "The remedy at an alternative cell". Runs the CR2 driver
 ## (diagnose-null-type1-cr2.R) at the alternative c_bm = 0.45 of the
 ## covariance-moderation architecture: Hybrid design, N = 70,

@@ -7,7 +7,7 @@ pmsimstats team
 
 This list assigns each numbered whitepaper in `docs/` to one of five
 groups. It is taken from the disposition table in
-`docs/96-whitepaper-consolidation-plan.md`, Section 5.1 (inspected).
+`docs/planning/96-whitepaper-consolidation-plan.md`, Section 5.1 (inspected).
 That table predates the drafts D1 to D10 and the decisions of
 2026-12-11 and 2026-12-13.
 
@@ -15,8 +15,8 @@ Update, 2026-12-14: documents 24 to 95 and their PDFs were moved to
 `docs/legacy/`, except 95, which went to `docs/reviews/`. The two
 `pub_review_whitepaper_2026-12-0*.md` files also went to
 `docs/reviews/`. Group C items were not sent to `docs/ops/` or
-`docs/proposals/`. All of Group C is in `docs/legacy/`. Three limits
-apply.
+`docs/proposals/`. All of Group C is in `docs/legacy/`. Documents 96 to
+108, including this one, are in `docs/planning/`. Three limits apply.
 
 - Whether each draft covers its assigned sources is unverified.
 - Live files cite many of these documents by number. We have not

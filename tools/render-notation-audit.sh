@@ -8,8 +8,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 R=analysis/report
 
-pandoc "$R/whitepaper-notation-audit.md" "$R/NOTATION.md" \
-  -o "$R/whitepaper-notation-audit.pdf" \
+pandoc "$R/archive/planning/whitepaper-notation-audit.md" "$R/NOTATION.md" \
+  -o "$R/archive/planning/whitepaper-notation-audit.pdf" \
   --pdf-engine=xelatex -V monofont="DejaVu Sans Mono"
 
-echo "wrote $R/whitepaper-notation-audit.pdf"
+echo "wrote $R/archive/planning/whitepaper-notation-audit.pdf"

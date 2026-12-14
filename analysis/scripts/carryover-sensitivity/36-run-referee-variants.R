@@ -2,7 +2,7 @@
 ##
 ## Simulation variants requested by the paper 02 referee report of
 ## 2026-10-27 (analysis/report/02-carryover-sensitivity/
-## referee-report-2026-10-27.md), modeled on 32-run-g9-gap-fill.R.
+## archive/referee/referee-report-2026-10-27.md), modeled on 32-run-g9-gap-fill.R.
 ## Four blocks, each submittable as its own simrun job:
 ##
 ##   N  null cells carrying the recommendation (M1, M4): Hybrid,

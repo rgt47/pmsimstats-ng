@@ -25,31 +25,51 @@ the HTML comment at the top of the file.
 Render with:
 
 ```bash
-Rscript -e "rmarkdown::render('analysis/report/02-carryover-sensitivity/report.Rmd')"
+bash tools/render.sh analysis/report/02-carryover-sensitivity/report.Rmd
 ```
 
 ## Other live files
 
-- `report-devresults.Rmd` is not a manuscript variant. It is a
-  development-run review document: 150 replicates per cell with the
-  `--robust` flag, five analysis methods including lme+CR2 and
-  GEE+MD, all figures computed inline from
-  `output/01-dev.rds` and `output/04-sensitivity-dev.rds`. Use it for
-  ranking and direction checks, not for power estimates.
-- `cover-letter.md`, `title-page.md` are submission materials.
-- `references.bib`, `statistics-in-medicine.csl` are the master's
-  bibliography and citation style.
-- `whitepaper-carryover-specification-summary.md` is the standalone
-  summary whitepaper.
+- `supplement.Rmd` is the supplement the master cites.
+- `shared-data.R` is sourced by `report.Rmd` and `supplement.Rmd`.
+  It loads the stored summaries and relabels pre-2026-12-09 files.
+- `references.bib` and `vancouver.csl` are the master's bibliography
+  and citation style.
+- `cover-letter.md` and `title-page.md` are submission materials.
+- `revisions/` holds the revision plans and the 2026-06-16 referee
+  reports. It stays at the top level because comments in
+  `analysis/scripts/carryover-sensitivity/41-run-g10-backfill.R` and
+  `spec-labels.R` cite it.
 
 ## Directory layout
 
 ```
 report.Rmd                 master manuscript
-report-devresults.Rmd      development-run review (not a variant)
-archive/                   superseded manuscript drafts
-revisions/                 referee reports and revision planning
+supplement.Rmd             supplement
+shared-data.R              data loader for both
+references.bib, vancouver.csl
+cover-letter.md, title-page.md
+revisions/                 revision plans and 2026-06-16 referee reports
+archive/
+  report*.Rmd, ...         superseded manuscript drafts (see below)
+  summaries/               summary.Rmd, its template and build script,
+                           two-page summary, 02-*.pdf copies
+  whitepapers/             whitepaper-g9, three-analysis-specifications,
+                           carryover-specification-summary
+  referee/                 referee reports of 2026-10-27 to 2026-11-15
+  devresults/              report-devresults (development-run review;
+                           150 replicates per cell, pre-A0b to A4b)
+  misc/                    collab-edits PDF, statistics-in-medicine.csl
 ```
+
+`archive/summaries/build-summary.R` builds `summary.Rmd` from
+`summary-template.Rmd` and resolves paths relative to its own
+location, so it needs a path check before it is run from the archive.
+`archive/devresults/report-devresults.Rmd` still reads
+`output/*-dev.rds` under `analysis/scripts/carryover-sensitivity/`.
+Neither was re-run after the 2026-12-13 move.
+`analysis/report/share/MANIFEST.md` records render-time source paths
+and was not rewritten.
 
 ## Archived drafts
 
@@ -90,7 +110,8 @@ consolidation and does not need to be recovered from `archive/`.
 
 **Rendering an archived draft.** Their relative paths were repointed
 one level deeper on archiving (`../../../figures/`,
-`../references.bib`, `../statistics-in-medicine.csl`), and
+`../references.bib`, and `misc/statistics-in-medicine.csl` since
+2026-12-13), and
 `archive/claudecode.tex` supplies the scaffolding environments they
 require. They should therefore still render in place, though this has
 not been verified since the move. They read the full-scope `02-*`

@@ -7,28 +7,38 @@ live inside each manuscript's own subdirectory.
 
 ## Contents
 
+- `01-dgp-mean-moderation-vs-mvn/` and `02-carryover-sensitivity/` are
+  the two foundational papers. They are frozen apart from referee
+  revisions.
+- `18-missing-data-tutorial/` and `19-` to `25-` hold the tutorial T1
+  and the consolidated manuscripts M1 to M7. Table below.
+- `archive/` holds the superseded papers 03 to 17 (`archive/03-...`
+  to `archive/17-...`) and, in `archive/planning/`, old plans, audit
+  stubs and the Zotero sync notes. Nothing in `archive/` is cited as
+  a live source, but the M manuscripts still read some helpers and
+  data files from it (paper 05 helpers, paper 15 helpers, paper 16
+  data).
+- `share/` holds staged PDF renders. `MANIFEST.md` lists one row per
+  render. A `-wip` suffix means the working tree was dirty at render
+  time.
 - `sim-preamble.tex` is the shared LaTeX preamble used by all
   manuscripts (line numbers, math-line patches, page footer with
   source path and render timestamp). Each `report.Rmd`
   references it via `includes: in_header: ../sim-preamble.tex`
   in the YAML.
-- `data/` holds numerical outputs checkpointed from simulation
-  drivers in `analysis/` (e.g., `analysis/scripts/carryover-sensitivity/`
-  writes `02-grid-summary.rds` and `02-sensitivity-summary.rds`
-  here).
-- `figures/` holds rendered publication figures produced by the
-  same drivers.
-- `tables/` holds publication tables.
-- `references.bib` is a master candidate bibliography; individual
-  manuscripts may use a paper-specific `references.bib` inside
-  their own subdirectory.
+- `references.bib` is a master candidate bibliography. Each
+  manuscript uses its own `references.bib` inside its directory.
 - `NOTATION.md` is the canonical notation and controlled-vocabulary
   reference for every manuscript in this directory. New manuscripts
   should adopt it rather than re-deriving symbols, and any deviation
   should be stated explicitly in the deviating paper's Methods
-  section. `whitepaper-notation-audit.md` is a stub (front matter
-  only, no audit content as of 2026-08-20); consistency currently
-  rests on `tools/notation-lint.pl`, not on a written audit.
+  section. Consistency rests on `tools/notation-lint.pl`. The
+  audit stub `archive/planning/whitepaper-notation-audit.md` holds
+  no audit content.
+- `STYLE.md` is the manuscript voice and terminology guide.
+- `BASE-SPEC.md` defines the base specification (the refined
+  process) that the consolidated manuscripts report against.
+- `compendium-mathematics.tex` is the mathematics compendium.
 
 ## Canonical YAML for all manuscripts
 
@@ -94,29 +104,30 @@ placeholders in `sim-preamble.tex` and overridden at knit time.
 ## Current manuscripts
 
 Each lives under `analysis/report/<NN-slug>/` with `report.Rmd`
-as the canonical source. Manuscripts are numbered in dependency
-and build order: foundational papers first, extensions and
-companions after. The numerical prefix is part of the directory
-name and is used in cross-references throughout the repo.
+as the canonical source. The numbers `03` to `17` are archived, so
+the live numbers are `01`, `02` and `18` to `25`. Directory numbers
+do not follow the M labels: `19` is M2 and `20` is M1.
 
-| Slug                                       | Title (working)                                                                                  |
-|--------------------------------------------|--------------------------------------------------------------------------------------------------|
-| `01-dgp-mean-moderation-vs-mvn`            | Two data-generating architectures for biomarker-treatment interaction in N-of-1 trials (with `longform.tex` companion: 'Two Architectures for Simulating ...'). Foundational DGP comparison. |
-| `02-carryover-sensitivity`                 | Robustness of carryover-mitigation analysis strategies for biomarker-treatment interaction. Extends `01-` with three carryover decay forms and three analysis-side specifications. |
-| `03-latent-class-mixture-application`      | Latent-class and mixture-model formulations for biomarker-treatment interaction in N-of-1 trials. Extends `01-` with mixture and class-aware DGPs; companion simulation plan committed. |
-| `04-treatment-main-effect`                 | Comparative statistical power of N-of-1 and parallel-group designs for detecting the treatment main effect (migrated from `~/prj/res/06-nof1-power/` on 2026-05-06; the `nof1power` simulation engine was vendored to `implementations/nof1power/` on 2026-05-08). Clinical companion. |
-| `05-nof1-design-sensitivity`               | Power sensitivity of a hybrid OL+BDC N-of-1 design under carryover, serial correlation, and variance-component variation (split off from `04-` on 2026-05-06). Methodological companion. |
-| `06-component-decomposition`               | Three-component decomposition of treatment response in aggregated N-of-1 trials: pharmacological (BR), expectation-driven (PB), and natural-history (TV) components. Methodological foundation for biomarker-validation analyses across `01-`, `02-`, and `03-`. |
-| `07-gompertz-evaluation`                   | Critical evaluation of the modified Gompertz response function as a parametric template for treatment-response trajectories in N-of-1 simulation, with logistic / hyperbolic-tangent / piecewise-linear breakpoint sensitivity comparators. |
-| `08-test-procedure-design-sensitivity`     | Test-procedure (strict RM-ANOVA, linear-mixed, GEE) and trial-design (cycle count, period length, on/off symmetry) choices for the biomarker-treatment interaction in aggregated N-of-1 trials. Simulation substrate: `implementations/simple/`. |
-| `09-informative-dropout-by-design`         | Informative dropout (hazard depending on cumulative symptom worsening) and its coupling with the four canonical N-of-1 design families (OL, OL+BDC, traditional crossover, hybrid). Reproduces and extends Hendrickson 2020 Figure 4A; quantifies the 'happy accident' randomization-path selection effect. |
+| Directory | Label | Title (working) |
+|---|---|---|
+| `01-dgp-mean-moderation-vs-mvn` | paper 01 | Two data-generating architectures for the biomarker-treatment interaction in N-of-1 trials. |
+| `02-carryover-sensitivity` | paper 02 | Robustness of carryover-mitigation analysis strategies for the biomarker-treatment interaction. |
+| `18-missing-data-tutorial` | T1 | Missing outcome data in aggregated N-of-1 and crossover trials: a tutorial. |
+| `19-m2-interaction-test-calibration` | M2 | Calibration of the model-based test of a biomarker-by-treatment interaction. |
+| `20-m1-main-effect-power` | M1 | Power of aggregated N-of-1 designs and a parallel-group trial for the main effect. |
+| `21-m3-prognostic-biomarkers` | M3 | A prognostic biomarker can bias the interaction test in aggregated N-of-1 trials. |
+| `22-m4-structural-sensitivity` | M4 | Structural choices in the data-generating process of aggregated N-of-1 trials. |
+| `23-m5-calibrated-dropout` | M5 | A calibrated hazard-based dropout process, checked against known results and stored cells. |
+| `24-m6-dropout-design` | M6 | Dropout, bias and the choice of design for the biomarker-by-treatment interaction. |
+| `25-m7-class-aware-tests` | M7 | Class-aware tests of a biomarker-by-treatment interaction. |
 
 ## Reproducibility
 
 Simulation runs that feed a manuscript are orchestrated from
-`analysis/` (per project convention) and checkpointed here under
-`data/`. Each manuscript `.Rmd` loads finalised results rather
-than re-running simulations inline.
+`analysis/scripts/` and checkpointed under `analysis/data/`. Each
+manuscript `.Rmd` loads stored results rather than re-running
+simulations inline. A number that needs a rerun carries a marker of
+the form `[RERUN Rn: ...]`. The run plan is `docs/106`.
 
 ## Relationship to `docs/`
 

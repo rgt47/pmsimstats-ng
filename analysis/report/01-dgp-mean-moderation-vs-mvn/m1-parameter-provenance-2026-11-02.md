@@ -8,7 +8,7 @@ of the `simulation-core.R` values*
 
 ## Question
 
-Referee comment M1 (`referee-report-2026-11-01.md`) found that the
+Referee comment M1 (`archive/referee/referee-report-2026-11-01.md`) found that the
 G10 planning results and the G10 Figure 4B panel in paper 01 were
 generated under response parameters different from those paper 01
 specifies. This note establishes how and when the two parameter sets

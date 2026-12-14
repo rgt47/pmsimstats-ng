@@ -33,7 +33,8 @@ The document runs no simulation code during knit, but it does load
 stored results: its chunks call `read.csv()` on files under
 `analysis/data/` (about 19 calls) and include figures from
 `analysis/figures/`. It requires `../sim-preamble.tex`,
-`references.bib` and `vancouver.csl`.
+`../references.bib` (the shared bibliography one level up) and the
+local `vancouver.csl`.
 
 Render through the stamping wrapper, from the repository root:
 
@@ -46,32 +47,49 @@ The render of 2026-11-21 is 72 pages (`pdfinfo report.pdf`).
 ## Other live files
 
 - `title-page.md` is submission material.
-- `references.bib`, `statistics-in-medicine.csl` are the master's
-  bibliography and citation style, shared with the archived drafts.
-- `claudecode.tex` defines the retired `bullets` / `rgt` / `orig`
-  environments. The master does not use it. The copy in `archive/`
-  is needed only to render the archived comprehensive draft.
-- `bullets.Rmd` is a standalone key-points summary of the
-  pre-2026-08-26 manuscript, not of the current master, which no
-  longer cites it; it is not part of the paragraph scaffolding. See
-  Known defects below.
-- `whitepaper-dgp-architectures-summary.md` and
-  `whitepaper-architecture-c-latent-class-assessment.md` are
-  standalone summary whitepapers.
-- `architecture-c-extraction-plan.md` is the plan that moved the
-  dual-channel architecture to paper 11. Its file names and line
-  numbers refer to the pre-consolidation layout, in which the
-  master was named `report-slim.Rmd`.
-- `referee-report-2026-06-13.md` and `revisions/` are historical
-  records, not manuscript inputs.
+- `vancouver.csl` is the master's citation style. The bibliography
+  is the shared `../references.bib`.
+- `supplement/` holds the PDFs S1 to S7. The master cites S5 (the
+  mathematics compendium) and S6 (separable covariance).
+- `m1-parameter-provenance-2026-11-02.md` records where the
+  response and baseline parameters of `simulation-core.R` came from
+  (referee comment M1). It stays at the top level because a header
+  comment in `analysis/scripts/carryover-sensitivity/simulation-core.R`
+  cites it by name.
+- `planning/` holds the journal-target recommendation.
+- `docs/` holds the `pub_review` whitepaper and remediation log.
 
 ## Directory layout
 
 ```
 report.Rmd                 master manuscript
-archive/                   superseded manuscript drafts
-revisions/                 referee reports and revision planning
+vancouver.csl              citation style
+title-page.md              submission material
+supplement/                supplement PDFs S1 to S7
+planning/                  journal-target recommendation
+docs/                      pub_review whitepaper and remediation log
+m1-parameter-provenance-2026-11-02.md
+archive/
+  report.Rmd, ...          superseded manuscript drafts (see below)
+  summaries/               bullets, summary, two-page summary,
+                           appendix-b, correlation-structure
+  whitepapers/             Architecture C whitepapers and the
+                           extraction plan (material now in paper 11)
+  referee/                 referee reports; revisions/ holds the
+                           response drafts and reviews
+  misc/                    local references.bib and CSL for the
+                           archived drafts, claudecode.tex, the
+                           annotated review PDF
+  build/                   knit figure output of earlier renders
 ```
+
+Files cited elsewhere by their former top-level paths now live
+under `archive/`. For example,
+`revisions/33-paper01-dgp-architecture-review.md` is at
+`archive/referee/revisions/`, and
+`architecture-c-extraction-plan.md` is at `archive/whitepapers/`.
+`analysis/report/share/MANIFEST.md` records render-time source paths
+and was not rewritten.
 
 ## Archived drafts
 
@@ -113,11 +131,11 @@ directory. The tracked-changes markup itself is of historical
 interest only.
 
 **Rendering an archived draft.** Their `bibliography` and `csl`
-paths were repointed one level deeper on archiving
-(`../references.bib`, `../statistics-in-medicine.csl`), and
+bibliography and CSL paths point to `archive/misc/` (repointed
+2026-12-13 when the local copies moved there), and
 `archive/claudecode.tex` supplies the scaffolding environments the
 comprehensive draft requires. Both were re-rendered in place on
-2026-07-31 and produced their PDFs without error.
+2026-07-31. They have not been re-rendered since the 2026-12-13 move.
 
 ## The dual-channel architecture (paper 11)
 
@@ -163,8 +181,8 @@ paper 11. Read the archived grid with that correction in mind.
   (`[@pmsimstats-paper08]` inside a raw-LaTeX `bullets` block) no
   longer applies: the current `report.Rmd` does not cite that key at
   all (checked by grep, 2026-11-23). It survives only in the
-  superseded `bullets.Rmd`.
-- `bullets.Rmd` summarizes the pre-2026-08-26 manuscript, not the
+  superseded `archive/summaries/bullets.Rmd`.
+- `archive/summaries/bullets.Rmd` summarizes the pre-2026-08-26 manuscript, not the
   master, and is no longer cited by it. It now carries a superseded
   notice, and its Section 3.3 ($N = 140$ robustness check) is
   labeled as an unverified legacy result with no generating script

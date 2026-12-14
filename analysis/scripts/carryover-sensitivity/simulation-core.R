@@ -608,7 +608,7 @@ simulate_cell <- function(cell, n_reps, robust = FALSE,
     ## c.cf1t (same timepoint, lag 0) and c.cfct (other timepoints,
     ## scaled by rho^lag) together implement the refined process's
     ## single separable cross-factor correlation c_1 rho^|w_t-w_s|
-    ## (docs/consolidated/d03-refined-process.md; paper 01 Table
+    ## (docs/d03-refined-process.md; paper 01 Table
     ## tab:spec, c_1 = 0.2) only when both equal c_1: at lag 0,
     ## rho^0 = 1, so c.cf1t alone must carry c_1; at lag > 0 the
     ## formula is c_1 * rho^lag, carried by c.cfct. Previously

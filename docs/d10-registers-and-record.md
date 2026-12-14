@@ -615,7 +615,7 @@ We state both sides of each decision and do not choose.
 | OI-20 | Margin of the reference value. `docs/34` puts 0.45 within 0.002 to 0.006 of the `covar` ceiling. Under the separable construct the margin is 0.024 in OL+BDC and 0.030 in Hybrid at rho 0.7 | D4 | | none, report both |
 | OI-21 | Closed form against the mixed model. `docs/37` gives agreement within 0.034 in nine of ten cells. `docs/81` §6G gives lower closed-form power in 29 of 30 cells by 0.06 on average. §6H gives +0.03 on average with another fitting routine | D4 | | one comparison with one fitting routine |
 | OI-22 | Mean-shift power under the gradual rule. Closed-form differences of 0.065, 0.100, 0.108 against Monte Carlo differences of about 0.011, 0.05, 0.09 compare E9 with the recommended analysis | D4 | tied to 4 | compute the closed form for the recommended analysis |
-| OI-23 | The 15.4% and 6.9% figure is not narrated in a live manuscript. It rests on NOTATION Part 2 and on non-comparable absolute-power baselines (`analysis/report/01-dgp-mean-moderation-vs-mvn/revisions/33-paper01-dgp-architecture-review.md`, Section 3.3) | D3 | | rerun at matched N under the refined process |
+| OI-23 | The 15.4% and 6.9% figure is not narrated in a live manuscript. It rests on NOTATION Part 2 and on non-comparable absolute-power baselines (`analysis/report/01-dgp-mean-moderation-vs-mvn/archive/referee/revisions/33-paper01-dgp-architecture-review.md`, Section 3.3) | D3 | | rerun at matched N under the refined process |
 | OI-24 | Two-cycle design of `docs/81` is a proposal. The values of D4 Table 14 are stored output and the schedule was not read | D4 | | read the schedule |
 | OI-25 | Recommended analysis for the baseline row. F1 is recommended (decision 1). Paper 02 recommends A4b (`docs/95`, `97`, `98`). `docs/87` recommends option D, which makes A4b the recommendation after four checks | D6, D9 | | one note that reconciles F1 and A4b |
 | OI-26 | Survivors of the stored run. EA and DS fail the size screen in the rerun (EA pooled 0.0575, 0.076 at N = 35). ES against F1 depends on the reference set | D6, D7 | | decision 5 |
@@ -1124,7 +1124,7 @@ the note.
 | 11 | 2665 | none | `docs/34` evaluates $\rho$ 0.3, 0.5, 0.7, 0.8 and 0.9 only. The OL+BDC peak at 0.6 appears with the 0.6 row of `docs/44` |
 | 12 | 2699 | none | The range 0.34 to 0.16 of `docs/32` is not recomputed. With every visit coupled, the worst cell is 0.151 |
 | 13 | 2810 | none | The OL rows at half-life 2 repeat the constant value. The step rows repeat the `docs/37` value |
-| 14 | 2846 | none | The 'higher ceiling' of pre-restatement paper 01 B.7 is a property of the step rule (`analysis/report/01-dgp-mean-moderation-vs-mvn/revisions/33-paper01-dgp-architecture-review.md` §3.4) |
+| 14 | 2846 | none | The 'higher ceiling' of pre-restatement paper 01 B.7 is a property of the step rule (`analysis/report/01-dgp-mean-moderation-vs-mvn/archive/referee/revisions/33-paper01-dgp-architecture-review.md` §3.4) |
 | 15 | 3071 | none | `docs/35` §4.4 gives 0.71 weeks. ln(7/9)/ln 0.7 = 0.7046, which rounds to 0.70 |
 | 16 | 3199 | 2026-10-09 | Notation. $\lambda_{\min}$ collided. $n_c$ is the component count and $K$ is the matrix |
 | 17 | 3206 | none | `docs/31` §20 states the eigenvalue formula without conditions. Both conditions are needed. An example gives smallest eigenvalue 0.45, not 0.85 |
@@ -1168,7 +1168,7 @@ below is the text of each note with the LaTeX markup converted. The
 became 'Section' and the cross-reference labels print as plain text. The
 wording is verbatim. The sentences are quotations from the compendium, so
 the style rules of this document on sentence length and on semicolons do
-not apply to them. CM keeps all 38 notes. Note 14 cites `docs/33`. No such file is in `docs/`. The file is `analysis/report/01-dgp-mean-moderation-vs-mvn/revisions/33-paper01-dgp-architecture-review.md`.
+not apply to them. CM keeps all 38 notes. Note 14 cites `docs/33`. No such file is in `docs/`. The file is `analysis/report/01-dgp-mean-moderation-vs-mvn/archive/referee/revisions/33-paper01-dgp-architecture-review.md`.
 
 1. Line 2166. 2026-10-08: corrected. The power $0.025$ was previously attributed to gating slope 1.5; Paper 03 reports it at 1.0, with $0.004$ at 1.5. The previous summary, that the class-aware procedure 'buys correct calibration at a substantial power cost', was replaced by Paper 03's own reading.
 
@@ -1496,8 +1496,8 @@ grep -n '\\note{' analysis/report/compendium-mathematics.tex | head -200
 3. The notation lint and the dash check.
 
 ```bash
-perl tools/notation-lint.pl docs/consolidated/d10-registers-and-record.md
-grep -c $'\xe2\x80\x94' docs/consolidated/d10-registers-and-record.md
+perl tools/notation-lint.pl docs/d10-registers-and-record.md
+grep -c $'\xe2\x80\x94' docs/d10-registers-and-record.md
 ```
 
 ## 7. Closing points

@@ -763,6 +763,9 @@ Each changes what a document says.
     published compound-symmetry construct. `docs/92` reports 0.427
     for Hybrid under the new gradual-onset rule against CM's 0.721.
     Decision 4 blocks D4, and D4 needs this choice too.
+    *Decided 2026-12-13:* D4 reports 0.427 and 0.110 as primary, with
+    0.721 and 0.278 as the comparison. D4 Sections 2 and 3.6 still list
+    the decayed form first and need reordering.
 11. **Do the 2026-12 additions enter CM?** Gradual onset, estimand units
     and baseline-row labels exist only in `docs/78`, `91`, `93` and
     the baseline-row files. Either add them to CM, or keep them in the D3

@@ -2,7 +2,7 @@
 *2026-12-12 09:32 PST*
 
 These scripts reproduce the closed-form arithmetic and stored-file
-summaries quoted in `docs/consolidated/d01` to `d09`. The pmsimstats team
+summaries quoted in `docs/d01` to `d09`. The pmsimstats team
 wrote them during drafting on 2026-12-11 and 2026-12-12. They were copied
 here from the drafting session so that each 'reproduced' label in the
 drafts points to a file in the repository.

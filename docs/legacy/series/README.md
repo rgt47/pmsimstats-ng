@@ -4,7 +4,7 @@
 **Author.** pmsimstats team
 
 > **Archived 2026-12-12.** This series is replaced by the ten
-> consolidated whitepapers D1 to D10 in `docs/consolidated/`. Several
+> consolidated whitepapers D1 to D10 in `docs/` (files `d01` to `d10`). Several
 > chapters contain errors that the consolidation corrected, and
 > `fm1-executive-summary.md` is stale. Cite the consolidated documents,
 > and use these files only as a record. The mapping from each chapter

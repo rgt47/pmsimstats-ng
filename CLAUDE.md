@@ -36,7 +36,7 @@ Paper 01's scope was narrowed on 2026-10-07 to the covariance-
 moderation DGP specification only, and this cross-architecture
 comparison was removed from its text along with the rest of the
 cross-architecture material; a 2026-10-07 referee pass
-(`revisions/33-paper01-dgp-architecture-review.md`) had also flagged
+(`archive/referee/revisions/33-paper01-dgp-architecture-review.md` in paper 01) had also flagged
 the original comparison as using non-comparable absolute-power
 baselines across architectures (Section 3.3 there), a problem paper
 01's current Discussion resolves qualitatively via a conditioning/
@@ -112,9 +112,9 @@ pmsimstats-ng/
 
 ## Documentation map
 
-The consolidated whitepapers D1 to D10 live at `docs/consolidated/`.
+The consolidated whitepapers D1 to D10 live at `docs/` (files `d01` to `d10`).
 They are revised drafts without a second-author review. Start with
-`docs/consolidated/d01-orientation.md` (reading paths and conventions).
+`docs/d01-orientation.md` (reading paths and conventions).
 The earlier series is archived at `docs/legacy/series/`, and its
 `fm1-executive-summary.md` is stale. The index of legacy documents is
 `docs/legacy/INDEX.md`. The consolidation plan is `docs/96`.
@@ -620,7 +620,7 @@ mean- and covariance-moderation architectures as its single-channel
 limits. It was moved out of paper 01 into its own companion paper,
 paper 11 (`analysis/report/11-combined-dgp-architecture/`). The move
 is documented in
-`analysis/report/01-dgp-mean-moderation-vs-mvn/architecture-c-extraction-plan.md`.
+`analysis/report/01-dgp-mean-moderation-vs-mvn/archive/whitepapers/architecture-c-extraction-plan.md`.
 
 - **Paper 01** is restricted to the mean-versus-covariance contrast.
   As of 2026-09-30 it contains no reference to the dual-channel

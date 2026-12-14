@@ -8,7 +8,7 @@ compendium (see "Revision 2026-10-09" below); revised 2026-12-11 to register
 the symbols added to the compendium and to settle two collisions (see
 "Revision 2026-12-11" below)*
 
-The ten consolidated whitepapers D1 to D10 in `docs/consolidated/` are
+The ten consolidated whitepapers D1 to D10 in `docs/` (files `d01` to `d10`) are
 revised drafts and replace the series that was at `docs/series/`. The
 series is archived at `docs/legacy/series/`. Chapter cross-references
 in this file use the form `series/chNN`. They point to the archived

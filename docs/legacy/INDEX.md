@@ -5,7 +5,7 @@
 
 **Purpose.** This index keeps every old document number resolvable
 while the whitepapers are rebuilt as one series (archived 2026-12-12 at
-`docs/legacy/series/`, replaced by `docs/consolidated/`)
+`docs/legacy/series/`, replaced by `docs/` (files `d01` to `d10`))
 (plan: `docs/59-whitepaper-refactoring-plan.md`, Sections 4, 9.2 and
 9.3). A citation `docs/NN` keeps meaning "legacy document NN". Each
 row gives the new home of the document, or of each section where the

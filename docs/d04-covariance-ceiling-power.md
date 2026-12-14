@@ -132,10 +132,12 @@ We report seven findings.
    smoothly. In the Hybrid design it is 0.721 with no carryover, 0.473
    at a half-life of one week and 0.278 at two weeks. The sample size
    for a given power then grows by 1.76 and 3.30 times.
-7. Two closed forms are in use for the fading rule. One gives 0.721 and
-   0.278. The other, which lets the correlation follow the gradual onset
-   of the drug response, gives 0.427 and 0.110. We report both in
-   Section 3.6 and have not chosen between them.
+7. Two closed forms are in use for the fading rule. The refined process
+   uses the gradual rule, which lets the correlation follow the gradual
+   onset of the drug response. It gives 0.427 at no carryover and 0.110
+   at two weeks, and these are the primary values (decisions 4 and 10,
+   2026-12-13). The decayed rule gives 0.721 and 0.278. We keep it in
+   Section 3.6 as the comparison.
 
 ## 3. Main text
 
@@ -1442,22 +1444,28 @@ same script functions, run once with the path values printed.
    smoothly. In the Hybrid design it falls to 0.754 at one week and 0.551 at
    two weeks. The sample size for a given power grows roughly as the inverse
    square of the gap.
-4. Decisions 4 and 10 are open. Any planning number under the gradual rule is
-   provisional. The choice between 0.721 and 0.427 at no carryover belongs to
-   the project lead. So does the choice between 0.278 and 0.110 at two weeks.
-   The closed form for the refined process at $\rho = 0.7$ with $c_1 = 0.2$ is
-   not yet in any whitepaper and is the planned new part of CM.
+4. Decisions 4 and 10 were taken on 2026-12-13. The gradual rule is the
+   refined process, and the primary closed-form values are 0.427 at no
+   carryover and 0.110 at two weeks. The decayed rule, 0.721 and 0.278,
+   is the comparison. These are compound-symmetry values and stay
+   provisional until the reruns of decisions 5 and 6. The closed form for
+   the refined process at $\rho = 0.7$ with $c_1 = 0.2$ is not yet in any
+   whitepaper.
 
 ## 8. Open items
 
-1. **Which closed form (decision 10).** The closed form of `docs/37`
-   gives 0.721, 0.712, 0.631, 0.473 and 0.278 at half-lives of 0, 0.2,
-   0.5, 1 and 2 weeks. The correlation encoding of `docs/92` gives 0.427,
-   0.418, 0.338, 0.217 and 0.110 in the stored output. Table 20 shows
-   them side by side. We did not choose.
-2. **Gradual-onset rule (decision 4).** The mean-shift and correlation
-   encodings give different power and sample size. `docs/91` and
-   `docs/93` were not read.
+1. **Which closed form (decision 10, decided 2026-12-13).** The primary
+   form is the correlation encoding of `docs/92`. It gives 0.427, 0.418,
+   0.338, 0.217 and 0.110 at half-lives of 0, 0.2, 0.5, 1 and 2 weeks in
+   the stored output. The comparison is the closed form of `docs/37`,
+   which gives 0.721, 0.712, 0.631, 0.473 and 0.278. Table 20 shows them
+   side by side. Sections 2 and 3.6 still present the two forms in their
+   earlier order. Reordering them is not done.
+2. **Gradual-onset rule (decision 4, decided 2026-12-13).** Rule 2 is the
+   refined process. The mean-shift and correlation encodings give
+   different power and sample size, and the choice between them is not
+   recorded as a decision. `docs/91` and `docs/93` were not read for this
+   document. Part VI of CM draws on them.
 3. **Mean-shift power under the gradual rule.** `docs/92` item 22 reports
    results from 1,000 replicates per cell with the recommended analysis. Power
    is within 0.011 of the current rule up to 0.5 weeks. It is lower by 0.05 at

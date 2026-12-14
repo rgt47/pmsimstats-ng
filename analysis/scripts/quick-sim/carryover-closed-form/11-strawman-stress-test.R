@@ -1,6 +1,6 @@
 ## Stress test of the provisional (strawman) analysis for the biomarker-
 ## by-drug interaction in the Hybrid design, as specified in the working
-## protocol docs/46-strawman-stress-test-protocol.md. Cells, analyses and
+## protocol docs/legacy/46-strawman-stress-test-protocol.md. Cells, analyses and
 ## settings follow that document; any change to the protocol is to be
 ## reported in docs/47.
 ##

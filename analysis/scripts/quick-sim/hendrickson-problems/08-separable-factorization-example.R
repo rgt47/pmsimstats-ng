@@ -1,5 +1,5 @@
 ## Worked example of the separable factorization for Appendix A of
-## docs/36-hendrickson-pd-and-carryover.md, at the published parameters,
+## docs/legacy/36-hendrickson-pd-and-carryover.md, at the published parameters,
 ## on the four Hybrid path-A visits of Appendix A.5 (weeks 10, 11, 12,
 ## 16: on, off, off, on).
 ##

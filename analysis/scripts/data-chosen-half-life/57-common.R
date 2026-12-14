@@ -1,4 +1,4 @@
-## Shared code for docs/57-data-chosen-carryover-half-life.md.
+## Shared code for docs/legacy/57-data-chosen-carryover-half-life.md.
 ##
 ## Loads the data-generating process, the trial builder and the fitting
 ## helpers of the stress-test driver

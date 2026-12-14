@@ -11,7 +11,7 @@
 ## Run from the repository root:
 ##   Rscript analysis/scripts/quick-sim/cbm-ceiling/03-decay-shape.R
 ## Output: analysis/data/quick-sim/cbm-ceiling/decay-shape.csv
-## Whitepaper: docs/34-cbm-feasible-range.md, Section 5.6
+## Whitepaper: docs/legacy/34-cbm-feasible-range.md, Section 5.6
 
 suppressMessages(pkgload::load_all('.', quiet = TRUE))
 library(data.table)

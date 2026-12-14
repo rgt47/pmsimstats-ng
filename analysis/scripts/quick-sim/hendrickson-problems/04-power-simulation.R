@@ -40,7 +40,7 @@
 ## --arms restricts the run to the listed arms; cell ids (and so seeds)
 ## do not depend on it, and a restricted run writes its tables with the
 ## arm letters appended, for 05-summarize-power.R to merge.
-## Whitepaper: docs/36-hendrickson-pd-and-carryover.md, Section 9.
+## Whitepaper: docs/legacy/36-hendrickson-pd-and-carryover.md, Section 9.
 suppressMessages({
   library(data.table); library(MASS); library(lmerTest); library(parallel)
   library(nlme)

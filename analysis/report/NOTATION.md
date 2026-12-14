@@ -21,7 +21,7 @@ under `analysis/report/`. New manuscripts should adopt it rather than
 re-deriving symbols, and any deviation should be stated explicitly in
 the deviating paper's Methods section.
 
-`analysis/report/whitepaper-notation-audit.md` was intended to hold a
+`analysis/report/archive/planning/whitepaper-notation-audit.md` was intended to hold a
 cross-reference audit of this symbol table against each manuscript's
 actual usage, but as of 2026-08-20 that file contains only YAML front
 matter and no audit content (pub_review whitepaper, Major Issue 2.5).
@@ -577,7 +577,7 @@ each (`mc_se_power`, `mc_se_bias`, `mc_se_mse`, `mc_se_coverage`,
 
 # Part 3. Controlled vocabulary and glossary
 
-The project lexicon at `docs/29-nof1-precision-medicine-lexicon.md`
+The project lexicon at `docs/legacy/29-nof1-precision-medicine-lexicon.md`
 holds the full terminology set (241 terms across 13 thematic sections,
 with cross-field synonyms). The entries below are the subset carrying
 a fixed, enforced meaning in this compendium.
@@ -786,7 +786,7 @@ crossing manuscripts (05-S2, not S2).
 ## Prose terminology
 
 Symbol conventions are settled here; prose terminology is settled by
-`docs/30-terminology-consistency-plan.md`, executed 2026-07-30 with
+`docs/legacy/30-terminology-consistency-plan.md`, executed 2026-07-30 with
 its D1 spelling decision locked to **US English**, overriding that
 document's original frequency-based recommendation of British forms.
 The two are complementary: this file governs mathematics and

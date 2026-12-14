@@ -28,7 +28,7 @@ every paper and then across the set:
   every paper.
 - **Readiness**: the submission package is complete and the grade
   below follows from the other four. This repeats the method of
-`docs/66-manuscript-readiness-assessment.md` (2026-10-29). Read that
+`docs/legacy/66-manuscript-readiness-assessment.md` (2026-10-29). Read that
 document first: its structure, grade scale and tone are the template.
 
 Arguments: `$ARGUMENTS`
@@ -113,7 +113,7 @@ Launch them in one message. Give each agent this brief, filled in:
 
 > Assess the submission readiness of papers <list> in
 > /Users/zenn/prj/res/36-pmsimstats-ng/pmsimstats-ng, using the
-> method of docs/66-manuscript-readiness-assessment.md (read it).
+> method of docs/legacy/66-manuscript-readiness-assessment.md (read it).
 > For each paper:
 >
 > 1. Read the manuscript source in full and its newest referee report

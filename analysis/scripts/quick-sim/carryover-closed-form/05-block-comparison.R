@@ -3,7 +3,7 @@
 ## run as 4 weekly observations instead of 2 observations over 8 weeks.
 ## Closed form of docs/37 with the design-search machinery of
 ## 04-design-search.R (its definitions evaluated; nothing is simulated).
-## Whitepaper: docs/39-nof1-design-optimization.md, Section 8.
+## Whitepaper: docs/legacy/39-nof1-design-optimization.md, Section 8.
 ##
 ## Every design is also simulated directly (stratified E9, both
 ## analyses of the open-label visits from the same simulated trials).

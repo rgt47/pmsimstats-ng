@@ -3,7 +3,7 @@
 ## Closed-form moments and power of the paired-difference interaction
 ## statistic (E9, compendium-mathematics Section 'Analysis specifications
 ## for carryover') for the Hybrid design, N = 70, as a function of
-## carryover half-life. Whitepaper: docs/37-carryover-power-closed-form.md.
+## carryover half-life. Whitepaper: docs/legacy/37-carryover-power-closed-form.md.
 ##
 ## E9: Delta_i = (on-drug mean) - (off-drug mean) of patient i's outcome;
 ## OLS of Delta_i on bm_i over all patients; test the slope.

@@ -1,4 +1,4 @@
-## Design-decision figures for docs/34-cbm-feasible-range.md.
+## Design-decision figures for docs/legacy/34-cbm-feasible-range.md.
 ##
 ## Every figure answers one question: for a given design choice, what
 ## is the largest biomarker-response correlation c_bm the simulation

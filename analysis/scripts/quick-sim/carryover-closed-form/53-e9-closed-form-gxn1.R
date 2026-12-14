@@ -2,7 +2,7 @@
 ## statistic (E9, E9b) for the designs, response structures and coupling
 ## rules of paper 01, computed on gxn1. Replaces the numerical part of
 ## 01-e9-closed-form.R (figures: 54-e9-figures-gxn1.R). Whitepaper:
-## docs/37-carryover-power-closed-form.md.
+## docs/legacy/37-carryover-power-closed-form.md.
 ##
 ## Response structures: CS (published construct), covar (AR(1) kernel,
 ## decaying cross-factor) and sep (separable AR(1)). Coupling rules: step,

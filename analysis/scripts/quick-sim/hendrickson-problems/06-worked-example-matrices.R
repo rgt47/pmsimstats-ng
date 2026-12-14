@@ -1,5 +1,5 @@
 ## Worked-example matrices for the appendix of
-## docs/36-hendrickson-pd-and-carryover.md, at the published parameters.
+## docs/legacy/36-hendrickson-pd-and-carryover.md, at the published parameters.
 ## Four Hybrid path-A visits at weeks 10, 11, 12, 16: on, off, off, on;
 ## time since discontinuation (0, 1, 2, 0).
 ##

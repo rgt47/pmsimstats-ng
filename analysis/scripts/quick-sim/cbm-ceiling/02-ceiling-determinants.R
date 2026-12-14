@@ -10,7 +10,7 @@
 ##
 ## Run from the repository root:
 ##   Rscript analysis/scripts/quick-sim/cbm-ceiling/02-ceiling-determinants.R
-## Whitepaper: docs/34-cbm-feasible-range.md
+## Whitepaper: docs/legacy/34-cbm-feasible-range.md
 
 library(data.table)
 out_dir <- 'analysis/data/quick-sim/cbm-ceiling'

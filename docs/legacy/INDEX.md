@@ -23,6 +23,14 @@ one-line banner; frozen); **removed from series** (moved out of
 in Phase 2 and the file is retired in Phase 5); **deleted** (removed
 in Phase 0 as a stale duplicate; recoverable from the tag).
 
+**Update, 2026-12-14.** The numbered documents 24 to 95 that this index
+lists as 'still in docs/' were moved to `docs/legacy/`, with their PDFs.
+The exception is document 95, which is in `docs/reviews/`. Documents 96
+to 107 and the drafts `d01` to `d10` stay in `docs/`. The 'Current
+location' and 'Status' columns below show the 2026-10-11 state and were
+not rewritten. The per-document disposition is
+`docs/107-old-whitepaper-disposition.md`.
+
 ## 1. Numbered documents
 
 | No. | Old file(s) | Section(s) | New home | Current location | Status |

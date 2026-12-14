@@ -1,6 +1,6 @@
 ## Exhaustive search for the most powerful N-of-1 design for the
 ## biomarker-treatment interaction, using the closed form of docs/37.
-## Whitepaper: docs/39-nof1-design-optimization.md.
+## Whitepaper: docs/legacy/39-nof1-design-optimization.md.
 ##
 ## Design space: two counterbalanced sequences (an on/off pattern over 8
 ## blinded visits and its complement, 35 patients each), 2 to 6 on-drug

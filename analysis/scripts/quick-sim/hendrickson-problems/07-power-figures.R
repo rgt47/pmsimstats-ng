@@ -1,5 +1,5 @@
 ## Figures for the power-simulation results in
-## docs/36-hendrickson-pd-and-carryover.md.
+## docs/legacy/36-hendrickson-pd-and-carryover.md.
 ##
 ## Reads the summaries written by 05-summarize-power.R for both analysis
 ## models and writes PNGs to docs/figures/. Run from the repository root:

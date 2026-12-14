@@ -1,7 +1,7 @@
 ## docs/53: the carryover recursion in the published pmsimstats code.
 ##
 ## Regenerates every number, table and figure in
-## docs/53-carryover-recursion-in-published-code.md. Run from the
+## docs/legacy/53-carryover-recursion-in-published-code.md. Run from the
 ## repository root:
 ##   Rscript <path>/53-carryover-examples.R [out_dir]
 ##

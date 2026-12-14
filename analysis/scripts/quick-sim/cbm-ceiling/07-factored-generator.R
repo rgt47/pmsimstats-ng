@@ -1,5 +1,5 @@
 ## Factored generator for the separable AR(1) covariance-moderation DGP
-## (docs/35-separable-response-covariance.md), checked against the
+## (docs/legacy/35-separable-response-covariance.md), checked against the
 ## target correlation matrix.
 ##
 ## Target, for one path with n visits at weeks w:

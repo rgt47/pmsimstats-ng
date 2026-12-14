@@ -8,7 +8,7 @@
 ## Run from the repository root:
 ##   Rscript analysis/scripts/quick-sim/cbm-ceiling/01-cbm-ceiling.R
 ## Outputs: analysis/data/quick-sim/cbm-ceiling/{design,path,rho}.csv
-## Whitepaper: docs/34-cbm-feasible-range.md
+## Whitepaper: docs/legacy/34-cbm-feasible-range.md
 
 suppressMessages(pkgload::load_all('.', quiet = TRUE))
 library(data.table)

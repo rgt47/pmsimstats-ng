@@ -13,7 +13,7 @@
 study behind the current manuscript and its driver
 `production-run.R`; it is kept as the record of that study. On
 2026-10-09 this file was revised from the main-effect half-life note
-`docs/58-main-effect-testing-and-carryover-half-life.md`, Section 12.3
+`docs/legacy/58-main-effect-testing-and-carryover-half-life.md`, Section 12.3
 (Revision 1 under "Changes to the working protocol"). Each revised
 passage carries a dated note naming the docs/58 section it comes from.
 The revision remains a working proposal, made before any result of
@@ -1585,7 +1585,7 @@ any result of this study exists are recorded here as numbered
 revisions.
 
 **Revision 1 (2026-10-09).** *Scope:* the edits proposed in
-`docs/58-main-effect-testing-and-carryover-half-life.md`, Section 12.3,
+`docs/legacy/58-main-effect-testing-and-carryover-half-life.md`, Section 12.3,
 approved by the user on 2026-10-09, and the notation decisions of the
 same date. *Reason:* the closed-form and Monte Carlo development of
 docs/58 showed that a fixed analysis half-life does not by itself

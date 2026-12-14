@@ -14,8 +14,8 @@ counterpart of docs/79 for paper 02. The plan for acting on the comments is
 docs/89.
 
 **Source.**
-`analysis/report/01-dgp-mean-moderation-vs-mvn/01-dgp-mean-moderation-vs-mvn-2026-11-18-1045-whitepapers-pre-series-199-gf5fe355ea-wip
-rchcomments.pdf` (75 highlights and 6 text notes, all by one annotator). The
+`analysis/report/01-dgp-mean-moderation-vs-mvn/archive/misc/rchcomments-2026-11-18.pdf` (renamed on archiving from
+`...-wip rchcomments.pdf`; 75 highlights and 6 text notes, all by one annotator). The
 comments are quoted exactly as they appear in the PDF, including the garbled
 mathematical symbols that the PDF text layer produced. The page and margin
 line numbers are those of the November 18 render.

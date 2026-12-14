@@ -8,7 +8,7 @@ author: 'pmsimstats team'
 ## 1. Purpose
 
 Referee comment M1 on paper 01 (`analysis/report/01-dgp-mean-
-moderation-vs-mvn/referee-report-2026-11-01.md`) found that paper
+moderation-vs-mvn/archive/referee/referee-report-2026-11-01.md`) found that paper
 01's G10 results were simulated under response parameters different
 from those the paper specifies. Tracing the cause
 (`analysis/report/01-dgp-mean-moderation-vs-mvn/m1-parameter-

@@ -7,7 +7,7 @@
 ##
 ## Run from the repository root:
 ##   Rscript analysis/scripts/quick-sim/hendrickson-problems/03-adjustment-ceilings.R
-## Whitepaper: docs/36-hendrickson-pd-and-carryover.md
+## Whitepaper: docs/legacy/36-hendrickson-pd-and-carryover.md
 library(data.table)
 out_dir <- 'analysis/data/quick-sim/hendrickson-problems'
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)

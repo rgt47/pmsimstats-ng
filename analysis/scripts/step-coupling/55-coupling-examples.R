@@ -1,7 +1,7 @@
 ## docs/55: step coupling of the biomarker in the published pmsimstats code.
 ##
 ## Regenerates every table, figure and verified number in
-## docs/55-step-coupling-in-published-code.md except the lmer power
+## docs/legacy/55-step-coupling-in-published-code.md except the lmer power
 ## simulation, which is 55-power-check.R (its stored output is read here
 ## for Figure 2 when present). Run from the repository root:
 ##   Rscript analysis/scripts/step-coupling/55-coupling-examples.R [out_dir]

@@ -1,5 +1,5 @@
 ## Numerical checks for the derivations in
-## docs/35-separable-response-covariance.md.
+## docs/legacy/35-separable-response-covariance.md.
 ##
 ##   D1  covar  M = K_a (x) A + K_b (x) I, K_b indefinite; PD iff
 ##       lambda_min(A) (1 - cx) > c1 - cx  (common rho).

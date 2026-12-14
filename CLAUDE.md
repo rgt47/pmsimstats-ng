@@ -567,32 +567,32 @@ intercept.
 - `analysis/report/NOTATION.md` — canonical notation and vocabulary.
 - `analysis/report/compendium-mathematics.tex` — mathematics
   compendium (the series' mathematical reference).
-- `docs/59-whitepaper-refactoring-plan.md` — plan for the whitepaper
+- `docs/legacy/59-whitepaper-refactoring-plan.md` — plan for the whitepaper
   series.
-- `docs/52-whitepaper-review-2026-10-07.md` — last whitepaper review
+- `docs/legacy/52-whitepaper-review-2026-10-07.md` — last whitepaper review
   record.
-- `docs/60-trials-submission-gap-analysis.md` — gap analysis and
+- `docs/legacy/60-trials-submission-gap-analysis.md` — gap analysis and
   remediation plan for submitting papers 01 and 02 to *Trials*
   (2026-10-20).
-- `docs/61-cross-factor-correlation-bug-paper02-driver.md` — the
+- `docs/legacy/61-cross-factor-correlation-bug-paper02-driver.md` — the
   `c.cf1t`/`c.cfct` mismatch in paper 02's simulation driver
   (`simulation-core.R`), its exact size, and the fix (2026-10-21).
-- `docs/62-carryover-specification-and-half-life-method-catalog.md`
+- `docs/legacy/62-carryover-specification-and-half-life-method-catalog.md`
   — catalog of paper 02's `G1`-`G9` specifications and the project's
   `F`-family half-life-selection methods (`docs/57`/`ch23`), what's
   determined about each and their relative cost (2026-10-21).
-- `docs/63-why-correlation-fades-with-time-a-clinicians-guide.md` —
+- `docs/legacy/63-why-correlation-fades-with-time-a-clinicians-guide.md` —
   clinician-facing explanation of the compound-symmetry-to-separable-
   AR(1) change (`docs/35`, `ch10`), in the style of `docs/53`/`docs/55`
   (2026-10-21).
-- `docs/64-f1a0b-first-pass-evaluation.md` — first-pass evaluation of
+- `docs/legacy/64-f1a0b-first-pass-evaluation.md` — first-pass evaluation of
   F1A0B against `docs/62`'s criteria: no Type I error inflation,
   including under a prognostic biomarker (prog-BL), but no power
   advantage over plain F1 (2026-10-22). Adds the F-family model to
   `simulation-core.R`; documents that paper 02's `CO` design preset
   is unidentifiable for this model (constant expectancy) and that
   `OLBDC` was substituted for the design-robustness arm.
-- `docs/65-prognostic-confound-feasibility-ceilings.md` — the
+- `docs/legacy/65-prognostic-confound-feasibility-ceilings.md` — the
   prognostic-confound power loss in jobs 28/30 shown to be a
   silent-PD-repair artifact of the DGP, and the closed-form
   feasibility ceiling for a prognostic coupling alongside $c_{bm}$
@@ -654,7 +654,7 @@ A detailed glossary of N-of-1 trial and precision-medicine
 terminology, with plain-language definitions and cross-field
 synonyms (biostatistics, single-case psychometrics, precision
 medicine), is maintained at
-`docs/29-nof1-precision-medicine-lexicon.md` (241 terms across 13
+`docs/legacy/29-nof1-precision-medicine-lexicon.md` (241 terms across 13
 thematic sections, plus a same-concept / different-name map). It
 was mined from the project Zotero `nof1` collection. Consult it
 when drafting manuscripts or naming code constructs so usage stays

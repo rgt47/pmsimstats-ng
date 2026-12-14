@@ -1,4 +1,4 @@
-## Shared code for docs/58-main-effect-testing-and-carryover-half-life.md.
+## Shared code for docs/legacy/58-main-effect-testing-and-carryover-half-life.md.
 ##
 ## Loads the data-generating functions of the stress-test driver
 ## analysis/scripts/quick-sim/carryover-closed-form/11-strawman-stress-test.R

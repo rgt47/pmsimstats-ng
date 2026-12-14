@@ -4,7 +4,7 @@
 ##
 ## Requires 00-fetch-58b32a9.sh. Run from the repository root:
 ##   Rscript analysis/scripts/quick-sim/hendrickson-problems/02-published-power.R
-## Whitepaper: docs/36-hendrickson-pd-and-carryover.md
+## Whitepaper: docs/legacy/36-hendrickson-pd-and-carryover.md
 suppressMessages(library(data.table))
 src <- 'analysis/data/quick-sim/hendrickson-58b32a9'
 out_dir <- 'analysis/data/quick-sim/hendrickson-problems'

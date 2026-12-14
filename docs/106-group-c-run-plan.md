@@ -59,7 +59,7 @@ time the job and to confirm the fit-failure rate.
 | M4 | R3, R4, R5, R9, R10 | Three-component arm, c_1 0.2 at every lag, boundary cells, curve family, curve null cells | 6 to 10 h |
 | M4 | R11 | Worker-count dependence of dual-channel results | 1 to 2 h |
 | M5 | R2, R5, R6, R7, R9 | Calibration on the base DGP, stored-side comparison, seed check, population run, cells that run under the base DGP | 3 to 6 h |
-| M6 | R1 to R3, R5 to R10 | Unified dropout design comparison on one process, mean moderation repeat, CR2 null size, paired efficiency | 8 to 14 h |
+| M6 | R9 | CR2 null size of A4b under each dropout condition, 3,000 or more null datasets (`cr2-olbdc-check/01-run-cr2-null.R`; not opened, so reuse is unchecked) | not estimated |
 | M7 | R4, R5 | Per-replicate bootstrap LRT at N = 70, Lo-Mendell-Rubin test | 6 to 20 h (hlme fits) |
 
 Total, all stages: roughly 55 to 120 hours of job time, serial per
@@ -73,8 +73,11 @@ shorten the elapsed time. Both estimates are unverified.
 - M7 R4 gates M7 R3. M7 R1 and R7 are run first as cheap hlme fits.
 - M5 R3, R4, R8 and R10 need gxn1 and the paper 02 driver. They run
   before the release only if the release tag is fixed.
-- Blocked and not in this plan: M5 R1, M6 R1 and R12 wait on the gxn1
-  release. Container reruns M2 R12, M3 P12, M4 R12 and M5 R11 run once
+- Blocked and not in this plan: M5 R1, and M6 R1 to R8 and R12, wait on
+  the gxn1 release (`docs/103`: R1 to R8 call the `gxn1` process). M6 R10
+  needs the paired replicates of R2 and R3. M6 R7 runs only if decision 6
+  keeps the DR pseudo-outcomes. M6 R4 and R11 are reading only and can
+  start now. M6 cannot be written before M5 fixes the preset names. Container reruns M2 R12, M3 P12, M4 R12 and M5 R11 run once
   after all stages, in one container, with versions recorded.
 
 ## 6. Risks
@@ -128,7 +131,8 @@ linear DGP stays a labeled departure.
   path 1. The smoke test passes in both specs.
 - 0.3 done for the paper 05 sweeps. `save_sweep()` stores spec, package
   versions and an optional `PMSIM_GIT_REV`. Paper 04 artifacts are not
-  covered.
+  covered. Skipped by decision (2026-12-13): paper 04 results stay
+  without stored versions, and M1 should say so.
 - 0.4 partly done. `00-smoke-test.R` passes in both specs.
   `check-pilot.R` passes (0 failures). A rerun of S1, S2, S3 and S7 is
   still needed before M1 R12 closes.

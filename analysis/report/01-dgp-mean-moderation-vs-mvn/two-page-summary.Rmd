@@ -1,0 +1,68 @@
+---
+title: 'Simulating crossover-type designs with anticipated carryover: choices in the data-generating process and what they show'
+subtitle: 'Two-page summary of draft.Rmd'
+author: 'pmsimstats team'
+date: '`r format(Sys.Date(), "%B %d, %Y")`'
+output:
+  pdf_document:
+    latex_engine: xelatex
+    toc: false
+fontsize: 11pt
+linestretch: 1.2
+geometry: 'left=0.75in,right=2in,top=0.7in,bottom=0.8in'
+header-includes:
+  - \usepackage{titling}
+  - \pretitle{\begin{flushleft}\large\bfseries}
+  - \posttitle{\end{flushleft}}
+  - \preauthor{\begin{flushleft}\small}
+  - \postauthor{\end{flushleft}}
+  - \predate{\begin{flushleft}\small}
+  - \postdate{\end{flushleft}}
+  - \setlength{\droptitle}{-2.2em}
+  - \setlength{\parskip}{3pt}
+  - \setlength{\parindent}{0pt}
+  - \usepackage{titlesec}
+  - \titlespacing*{\section}{0pt}{6pt}{2pt}
+  - \titleformat{\section}{\normalsize\bfseries}{}{0pt}{}
+knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path(d, 'tools', 'stamp-render.R')) && d != dirname(d)) d <- dirname(d); source(file.path(d, 'tools', 'stamp-render.R'))$value(input) })
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+```
+
+# Motivation
+
+Trials of a predictive biomarker often use complex designs, such as aggregated N-of-1 trials. Such trials are planned by simulation, because no standard power formula fits a design with carryover. Carryover is the persistence of a treatment effect after withdrawal. A design that switches treatment without a washout meets it at every switch.
+
+A simulation can answer only the question that its data-generating process (DGP) poses. It cannot show an effect that the process removes, and it cannot show a loss of power that the process creates. The DGP choices therefore carry the result, and they deserve the same care as the choice of analysis.
+
+We reviewed ten simulation or analytic studies of designs with carryover. They are examples and not a sample of the literature. Their conclusions differ. One reported that carryover of 20% of the treatment effect had little influence. Others reported inflated type I error or lost power. The differences coincide with differences in how carryover was specified and analyzed, and the reports rarely give enough detail to separate the two. Where a study states how carryover entered, it was a term in the mean. We found none that varied a half-life over a grid or checked the covariance matrix for validity [verify]. What is missing is a measure of how much each DGP choice changes what a simulation shows.
+
+Our question is therefore which DGP choices change what a simulation shows, for two estimands: the treatment effect and the biomarker-by-treatment interaction. We start from the three-component process of Hendrickson et al. Its drug-response, placebo-response, and time-varying components each have their own clock. Carryover attaches to the drug response, and the biomarker effect is a correlation with that component. We extend that process and do not criticize it.
+
+# The process
+
+We state the process as seven DGP choices. They are how the response is divided into components, where carryover enters, how correlation between visits is built, how the effect modifier is encoded, what the software does with an invalid covariance matrix, the design, and the estimand. Each choice is an argument of one builder in the R package gxn1. The builder matched the package implementation and a second generator to rounding error. A negative control detected a changed constant or decay form at once.
+
+We fix the estimand before the estimator. The treatment effect is the mean drug response during exposure. The interaction is the on-drug slope of the drug effect on the raw biomarker. For paired-contrast estimators, the expected value and power follow in closed form. We checked them against Monte Carlo at 5,000 replicates per cell. For the interaction, 11 of 216 cells lay beyond two Monte Carlo standard errors, against about 10 expected. For the treatment effect, 4 of 144 lay beyond, against about 6 expected. All other numbers below are closed-form values and carry no Monte Carlo error.
+
+The comparisons use three designs: a single-cycle crossover, a two-cycle crossover, and the Hybrid design, in which every path starts on drug. The parameters are the published values of Hendrickson et al., with N = 70, a biomarker-response correlation of 0.25, and half-lives of 0, 0.2, 0.5, 1, and 2 weeks. We used compound symmetry and separable first-order autoregressive correlation. The study is exploratory, and the values are not calibrated to a trial.
+
+# Results
+
+**The interaction.** The original process holds the biomarker-response correlation constant after first exposure. At any half-life above zero, power was 0.18 to 0.20 (single-cycle), 0.093 to 0.096 (two-cycle), and 0.050 (Hybrid). Without carryover it was 0.62, 0.74, and 0.72. The expected value of the estimator fell short of the interaction by 50%, 75%, and 100%. In the Hybrid design every off-drug visit follows an exposure, so the on-drug and off-drug contributions cancel and power equals the test size. If the baseline visit is counted as off drug, power is 0.081. Rescaling the correlation to match the observed-response correlation on drug changed power by at most 0.007, so the loss comes from the off-drug profile. A correlation that decays with time since discontinuation restored power to 0.62, 0.73, and 0.63 at 0.5 week. The remaining shortfall of 0.4%, 1.2%, and 9% at that half-life is a difference of estimand and not a bias.
+
+**The treatment effect.** Carryover biased the paired contrast by 4%, 12%, and 51% of the effect at one week. In the Hybrid design, 33 of the 51 points came from carryover. The other 18 came from the placebo and time-varying contrasts and did not depend on the half-life. The crossover designs lack this part because their mirror-image sequences cancel it. With no drug effect, the Hybrid contrast rejected in 36% of replicates under compound symmetry and 17% under separable correlation. The crossover designs were conservative at 1.6% and 3.2%. Power was near 1 in nearly all cells, so a report of power alone would have hidden both the bias and the size.
+
+**Other failure modes.** Separable correlation lowered interaction power without carryover from 0.62, 0.74, and 0.72 to 0.19, 0.39, and 0.33. The modeling feasibility bound for the correlation rose from 0.256 to 0.480. A power figure without its correlation structure therefore cannot be interpreted. The original code repaired 20 of 54 matrices (37%) in one grid and proceeded. At an effect size of 0.6 the repair lowered the on-drug correlation to 0.54 to 0.57 and moved other correlations by up to 0.10. The simulated process was then not the stated one. The constant rule also passes the feasibility check in cells where the estimator returns no interaction.
+
+**A planning illustration.** Consider a Hybrid trial with 80% power for the interaction. The original rule gave no feasible sample size at any positive half-life. The decaying rule at 0.2 week needed 87 participants under compound symmetry and 233 under separable correlation. At 1 and 2 weeks the sample size under compound symmetry was 151 and 285. A half-life of 0.2 week changed the interaction sample size by 2 participants but left the treatment effect biased by 19%. At 0.5 week the single-cycle design needed 4% more participants than the Hybrid design under compound symmetry and 64% more under separable correlation.
+
+# Discussion
+
+Three results follow. The two estimands respond to different DGP choices. In both cases the loss is a bias of the estimator against a fixed target. A value that is harmless for one estimand need not be harmless for the other. For planners, we judge a DGP choice by how well it represents the phenomenon and not by the power it yields. The estimand should be fixed first, bias and size should be reported with power, and the half-life should be a grid. For those who write simulators, the choices should be arguments of one builder, checked against a reference with a negative control, and an invalid matrix should stop the run. For the literature, one mechanism may explain the differing conclusions. Carryover of the same size can leave an interaction test nearly unaffected and bias a treatment effect, or the reverse. We did not test this on the reviewed studies and offer it as a hypothesis. We propose an 18-item checklist of what a simulation report should state.
+
+The limits are substantial. The parameters are not calibrated, and we examined one parameter set, one correlation, N = 70, and no dropout. Paired contrasts are not the analysis we would recommend, and we did not run the recommended mixed model across the matrix. The closed form and the Monte Carlo draw on the same builder, so their agreement tests the algebra and not the process. We took the treatment effect as the effect during exposure. Against the on-minus-off contrast, the bias at one week is 0%, 0%, and 27%. The ten studies are a convenience sample. We did not cover non-normal outcomes, two active treatments, cumulative or state forms of carryover, a random-coefficient encoding of the interaction, or the estimation of mechanism parameters from trial data.
+
+In conclusion, three points are to be emphasized. First, DGP choices carry the result of a simulation and deserve the care given to the analysis. Second, they act on the two estimands differently, so the estimand comes first and bias and size accompany power. Third, a report should state its DGP choices and checks, since a reader cannot interpret a power figure without them.

@@ -9,6 +9,25 @@ Canonical notation and vocabulary: `analysis/report/NOTATION.md`
 (revised 2026-10-09). Where this file and NOTATION.md differ,
 NOTATION.md governs.
 
+## Code base: gxn1 only (decided 2026-12-14)
+
+Going forward, only the code in gxn1 is considered: the package at
+`~/prj/sfw/20-gxn1/gxn1` (GitHub `rgt47/gxn1`), in which each DGP
+choice is an argument of one builder. New features, checks and
+manuscript numbers come from gxn1. The pmsimstats-ng package (`R/`)
+and the `implementations/` collections are kept for history and are
+not targets for new work, porting or parity tests. The sections below
+that describe the pmsimstats-ng pipeline are therefore historical.
+
+Since 2026-12-14 gxn1's default link rule is the trajectory rule
+(`spec_construct(rule = 'cov_gradual')`, link rule `'trajectory'`):
+the biomarker-response correlation is $c_{bm}$ times the drug-response
+mean over its design-wide maximum, so it rises with time on drug and
+falls with the carryover. `spec_arm()` and `spec_package()` keep the
+`'step'` and `'graded'` rules they reproduce. The definition of 'the
+refined process' below (graded coupling) has not yet been revised to
+match; see `analysis/report/01-dgp-mean-moderation-vs-mvn/planning/`.
+
 ## Project overview
 
 **Purpose.** Monte Carlo simulation-based power analysis for

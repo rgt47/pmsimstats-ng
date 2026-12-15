@@ -1,0 +1,14 @@
+| S | 0.059 (dropout-MCAR) | 0.061 (N35) | 0.059 (thalf0) |
+| DS | 0.068 (dropout-MCAR) | 0.067 (weibull0.5) | 0.067 (weibull0.5) |
+| C1 | 0.069 (N35) | 0.065 (meas-error) | 0.061 (thalf0) |
+| C2 | 0.066 (N35) | 0.055 (meas-error) | 0.059 (thalf0) |
+| F1 | 0.062 (curve-C07) | 0.064 (thalf0) | 0.062 (meas-error) |
+| F1A | 0.073 (thalf1) | 0.078 (weibull0.5) | 0.078 (weibull0.5) |
+| G1 | 0.060 (curve-C07) | 0.062 (meas-error) | 0.065 (weibull0.5) |
+| G2 | 0.066 (curve-C07) | 0.062 (weibull0.5) | 0.069 (weibull0.5) |
+| F2 | 0.059 (dropout-MCAR) | 0.060 (N35) | 0.059 (thalf0) |
+| ES | 0.059 (curve-C07) | 0.060 (weibull0.5) | 0.059 (meas-error) |
+| EA | 0.070 (N35) | 0.076 (N35) | 0.073 (N35) |
+| A | 0.087 (N35) | 0.084 (N35) | 0.082 (N35) |
+| DA | 0.103 (N35) | 0.093 (N35) | 0.093 (N35) |
+| R | 0.081 (N35) | 0.084 (N35) | 0.084 (N35) |

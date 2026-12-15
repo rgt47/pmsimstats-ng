@@ -567,8 +567,11 @@ intercept.
   (2026-10-27). Short declarative sentences; standard American
   scientific prose; no project jargon such as "coupling" in prose
   (use "biomarker-response correlation"); any unusual term goes in
-  the paper's glossary. Paper 01 describes extensions to the original
-  DGP, not a critique of Hendrickson et al.
+  the paper's glossary. Paper 01 (from 2026-12-14) presents a
+  generalized, gated DGP against the conventional DGP of the
+  literature; Hendrickson et al. are cited only as an ordinary
+  reference, with no 'original' versus 'extended' DGP contrast and no
+  narrative about their code (STYLE.md section 2).
 - Academic, scholarly tone. No em dashes, no hyperbole. US English.
 - The studies are exploratory: never describe them as
   pre-registered, pre-specified or confirmatory.

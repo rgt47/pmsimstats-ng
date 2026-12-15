@@ -31,24 +31,28 @@ differ on a word, this file wins.
 
 ## 2. Framing of paper 01
 
-Paper 01 describes a data-generating process built on the one
-published by Hendrickson et al. (2020). It is not a critique of that
-paper. Each stage is an extension or enhancement of the DGP's
-capabilities. Write "the original DGP" for the published process and
-"the extended DGP" for the result, and describe each change as what
-it adds:
+Revised 2026-12-14. Paper 01 presents a generalized data-generating
+process for simulating trials across designs and estimands. It draws
+on background knowledge of the drug, the population, and the design,
+and it is gated against covariance matrices that cannot exist. The
+comparator is the conventional DGP of the statistics literature, not
+any one published process. There is no failure or fix framing.
 
-- "The original DGP holds the biomarker-response correlation constant
-  after first exposure. We extended it so the correlation decays at
-  the carryover half-life." Not: "the published coupling rule fails".
-- "The original DGP accepts any correlation and repairs a matrix that
-  is not positive definite. The extended DGP checks feasibility and
-  stops." Not: "silent repair is a defect".
-- Report the comparison tables as what the extension changes, with
-  the numbers. Do not editorialize about the original authors.
-- Cite Hendrickson et al. as the source of the design machinery, the
-  component decomposition, and the covariance encoding, once, in the
-  Background. After that write "the original DGP".
+- Cite Hendrickson et al. (2020) only as a reference, like any other
+  paper in the literature: for a specific idea (such as the
+  decomposition of the response into components) or for parameter
+  values. Do not write "the original DGP", "the extended DGP", or "the
+  published process", and do not narrate their code.
+- Name each option by what it does: "a correlation that is constant
+  after first exposure", "a matrix that is repaired when not positive
+  definite". Do not attribute options to a source.
+- Call the recommended process "the refined DGP", defined on first use.
+- Report the comparison tables as what each element of the DGP
+  changes, with the numbers.
+
+The rows of the terminology map below that point to "the original
+..." or "the extended DGP" do not apply to paper 01; use the
+descriptive terms above instead.
 
 ## 3. Terminology map
 

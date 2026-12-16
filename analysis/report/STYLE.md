@@ -54,6 +54,32 @@ The rows of the terminology map below that point to "the original
 ..." or "the extended DGP" do not apply to paper 01; use the
 descriptive terms above instead.
 
+**Paper 01 vocabulary (2026-12-16).** Paper 01 departs from the map
+below in these respects. The map still governs the other papers until
+each is revised (see `02-carryover-sensitivity/planning/`).
+
+- "Process" means one latent, additive part of the outcome: the drug
+  response, the placebo response or the natural course. It replaces
+  "component". Write "data-generating process" in full; do not use the
+  abbreviation DGP. Do not call the recommended process "the refined
+  DGP" (the bullet above is superseded for paper 01).
+- "Gaussian" replaces "normal", except in "normal approximation" and
+  "joint normality".
+- "Natural course" names the third process ($TV$), in place of
+  "time-varying component".
+- Correlations: "serial correlation" (one process at two visits; its
+  kernel is first-order autoregressive or compound symmetry);
+  "same-visit cross-process correlation" ($c_1$); "lagged cross-process
+  correlation" ($c_\times$) and the cross-process form (separable,
+  decaying or constant); "correlation structure" for these together;
+  "biomarker-response correlation"; "prognostic correlation".
+- "Repeatable share" replaces "persistence": the share of a process
+  variance that is the same at every visit for a participant.
+- Senn's sources of variation (between treatments, between
+  participants, participant-by-treatment interaction, within
+  participants) name derived quantities only, never the process
+  standard deviations.
+
 ## 3. Terminology map
 
 Use the term on the right in prose. The term on the left may appear
@@ -75,7 +101,7 @@ must then be listed in the paper's glossary.
 | the published process, RH's process | the original DGP |
 | the refined process | the extended DGP (define once; keep "refined" only in code and data labels) |
 | RH | Hendrickson et al.; after first use, "the original DGP" or "the original analysis" |
-| separable AR(1), Kronecker | keep; define once as "the same first-order autoregressive correlation for every component, with a constant between-component correlation at every lag" |
+| separable AR(1), Kronecker | keep; define once as "the same first-order autoregressive correlation for every component, with a between-component correlation of $c_1$ times that autoregressive correlation at every lag" (corrected 2026-12-16: the between-component correlation is not constant across lags) |
 | expectancy, expectancy response, PB | placebo response; placebo-response component; expectancy is acceptable when defined as the participant's probability of being on drug by design |
 | natural course, natural history, TV | time-varying component |
 | drug response, BR | drug-response component |
@@ -86,7 +112,7 @@ must then be listed in the paper's glossary.
 | oracle half-life | the true half-life (known to the analyst in that stage) |
 | size restoration | the increase in power from correcting a conservative test |
 | the four-fold interaction penalty | an interaction test needs about four times the sample of a main-effect test |
-| process, machinery, construct, construction | DGP, design, correlation matrix, as appropriate |
+| process, machinery, construct, construction | DGP, design, correlation matrix, as appropriate (not paper 01, where "process" is a latent part of the outcome; see section 2) |
 | stage closes with a decision | the stage ends with the choice made and the reason |
 | prog-PB, prog-TV-const, prog-BL, prog-TV-grow | spell out on first use (a biomarker correlated with the placebo response, with the natural-history component, with baseline severity); keep the label in backticks only where the data use it |
 | Hybrid design | keep; define on first use as open-label titration, blinded discontinuation, then a brief crossover |

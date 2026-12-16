@@ -25,7 +25,7 @@ N <- 70L
 DESIGNS <- c('Hybrid', 'OL+BDC', 'CO')
 CONS <- c('CS', 'covar', 'sep')
 RULES <- c('step', 'graded', 'mean', 'mean_decayed')
-des <- sapply(DESIGNS, design_paper01, simplify = FALSE)
+des <- sapply(DESIGNS, design_example, simplify = FALSE)
 base <- spec_hendrickson()
 sd_B <- base$bm$sd
 sd_BR <- 8
@@ -40,7 +40,7 @@ closed <- function(rule, th, variant, cbm = CBM, construct = 'CS', design = 'Hyb
              resid_var = cf$resid_var, ncp = cf$ncp, power = cf$power)
 }
 ceil <- function(rule, th, construct = 'CS', design = 'Hybrid') {
-  coupling_ceiling(sp(construct, rule), des[[design]], th)
+  feasibility_bound(sp(construct, rule), des[[design]], th)
 }
 profile_of <- function(rule, ck, bp, th) {
   if (is_cov(rule)) return(link_profile(rule, ck, bp$mu[bp$index$br], th))

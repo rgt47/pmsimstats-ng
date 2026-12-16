@@ -655,7 +655,7 @@ of the lock.
 
 ### 3.5 Reading guide (all levels)
 
-#### 3.5.1 The ten documents
+#### 3.5.1 The eleven documents
 
 | Document | Content | Level |
 |---|---|---|
@@ -669,6 +669,7 @@ of the lock.
 | D8 | choosing the half-life, and the main effect | 3 to 4 |
 | D9 | tutorials, recipe, real trials, software | 1 to 3 |
 | D10 | registers and project record | 2 to 3 |
+| D11 | the Hybrid design, its components, the biomarker band under the refined process (added 2026-12-15, from `docs/40`) | 2 to 3 |
 
 Table 7: The consolidated documents
 

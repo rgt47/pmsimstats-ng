@@ -28,13 +28,13 @@ N <- 70L
 DES <- c('CO', '2-cycle', 'Hybrid')
 TH <- c(0, 0.1, 0.2, 0.5, 1, 2)
 CONS <- c('CS', 'sep')
-des <- sapply(DES, design_paper01, simplify = FALSE)
+des <- sapply(DES, design_example, simplify = FALSE)
 
 ## ---- interaction: closed form and on-drug target ----
 int_grid <- CJ(design = DES, construct = CONS, rule = c('step', 'graded', 'mean'),
                t_half = TH, variant = c('E9', 'E9b'), sorted = FALSE)
 int_grid[, c.bm := CBM]
-int_grid[, ceiling := coupling_ceiling(spec_construct(construct, rule, CBM), des[[design]], t_half),
+int_grid[, ceiling := feasibility_bound(spec_construct(construct, rule, CBM), des[[design]], t_half),
          by = .(design, construct, rule, t_half)]
 cat('INT cells above the feasibility ceiling (not run):',
     sum(int_grid$c.bm >= int_grid$ceiling) / 2, '\n')
@@ -90,7 +90,7 @@ grid[, power := mapply(function(ru, th, cb, nn) {
               ref_n = N)$power
 }, rule, t_half, cbm, N_tot)]
 grid[, ceil := mapply(function(ru, th, cb) {
-  coupling_ceiling(spec_construct('CS', ru, cb), des$Hybrid, th)
+  feasibility_bound(spec_construct('CS', ru, cb), des$Hybrid, th)
 }, rule, t_half, cbm)]
 stopifnot(all(is.na(grid$ceil) | grid$cbm < grid$ceil | grid$rule == 'mean'))
 fwrite(grid, file.path(out_dir, 'int-power-grid-n-halflife.csv'))

@@ -38,7 +38,7 @@ OUT <- file.path('analysis/data/carryover-sensitivity',
                  if (SMOKE) 'engine-comparison-smoke' else 'engine-comparison')
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 T_HALF <- 0.5
-hyb <- design_paper01('Hybrid')
+hyb <- design_example('Hybrid')
 cells <- expand.grid(N = c(35, 70), c_bm = c(0, 0.25))
 cells$id <- seq_len(nrow(cells))
 

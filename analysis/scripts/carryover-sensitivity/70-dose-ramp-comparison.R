@@ -28,7 +28,7 @@ CORES <- as.integer(opt('--cores', 6))
 OUT <- file.path('analysis/data/carryover-sensitivity',
                  if (SMOKE) 'dose-ramp-smoke' else 'dose-ramp')
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
-hyb <- design_paper01('Hybrid')
+hyb <- design_example('Hybrid')
 variants <- list(
   gompertz = NULL,
   ramp5 = progression(br = 'dose_ramp', ramp_weeks = 5),

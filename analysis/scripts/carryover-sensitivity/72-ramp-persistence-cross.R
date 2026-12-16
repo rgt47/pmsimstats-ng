@@ -20,7 +20,7 @@ CORES <- as.integer(opt('--cores', 6))
 OUT <- file.path('analysis/data/carryover-sensitivity',
                  if (SMOKE) 'ramp-persistence-smoke' else 'ramp-persistence')
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
-hyb <- design_paper01('Hybrid')
+hyb <- design_example('Hybrid')
 cells <- expand.grid(variant = c('gompertz', 'ramp5'), share = c(0, 0.5, 0.8, 0.9),
                      N = c(35, 70), c_bm = c(0, 0.25), stringsAsFactors = FALSE)
 cells$id <- seq_len(nrow(cells))
@@ -32,7 +32,7 @@ run_cell <- function(k) {
   pers <- if (cell$share > 0) c(tv = cell$share, pb = cell$share) else numeric(0)
   br <- if (cell$variant == 'ramp5') 'dose_ramp' else 'gompertz'
   if (br != 'gompertz' || length(pers)) {
-    sp <- spec_progression(sp, progression(br = br, ramp_weeks = 5, persistence = pers), hyb)
+    sp <- spec_progression(sp, progression(br = br, ramp_weeks = 5, repeatable = pers), hyb)
   }
   r <- simulate_multi(sp, hyb, analyses, n = cell$N, t_half = 0.5, reps = REPS,
                       seed = 72000L + cell$id)

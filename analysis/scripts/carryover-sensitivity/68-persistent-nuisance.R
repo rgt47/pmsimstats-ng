@@ -3,7 +3,7 @@
 ## Robustness of the baseline-row analyses to a persistent deviation of the
 ## natural-course (tv) and placebo-belief (pb) components (docs/84 Section
 ## 7.8, docs/87). A share f of the variance of tv and pb is fixed per
-## patient (preset 'persistent_nuisance'); f = 0 is the published AR(1)
+## patient (preset 'repeatable_nuisance', formerly 'persistent_nuisance'); f = 0 is the published AR(1)
 ## structure. Every component is zero at baseline, so a persistent
 ## deviation is a patient offset that post-baseline visits share and the
 ## baseline row does not.
@@ -26,7 +26,7 @@ CORES <- as.integer(opt('--cores', 6))
 OUT <- file.path('analysis/data/carryover-sensitivity',
                  if (SMOKE) 'persistent-nuisance-smoke' else 'persistent-nuisance')
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
-hyb <- design_paper01('Hybrid')
+hyb <- design_example('Hybrid')
 cells <- expand.grid(share = c(0, 0.5, 0.8, 0.9), N = c(35, 70), c_bm = c(0, 0.25))
 cells$id <- seq_len(nrow(cells))
 analyses <- list(A4 = analysis('a4'), A5 = analysis('a5'),
@@ -36,7 +36,7 @@ run_cell <- function(k) {
   cell <- cells[k, ]
   sp <- spec_construct('sep', 'graded', cell$c_bm)
   if (cell$share > 0) {
-    sp <- spec_progression(sp, progression_preset('persistent_nuisance', cell$share), hyb)
+    sp <- spec_progression(sp, progression_preset('repeatable_nuisance', cell$share), hyb)
   }
   r <- simulate_multi(sp, hyb, analyses, n = cell$N, t_half = 0.5, reps = REPS,
                       seed = 68000L + cell$id)

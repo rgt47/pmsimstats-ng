@@ -23,7 +23,7 @@ gap_curve <- fread(file.path(data_dir, 'e9-power-vs-gap.csv'))
 hm <- fread(file.path(data_dir, 'e9-power-heatmap.csv'))
 ## Where the coupling rules sit: the patient-weighted mean of 1 - the mean
 ## off-drug coupling over paths (post-baseline visits).
-hy <- design_paper01('Hybrid')
+hy <- design_example('Hybrid')
 w_path <- allocate_n(hy$weights, N) / N
 rule_pts <- rbindlist(lapply(c(0, 0.2, 0.5, 1, 2), function(th) {
   b <- build(spec_construct('CS', 'graded', CBM), hy, th)

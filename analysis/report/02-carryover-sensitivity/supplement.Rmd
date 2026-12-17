@@ -46,74 +46,129 @@ source(here::here(
   'analysis/report/02-carryover-sensitivity/shared-data.R'))
 ```
 
-This supplement gives the tables that support the main text but are
-not needed to follow it. The analyses are labeled A0b to A4b. A1b to A4b
-are as in the definition table of the main text, and the first section
-defines A0b. A0b is the starting analysis. A1b is the binary indicator
-with the working-covariance standard error. A2b is the binary indicator
-with the cluster-robust standard error (CR2). A3b is the
-exposure-weighted predictor at the true half-life with CR2, a true-half-life
-benchmark. A4b is the exposure-weighted predictor at the half-life
-chosen by AIC on the model without the interaction, with CR2. Code
-and data files label A4b G10. The scenario families are those of the
-main text. Every table is computed from stored simulation output by
-the same code as the main text (`shared-data.R`). Every analysis in
-every table includes the baseline visit as one outcome row per patient.
+```{r supp-setup, echo = FALSE}
+an_cols <- function(x) unname(a_short[x])
+bl_rate_f <- here::here('analysis/data/carryover-sensitivity/published',
+                        'baseline-visit', 'baseline-visit-rates.csv')
+has_blv <- file.exists(bl_rate_f)
+if (has_blv) {
+  blv_rates <- read.csv(bl_rate_f, stringsAsFactors = FALSE)
+  blv_r <- blv_rates[blv_rates$c_bm > 0, ]
+}
+```
 
-# The starting analysis (A0b)
+This supplement gives the material that supports the main text but is
+not needed to follow it. The analyses are named as in the main text.
+They are the random-intercept, on/off, robust on/off, known-half-life
+and selected-half-life analyses. Tables use
+the short forms of the main text. Every table is computed from stored
+simulation output, and every analysis includes the baseline row.
 
-A0b is the analysis used with the starting data-generating process. It
-is not one of the four analyses of the main text. This section defines
-it and gives the Type I error at the six null settings of the base grid
-(Table \@ref(tab:stage3-null)).
+# Notation
 
-**A0b** is the starting analysis, adapted from the analysis published
-with the starting DGP [@hendrickson2020]. We read the published
-analysis from Hendrickson et al.'s repository (commit `58b32a9`,
-`R/lme_analysis.R`, and the driver of its publication results). We
-did not use this project's vendored copy, which had acquired a
-residual correlation structure at some later point. The published
-analysis fits `lme4::lmer` with a random intercept and no residual
-correlation structure. It uses the binary on-drug indicator and takes
-Satterthwaite $p$-values from `lmerTest`. It also adds a baseline row
-for each patient, an off-drug outcome at time zero, and it has no
-expectancy term. A0b departs from it in one respect. It adds the
-expectancy main effect $D_e$ whenever expectancy varies within the
-design. Under the crossover design expectancy is constant, so $D_e$
-drops out. A0b also drops patients who are never on drug.
+Table \@ref(tab:tab-notation) gives the notation of the paper.
 
-In the main text and in Table \@ref(tab:stage3-null), A0b includes the
-baseline row.
+```{r tab-notation, echo = FALSE}
+nt <- tibble::tribble(
+  ~Symbol, ~Meaning,
+  '$i$, $t$, $w_t$', 'Patient and occasion indices; calendar week of occasion $t$',
+  '$N$', 'Total number of patients in a trial',
+  '$\\mathrm{Sx}_{it}$', 'Observed symptom score',
+  '$B_i$, $bm_i$', 'Biomarker; biomarker standardized by its mean and SD',
+  '$BL_i$', 'Baseline severity',
+  '$BR$, $PB$, $TV$', 'Drug-response, placebo-response and natural-course processes',
+  '$\\eta_t$', 'Design expectancy at occasion $t$',
+  '$t_{sd}$', 'Time since discontinuation of the drug',
+  '$t_{1/2}$', 'True carryover half-life',
+  '$t^{a}_{1/2}$, $\\hat t^{a}_{1/2}$', 'Analysis half-life; analysis half-life selected by AIC',
+  '$\\phi(t_{sd})$', 'Decay function, exponential (rate $\\lambda$) or Weibull (shape $k$, rate $\\lambda_w$)',
+  '$\\rho$', 'Serial correlation per week',
+  '$c_1$', 'Same-visit cross-process correlation',
+  '$c_{bm}$', 'Biomarker-response correlation on drug',
+  '$\\sigma_{BR}$', 'SD of the drug response',
+  '$\\theta$', 'Interaction on the outcome scale, $-c_{bm}\\sigma_{BR}$',
+  '$D_{it}$, $D_{bc,it}$', 'On/off drug term; exposure-weighted predictor',
+  '$X$', 'Drug term that carries the interaction ($D_{it}$ or $D_{bc,it}$)',
+  '$\\beta_{bm:X}$', 'Coefficient of the biomarker-by-$X$ interaction',
+  '$M_0(h)$, $\\mathcal{T}$', 'Model without the interaction at half-life $h$; candidate half-lives',
+  '$\\kappa$', 'Calibration ratio: mean reported SE over the empirical SD of the estimates',
+  '$n_{sim}$', 'Number of simulated trials in a setting')
+kable_r(nt, booktabs = TRUE, escape = FALSE, linesep = '',
+  caption = 'Notation.') |>
+  kableExtra::column_spec(1, width = '3.5cm') |>
+  kableExtra::column_spec(2, width = '10.5cm') |>
+  kableExtra::kable_styling(font_size = 9, latex_options = 'HOLD_position')
+```
 
-A1b replaces the starting analysis (A0b) in the main text. A1b fits
-`nlme::lme` with a random intercept and a `corCAR1` residual
-correlation. It has no expectancy term, keeps every patient, and uses
-the working-covariance standard error. A0b and A1b therefore differ in
-three respects at once. These are the software and degrees-of-freedom
-method, the residual correlation, and the expectancy term with the
-exclusion of patients. We did not separate the three with the baseline
-row. Table \@ref(tab:stage3-null) reports Type I error at the six null
-settings of the corrected grid. The grid has three designs and two sample
-sizes, all at $t_{1/2} = 1$ week. It has no null setting at other
-half-lives outside Hybrid.
+# Methods details
 
-With the baseline row, A0b rejects at `r fmt3(min(e0_6))` to
-`r fmt3(max(e0_6))` in these six settings. It is above the two-MCSE band
-in `r e0_above` of the six settings: at `r rngf(e0_d('CO'))` under CO,
-`r rngf(e0_d('OLBDC'))` under OL+BDC and `r rngf(e0_d('Hybrid'))` under
-Hybrid. A1b rejects at
-`r fmt3(min(g1_6))` to `r fmt3(max(g1_6))`, below nominal at
-`r if (g1_above == 0) 'every cell' else sprintf('%d of the six cells', 6 - g1_above)`. The step from A0b to
-A1b therefore moves the test from liberal to conservative. In the base
-grid A1b rejects the null at `r f3(lv('G1', 'size'))` against
-`r f3(lv('E0', 'size'))` for A0b. It also costs power. A1b has
-`r f3(lv('G1', 'power'))` against `r f3(lv('E0', 'power'))` for A0b. The
-comparison of power is not like for like, because A0b rejects too often
-under the null. After adjustment to the same size, the two are within
-five points of each other in `r sap_a1_a0_n5` of the
-`r nrow(sap_a1_a0)` settings and within
-`r sprintf('%.1f', 100 * max(abs(sap_a1_a0$d)))` points in all (Table
-S8). A2b to A4b recover power with a correctly sized test.
+**Weibull decay.** The shape settings of family 2 use
+
+$$
+\phi_{\text{weib}}(t_{sd}) =
+  \exp\left(-\left(\lambda_w t_{sd}\right)^{k}\right), \qquad
+  \lambda_w = \frac{(\ln 2)^{1/k}}{t_{1/2}},
+$$
+
+with $k \in \{0.5, 2\}$. The tail is heavier than exponential when
+$k < 1$ and lighter when $k > 1$, and the form is exponential at
+$k = 1$. Every form has $\phi = 0.5$ at $t_{sd} = t_{1/2}$. Every
+analysis assumes exponential decay.
+
+**Dropout hazards.** In family 4 the rate is the fraction of patients
+whose series is incomplete. The first occasion is always observed. The
+per-occasion hazard over the remaining seven occasions is
+$1 - (1 - \text{rate})^{1/7}$, which is 0.015, 0.031 and 0.050 at rates
+of 0.1, 0.2 and 0.3. About 95, 90 and 84 percent of the observations are
+kept. Under the severity-dependent mechanism the hazard is scaled by
+twice the baseline severity rank, so the average hazard is unchanged.
+Every setting passed a check that the smallest eigenvalue of its
+covariance matrix is positive.
+
+**The two-MCSE band.** A single 500-trial setting whose true size is
+0.065 falls inside $[0.031, 0.069]$ with probability about 0.64. One
+whose true size is 0.075 falls inside with probability about 0.31
+(normal approximation). Band membership of a single setting is
+therefore weak evidence of nominal size.
+
+**The calibration ratio.** $\kappa$ uses the mean of the reported
+standard errors, which is below their root mean square. It is therefore
+biased downward when the standard errors vary across trials. With the
+root mean square, the family-level $\kappa$ of the robust analyses
+rises by `r sprintf('%.2f to %.2f', min(krms_d), max(krms_d))`. The
+rise is slightly larger for the selected-half-life analysis, whose
+standard errors vary with the selected half-life. Its alternative
+$\kappa$ then reaches `r sprintf('%.2f', min(krms_g10_alt_rms))` to
+`r sprintf('%.2f', max(krms_g10_alt_rms))` by family.
+
+**Convergence.** For the selected-half-life analysis a fit can fail in
+the selection or in the refit. The stored output records only whether
+the final fit succeeded, so the reported non-convergence rate bounds
+the refit failure rate from above.
+
+# The random-intercept analysis
+
+The random-intercept analysis fits a mixed model with a patient random
+intercept and no residual correlation. It uses the on/off drug term and
+Satterthwaite degrees of freedom. It adds the expectancy main effect
+when expectancy varies within the design, which it does not under the
+crossover design. It drops patients who are never on drug. It differs
+from the on/off analysis in three respects at once: the software and
+degrees-of-freedom method, the residual correlation, and the expectancy
+term with the exclusion of patients. We did not separate the three.
+
+Table \@ref(tab:stage3-null) gives Type I error at the six null
+settings of the base grid. The random-intercept analysis rejects at
+`r fmt3(min(e0_6))` to `r fmt3(max(e0_6))`. It is above the two-MCSE
+band in `r e0_above` of the six settings: at `r rngf(e0_d('CO'))` under
+CO, `r rngf(e0_d('OLBDC'))` under OL+BDC and `r rngf(e0_d('Hybrid'))`
+under Hybrid. The on/off analysis rejects at `r fmt3(min(g1_6))` to
+`r fmt3(max(g1_6))`. Residual correlation therefore moves the test from
+liberal to conservative. Pooled over the base grid the on/off analysis
+rejects at `r f3(lv('G1', 'size'))` against `r f3(lv('E0', 'size'))`.
+Its power is `r f3(lv('G1', 'power'))` against `r f3(lv('E0', 'power'))`.
+That comparison is not like for like, because the random-intercept
+analysis rejects too often under the null.
 
 ```{r stage3-null, echo = FALSE}
 st3 <- s27 |>
@@ -126,138 +181,37 @@ st3 <- s27 |>
   select(Design, N, all_of(a_order)) |>
   mutate(across(-c(Design, N), fmt3))
 kable_r(st3, booktabs = TRUE, escape = FALSE,
-  col.names = c('Design', '$N$', a_order),
+  col.names = c('Design', '$N$', an_cols(a_order)),
   caption = 'Type I error of the five analyses at the six null settings
-    of the base grid ($c_{bm} = 0$, $t_{1/2} = 1$ week,
-    exponential decay, $n_{sim} = 500$), with the baseline row. Two-MCSE
-    band around 0.05: $[0.031, 0.069]$.') |>
-  kableExtra::kable_styling(font_size = 9)
+    of the base grid ($c_{bm} = 0$, $t_{1/2} = 1$ week, exponential
+    decay, 500 trials). Two-MCSE band: $[0.031, 0.069]$.') |>
+  kableExtra::kable_styling(font_size = 8, latex_options = 'scale_down')
 ```
 
-# A4b: choosing the half-life
-
-Table \@ref(tab:stage3-selection) gives the half-life that A4b selected.
-A4b leaves the term under test out of the selection. We did not refit
-the variant that selects with the interaction in the model.
-
-```{r stage3-selection, echo = FALSE}
-kable_r(m9 |>
-    transmute(`True $t_{1/2}$` = true_t1half, `$N$` = N, `$n$` = n,
-              `0.25` = sprintf('%.2f', p_0.25), `0.5` = sprintf('%.2f', p_0.5),
-              `1` = sprintf('%.2f', p_1), `2` = sprintf('%.2f', p_2)),
-  booktabs = TRUE, escape = FALSE, linesep = '',
-  caption = 'Share of replicates in which A4b, fitted with the baseline
-    row, selected each candidate half-life (weeks). Hybrid design,
-    pooled over the predictive-only settings of the base grid and the
-    supplementary study at the given true half-life and $N$ (null and
-    alternative settings together).') |>
-  kableExtra::add_header_above(c(' ' = 3, 'Selected half-life' = 4)) |>
-  kableExtra::kable_styling(font_size = 9)
-
-```
-
-# Stress scenarios
-
-Tables \@ref(tab:stage4-null) and \@ref(tab:stage4-alt) give the
-single-setting scenarios of the scenario study that have a fit with the
-baseline row: the misspecified half-life and the misspecified decay
-shape. Tables \@ref(tab:stage4-grid-null) and
-\@ref(tab:stage4-grid-alt) give the scenario grids of the supplementary
-study.
-
-```{r stage4-null, echo = FALSE}
-st4_tab <- function(lab) {
-  s21 |>
-    filter(method %in% focus, cell %in% names(lab)) |>
-    mutate(o = match(cell, names(lab)),
-           Cell = lab[cell],
-           Method = to_a(method)) |>
-    select(o, Cell, Method, reject) |>
-    pivot_wider(names_from = Method, values_from = reject) |>
-    arrange(o) |>
-    select(Cell, all_of(focus_cols)) |>
-    mutate(across(-Cell, fmt3))
-}
-kable_r(st4_tab(null_lab), booktabs = TRUE, escape = FALSE,
-  caption = 'Type I error ($c_{bm} = 0$) at four null scenarios on
-    Hybrid ($N = 70$, $t_{1/2} = 0.5$ week unless stated), $n_{sim} = 500$,
-    same trial for every analysis in each replicate, with the baseline
-    row. Two-MCSE band around 0.05: $[0.031, 0.069]$.') |>
-  kableExtra::kable_styling(font_size = 9)
-```
-
-```{r stage4-alt, echo = FALSE}
-kable_r(st4_tab(alt_lab) |> select(-A0b), booktabs = TRUE,
-  escape = FALSE,
-  caption = 'Power at five alternative scenarios (same settings and
-    $n_{sim}$ as the null table). A2b and A3b are the equal-size
-    comparators. A0b is omitted because its test is liberal and its
-    power is not comparable.') |>
-  kableExtra::kable_styling(font_size = 9)
-```
-
-```{r stage4-grid-null, echo = FALSE}
-kable_r(grid_tab(sB |> filter(c_bm == 0)), booktabs = TRUE,
-  escape = FALSE,
-  col.names = c('Scenario', '$N$', focus_cols),
-  caption = 'Scenario grids with the baseline row: Type I error ($c_{bm} = 0$) on
-    Hybrid at $N \\in \\{35, 70\\}$ under a Weibull decay analyzed as
-    exponential, a true half-life below, at the boundary of and above
-    A4b\'s candidate grid, and two autocorrelations ($t_{1/2} = 0.5$ week and $\\rho = 0.7$ unless
-    stated; $n_{sim} = 500$; band $[0.031, 0.069]$).') |>
-  kableExtra::kable_styling(font_size = 9)
-```
-
-```{r stage4-grid-alt, echo = FALSE}
-kable_r(grid_tab(sB |> filter(c_bm == alt_level[sub]) |>
-                        mutate(level = sprintf('%s, $c_{bm} = %.2f$',
-                                               level, c_bm))) |>
-    select(-A0b),
-  booktabs = TRUE, escape = FALSE,
-  col.names = c('Scenario', '$N$', setdiff(focus_cols, 'A0b')),
-  caption = 'Scenario grids with the baseline row: power at one alternative per
-    scenario (same settings and $n_{sim}$ as the null table; $c_{bm} =
-    0.30$ for the autocorrelation rows because 0.45 is infeasible at
-    $\\rho = 0.9$). A0b is omitted because its test is liberal.') |>
-  kableExtra::kable_styling(font_size = 9)
-```
-
-# Sample size for A4b
-
-Table \@ref(tab:ss-a2) gives the total $N$ for 80 percent power of A2b,
-the binary indicator with CR2, from the same runs as the A4b table of the
-main text.
-
-```{r ss-a2, echo = FALSE}
-ss_tab_a2 <- ss_n80 |>
-  filter(analysis == 'A2b', c_bm %in% c(0.2, 0.3, 0.4)) |>
-  mutate(cell = sprintf('%s (%s--%s)', bigm(ceiling(N80)),
-                        bigm(ceiling(N80_lo)), bigm(ceiling(N80_hi))),
-         col = sprintf('%.1f', c_bm)) |>
-  select(design, t1half, col, cell) |>
-  pivot_wider(names_from = col, values_from = cell) |>
-  arrange(match(design, c('CO', 'OLBDC', 'Hybrid')), t1half) |>
-  mutate(design = design_lab[design], t1half = sprintf('%.1f', t1half))
-stopifnot(nrow(ss_tab_a2) == 9, !anyNA(ss_tab_a2))
-ss_tab_a2$design[duplicated(ss_tab_a2$design)] <- ''
-kable_r(ss_tab_a2, booktabs = TRUE, escape = FALSE, linesep = '',
-  col.names = c('Design', '$t_{1/2}$', '0.2', '0.3', '0.4'),
-  caption = 'Total $N$ for 80 percent power of A2b, the binary indicator
-    with CR2 (with the baseline row), at $\\alpha = 0.05$, with a 95
-    percent Monte Carlo interval, by design, carryover half-life (weeks)
-    and $c_{bm}$. Same runs, curve model and conditions as the A4b table
-    of the main text, so the two tables can be compared entry by entry.') |>
-  kableExtra::add_header_above(c(' ' = 2, '$c_{bm}$' = 3),
-                               escape = FALSE) |>
-  kableExtra::kable_styling(font_size = 9)
-```
-
-# Size-adjusted power
-
-Table \@ref(tab:sap-table) compares all five analyses at the same
-size. Each analysis is tested at the empirical 5 percent quantile of
-its own null $p$-values, so the liberal A0b can be compared with the
-others.
+**Size-adjusted power.** Table \@ref(tab:sap-table) compares the five
+analyses at the same size. For each analysis, design and $N$ the
+critical value is the empirical 5 percent quantile of the $p$-values in
+the null setting. Null settings exist only at $t_{1/2} = 1$ week. A
+bootstrap over the null and alternative trials gives standard errors
+that include the error of the critical value. After size adjustment the
+on/off and random-intercept analyses are within five points of each
+other in `r sap_a1_a0_n5` of the `r nrow(sap_a1_a0)` settings and within
+`r sprintf('%.1f', 100 * max(abs(sap_a1_a0$d)))` points in all. Under
+Hybrid the selected-half-life analysis leads the size-adjusted
+random-intercept analysis in all four alternative settings, by
+`r sprintf('%.1f', 100 * min(sapd('Hybrid', 'A0b')))` to
+`r sprintf('%.1f', 100 * max(sapd('Hybrid', 'A0b')))` points (bootstrap
+SE `r sprintf('%.3f', min(sapse('Hybrid', 'A0b')))` to
+`r sprintf('%.3f', max(sapse('Hybrid', 'A0b')))`). The average lead is
+`r sprintf('%.1f', 100 * sapp('Hybrid', 'A0b'))` points (SE
+`r sprintf('%.1f', 100 * sapp('Hybrid', 'A0b', 'se'))`). Under OL+BDC
+the lead is `r sprintf('%.1f', 100 * min(sapd('OLBDC', 'A0b')))` to
+`r sprintf('%.1f', 100 * max(sapd('OLBDC', 'A0b')))` points. Under the
+crossover design the difference ranges from
+`r sprintf('%+.1f', 100 * min(sapd('CO', 'A0b')))` to
+`r sprintf('%+.1f', 100 * max(sapd('CO', 'A0b')))` points. Size
+adjustment cannot be done in practice, because the analyst does not
+know the null distribution.
 
 ```{r sap-table, echo = FALSE}
 sap_tab <- sap |>
@@ -274,27 +228,132 @@ sap_tab <- sap |>
 stopifnot(nrow(sap_tab) == 12, !anyNA(sap_tab))
 sap_tab$design[duplicated(sap_tab$design)] <- ''
 kable_r(sap_tab, booktabs = TRUE, escape = FALSE, linesep = '',
-  col.names = c('Design', '$N$', '$c_{bm}$', 'A0b', 'A1b', 'A2b', 'A3b',
-                'A4b', 'A4b $-$ A0b'),
-  caption = 'Size-adjusted power of the five analyses on the base
-    grid at $t_{1/2} = 1$ week, every analysis with the baseline row, with
-    a bootstrap standard error in parentheses. For each analysis, design
-    and $N$ the critical value
-    is the empirical 5 percent quantile of the $p$-values in the null
-    setting (500 replicates); size-adjusted power is the share of the 500
-    alternative replicates at or below it. The last column is the
-    paired difference of A4b and A0b on the same trials. The bootstrap
-    (2,000 resamples) resamples the null and alternative replicates
-    jointly across analyses, so it includes the error of the
-    estimated critical values. From `86-size-adjusted-power-baseline.R`.') |>
+  col.names = c('Design', '$N$', '$c_{bm}$', an_cols(a_order),
+                'Last minus first'),
+  caption = 'Size-adjusted power of the five analyses on the base grid at
+    $t_{1/2} = 1$ week, with a bootstrap standard error (2,000 resamples)
+    in parentheses. The last column is the paired difference of the
+    selected-half-life and random-intercept analyses on the same trials.') |>
+  kableExtra::kable_styling(font_size = 7, latex_options = 'scale_down')
+```
+
+# The selected half-life
+
+Table \@ref(tab:stage3-selection) gives the half-life that the
+selected-half-life analysis chose. At a true half-life of 0.5 week the
+smallest candidate is chosen most often. At 1 week and above, the
+largest candidate is chosen most often.
+
+```{r stage3-selection, echo = FALSE}
+kable_r(m9 |>
+    transmute(`True $t_{1/2}$` = true_t1half, `$N$` = N, `$n$` = n,
+              `0.25` = sprintf('%.2f', p_0.25), `0.5` = sprintf('%.2f', p_0.5),
+              `1` = sprintf('%.2f', p_1), `2` = sprintf('%.2f', p_2)),
+  booktabs = TRUE, escape = FALSE, linesep = '',
+  caption = 'Share of trials in which the selected-half-life analysis
+    chose each candidate half-life (weeks). Hybrid design, pooled over
+    the null and alternative settings of the base grid and families 2
+    to 4 at the given true half-life and $N$.') |>
+  kableExtra::add_header_above(c(' ' = 3, 'Selected half-life' = 4)) |>
+  kableExtra::kable_styling(font_size = 9)
+```
+
+# Scenario families
+
+Tables \@ref(tab:stage4-null) and \@ref(tab:stage4-alt) give the two
+single settings of family 2 from a separate run, both on Hybrid at
+$N = 70$. They are a true half-life of 2 weeks, and Weibull $k = 2$
+decay at a half-life of 0.5 week. Tables \@ref(tab:stage4-grid-null) and
+\@ref(tab:stage4-grid-alt) give the grids of families 2 and 3. Table
+\@ref(tab:stage4-dropout) gives family 4.
+
+```{r stage4-null, echo = FALSE}
+st4_tab <- function(lab) {
+  s21 |>
+    filter(method %in% focus, cell %in% names(lab)) |>
+    mutate(o = match(cell, names(lab)),
+           Cell = lab[cell],
+           Method = to_a(method)) |>
+    select(o, Cell, Method, reject) |>
+    pivot_wider(names_from = Method, values_from = reject) |>
+    arrange(o) |>
+    select(Cell, all_of(focus_cols)) |>
+    mutate(across(-Cell, fmt3))
+}
+kable_r(st4_tab(null_lab), booktabs = TRUE, escape = FALSE,
+  col.names = c('Setting', an_cols(focus_cols)),
+  caption = 'Type I error at the two single null settings of family 2
+    (Hybrid, $N = 70$, $c_{bm} = 0$, 500 trials, every analysis on the
+    same trials). Two-MCSE band: $[0.031, 0.069]$.') |>
   kableExtra::kable_styling(font_size = 8, latex_options = 'scale_down')
+```
+
+```{r stage4-alt, echo = FALSE}
+kable_r(st4_tab(alt_lab) |> select(-A0b), booktabs = TRUE,
+  escape = FALSE,
+  col.names = c('Setting', an_cols(setdiff(focus_cols, 'A0b'))),
+  caption = 'Power at the two single alternative settings of family 2
+    (Hybrid, $N = 70$, $c_{bm} = 0.25$, 500 trials).') |>
+  kableExtra::kable_styling(font_size = 8, latex_options = 'scale_down')
+```
+
+```{r stage4-grid-null, echo = FALSE}
+kable_r(grid_tab(sB |> filter(c_bm == 0)), booktabs = TRUE,
+  escape = FALSE,
+  col.names = c('Scenario', '$N$', an_cols(focus_cols)),
+  caption = 'Families 2 and 3: Type I error on Hybrid under Weibull decay
+    analyzed as exponential, a true half-life of 0.2, 2 or 4 weeks, and
+    two serial correlations ($t_{1/2} = 0.5$ week and $\\rho = 0.7$
+    unless stated, 500 trials, band $[0.031, 0.069]$).') |>
+  kableExtra::kable_styling(font_size = 8, latex_options = 'scale_down')
+```
+
+```{r stage4-grid-alt, echo = FALSE}
+kable_r(grid_tab(sB |> filter(c_bm == alt_level[sub]) |>
+                        mutate(level = sprintf('%s, $c_{bm} = %.2f$',
+                                               level, c_bm))) |>
+    select(-A0b),
+  booktabs = TRUE, escape = FALSE,
+  col.names = c('Scenario', '$N$', an_cols(setdiff(focus_cols, 'A0b'))),
+  caption = 'Families 2 and 3: power at one alternative per scenario
+    (settings as in the previous table; $c_{bm} = 0.30$ for the
+    serial-correlation rows because 0.45 is infeasible at
+    $\\rho = 0.9$).') |>
+  kableExtra::kable_styling(font_size = 8, latex_options = 'scale_down')
+```
+
+```{r stage4-dropout, echo = FALSE}
+dtab <- sD |>
+  filter(method %in% focus) |>
+  mutate(part = ifelse(c_bm == 0, 'null', 'alt')) |>
+  arrange(N, dropout_mech, dropout_rate) |>
+  mutate(Cell = sprintf('%s %.1f, $N = %d$', dropout_mech,
+                        dropout_rate, N)) |>
+  select(Cell, part, Method, reject) |>
+  pivot_wider(names_from = c(part, Method), values_from = reject) |>
+  select(Cell, all_of(paste0('null_', setdiff(a_order, 'A0b'))),
+         all_of(paste0('alt_', setdiff(a_order, 'A0b')))) |>
+  mutate(across(-Cell, fmt3))
+stopifnot(nrow(dtab) == 12)
+kable_r(dtab, booktabs = TRUE, escape = FALSE,
+  col.names = c('Dropout (rate, $N$)',
+                an_cols(setdiff(a_order, 'A0b')),
+                an_cols(setdiff(a_order, 'A0b'))),
+  caption = 'Family 4: Type I error and power under monotone dropout
+    (Hybrid, $t_{1/2} = 0.5$ week, 500 trials, band $[0.031, 0.069]$).
+    MCAR is dropout completely at random and MAR dropout by baseline
+    severity. The rate is the fraction of patients with an incomplete
+    series.') |>
+  kableExtra::add_header_above(
+    c(' ' = 1, 'Type I error' = 4, 'Power, $c_{bm} = 0.45$' = 4),
+    escape = FALSE) |>
+  kableExtra::kable_styling(font_size = 7, latex_options = 'scale_down')
 ```
 
 # Size at large sample sizes
 
-Table \@ref(tab:ss-null) checks the size of A2b, A3b and A4b at the sample
-sizes $N = 300$ and 600. Every other size check of the paper is at
-$N = 35$ or 70.
+Table \@ref(tab:ss-null) checks the size of the robust analyses at
+$N = 300$ and 600.
 
 ```{r ss-null, echo = FALSE}
 null_tab <- ssnull |>
@@ -307,15 +366,296 @@ null_tab <- ssnull |>
   select(design, N, A2b_t0, A2b_t1, A3b_t0, A3b_t1, A4b_t0, A4b_t1)
 stopifnot(nrow(null_tab) == 6, !anyNA(null_tab))
 null_tab$design[duplicated(null_tab$design)] <- ''
+hdr <- c(' ' = 2, 2, 2, 2)
+names(hdr)[2:4] <- an_cols(c('A2b', 'A3b', 'A4b'))
 kable_r(null_tab, booktabs = TRUE, escape = FALSE, linesep = '',
-  col.names = c('Design', '$N$', '0', '1', '0', '1', '0', '1'),
-  caption = 'Type I error of A2b, A3b and A4b (with the baseline row) at the
-    larger sample sizes of the sample-size study, by design, $N$ and true
-    carryover half-life (0 or 1 week). $c_{bm} = 0$, exponential decay,
-    complete data, 500 replicates per setting; two-MCSE band around 0.05:
-    $[0.031, 0.069]$. From `84-sample-size-baseline-curves.R`.') |>
-  kableExtra::add_header_above(c(' ' = 2, 'A2b, $t_{1/2}$' = 2,
-                                 'A3b, $t_{1/2}$' = 2, 'A4b, $t_{1/2}$' = 2),
+  col.names = c('Design', '$N$', rep(c('$t_{1/2} = 0$', '$t_{1/2} = 1$'), 3)),
+  caption = 'Type I error of the robust analyses at $N = 300$ and 600, by
+    design and true half-life (0 or 1 week). Exponential decay, complete
+    data, 500 trials per setting, band $[0.031, 0.069]$.') |>
+  kableExtra::add_header_above(hdr, escape = FALSE) |>
+  kableExtra::kable_styling(font_size = 8, latex_options = 'scale_down')
+```
+
+# Further results on the base grid
+
+Figures \@ref(fig:fig-heat-a) and \@ref(fig:fig-heat-b) give power for
+the four analyses at every setting of the base grid.
+
+```{r fig-heat-a, echo = FALSE, fig.cap = 'Power by design (columns), $N$ and analysis (rows) at $c_{bm} \\in \\{0, 0.30, 0.45\\}$ and $t_{1/2} = 1$ week, exponential decay, 500 trials per setting. The $c_{bm} = 0$ column is Type I error. The MCSE of a value is at most 0.022.', out.width = '90%'}
+knitr::include_graphics(paste0('../../figures/', p02_fig('02-heatmap-ladder-a'), '-row.pdf'))
+```
+
+```{r fig-heat-b, echo = FALSE, fig.cap = 'Power at $t_{1/2} \\in \\{0, 0.5, 1\\}$ weeks and $c_{bm} = 0.45$, exponential decay, 500 trials per setting. The MCSE of a value is at most 0.022.', out.width = '90%'}
+knitr::include_graphics(paste0('../../figures/', p02_fig('02-heatmap-ladder-b'), '-row.pdf'))
+```
+
+Figure \@ref(fig:fig-calib) gives the calibration ratio by family. The
+selected-half-life analysis has $\kappa$ close to one at the null and
+somewhat below one at the alternative. In family 4 its $\kappa$ is
+`r sprintf('%.2f', min(g10n$kappa))` to `r sprintf('%.2f', max(g10n$kappa))`
+at the null and `r sprintf('%.2f', min(g10a$kappa))` to
+`r sprintf('%.2f', max(g10a$kappa))` at the alternative. Over the
+alternative settings of families 2 to 4 its mean $\kappa$ is
+`r sprintf('%.2f', kp('E7null_cr2', 35))` at $N = 35$ and
+`r sprintf('%.2f', kp('E7null_cr2', 70))` at $N = 70$. The
+known-half-life analysis has `r sprintf('%.2f', kp('E2cr2', 35))` and
+`r sprintf('%.2f', kp('E2cr2', 70))`, and the robust on/off analysis
+`r sprintf('%.2f', kp('E1cr2', 35))` and
+`r sprintf('%.2f', kp('E1cr2', 70))`. The shortfall is specific to the
+selected half-life.
+
+```{r fig-calib, echo = FALSE, fig.cap = 'Calibration ratio, the mean reported SE over the empirical SD of the estimates, averaged over the settings of each family, by analysis. A value above one is conservative.', out.width = '90%'}
+knitr::include_graphics(paste0('../../figures/', p02_fig('02-ladder-fig3-calibration-predictive'), '-row.png'))
+```
+
+# A baseline generated as a visit
+
+In families 1 to 4 the baseline row is the patient's latent level. A
+real baseline is a visit, with its own variation and a correlation with
+the next visit. We added a week-0 visit to the Hybrid design, off drug
+with expectancy zero. We fitted the selected-half-life analysis to the
+same trials with the latent-level row, with the generated visit, and
+with the generated visit without the drug response at baseline. The run
+covers $N = 70$, $t_{1/2} = 0.5$ week, $c_{bm} \in \{0, 0.30\}$ and
+$\rho \in \{0.5, 0.7, 0.9\}$, with 1,000 trials per setting (Table
+\@ref(tab:tab-baseline-visit)).
+`r if (has_blv) sprintf('Power with the generated visit was %.3f to %.3f, against %.3f to %.3f with the latent-level row. Size with the generated visit ranged from %.3f to %.3f.', min(blv_r$A4b_v, blv_r$A4b_v_nobr), max(blv_r$A4b_v, blv_r$A4b_v_nobr), min(blv_r$A4b_bl), max(blv_r$A4b_bl), min(blv_rates$A4b_v[blv_rates$c_bm == 0]), max(blv_rates$A4b_v[blv_rates$c_bm == 0]))`
+At $\rho = 0.9$ the generated visit gave higher power than the
+latent-level row. At $\rho = 0.5$ and 0.7 it gave lower power.
+
+```{r tab-baseline-visit, echo = FALSE, eval = has_blv}
+tab_blv <- tibble::tibble(
+  `$\\rho$` = blv_r$rho,
+  `Latent-level row` = sprintf('%.3f', blv_r$A4b_bl),
+  `Visit, response at baseline` = sprintf('%.3f', blv_r$A4b_v),
+  `Visit, no response at baseline` = sprintf('%.3f', blv_r$A4b_v_nobr))
+kable_r(tab_blv, booktabs = TRUE, escape = FALSE, linesep = '',
+  caption = 'Power of the selected-half-life analysis by form of the
+    baseline row (Hybrid, $N = 70$, $c_{bm} = 0.30$, 1,000 trials).') |>
+  kableExtra::kable_styling(font_size = 9)
+```
+
+# Further designs and stresses
+
+Each study fits the four analyses with the baseline row to the same
+trials in each setting, with 500 trials per setting and its own seed.
+The biomarker is predictive only.
+
+**Multiple crossover.** Eight occasions 2.5 weeks apart, blinded
+throughout. One path takes drug on occasions 1, 2, 5 and 6 and the other
+on 3, 4, 7 and 8. The settings are those of the base grid. The null
+rejection rates range from `r ext_rng(ext_null('mco'))`. At a 1-week
+half-life and $c_{bm} = 0.45$, the selected-half-life analysis exceeds
+the robust on/off analysis by `r ext_ps(mco_pick(mco_a4, 70))` at
+$N = 70$ and `r ext_ps(mco_pick(mco_a4, 35))` at $N = 35$. The
+known-half-life analysis gives `r ext_ps(mco_pick(mco_a3, 70))` and
+`r ext_ps(mco_pick(mco_a3, 35))`. At half-lives of 0 and 0.5 week the
+difference ranges from `r ext_drng(mco_short$difference)`. A version with
+the order randomized within each cycle has four paths. Its null rates
+range from `r ext_rng(ext_null('mco4'))`, slightly above the band at the
+upper end. At a 1-week half-life the gain is
+`r ext_ps(mco_pick(mco4_a4, 70))` at $N = 70$ and
+`r ext_ps(mco_pick(mco4_a4, 35))` at $N = 35$, not distinguishable from
+zero.
+
+**Dropout on the previous outcome.** The hazard of dropout rises with
+the worsening observed at the previous occasion. The patient-level rates
+are 10, 20 and 30 percent, in the Hybrid design at a half-life of 0.5
+week. The power of the
+robust on/off analysis at $N = 70$ is
+`r sprintf('%.3f', dr_a2$rejection[dr_a2$dropout_rate == 0.1])` at 10
+percent and `r sprintf('%.3f', dr_a2$rejection[dr_a2$dropout_rate == 0.3])`
+at 30 percent. The selected-half-life analysis differs from it by
+`r ext_drng(dr_a4$difference)` and the known-half-life analysis by
+`r ext_drng(dr_a3$difference)`. The null rates of the robust analyses
+range from `r ext_rng(ext_null('dropout', paste0('A', 2:4, 'b')))`.
+
+**Dropout on the treatment block.** In one variant responders leave
+during placebo blocks. In the other, non-responders leave during drug
+blocks. A responder has a low score at the previous occasion, and the
+strength is one logit unit per SD of that score. These trials come from
+a second implementation of the same process and are not paired with
+the others (Table \@ref(tab:tab-block-dropout)). The selected-half-life
+analysis differs from the robust on/off analysis by
+`r blk_d(blk_m[1], 'A4b')` in the first variant and
+`r blk_d(blk_m[2], 'A4b')` in the second. We did not compute paired
+standard errors. A single rate has an MCSE of up to 0.022.
+
+```{r tab-block-dropout, echo = FALSE}
+tab_blk <- blk_alt |>
+  filter(N == 70) |>
+  mutate(Mechanism = c(responders_off = 'Responders leave in placebo blocks',
+                       nonresponders_on = 'Non-responders leave in drug blocks')[mechanism],
+         Dropout = sprintf('%s percent', 100 * rate),
+         d = sprintf('%+.3f', A4b - A2b)) |>
+  arrange(desc(mechanism), rate) |>
+  transmute(Mechanism, Dropout, A1b = sprintf('%.3f', A1b),
+            A2b = sprintf('%.3f', A2b), A3b = sprintf('%.3f', A3b),
+            A4b = sprintf('%.3f', A4b), d)
+kable_r(tab_blk, booktabs = TRUE, escape = FALSE, linesep = '',
+  col.names = c('Mechanism', 'Dropout', an_cols(c('A1b', 'A2b', 'A3b', 'A4b')),
+                'Last minus robust on/off'),
+  caption = 'Power when dropout depends on the treatment block (Hybrid,
+    half-life 0.5 week, $N = 70$, $c_{bm} = 0.45$, 500 trials). The last
+    column is a difference of rates without a standard error.') |>
+  kableExtra::kable_styling(font_size = 7, latex_options = 'scale_down')
+```
+
+**Natural-course amplitude.** The amplitude of the natural course is
+multiplied by 0.5, 1 and 2 in four designs at $N = 70$,
+$c_{bm} = 0.45$ and a 1-week half-life. Within a design the power of the
+robust on/off analysis changes by at most
+`r sprintf('%.3f', max(nh_a2_span))`. The selected-half-life analysis
+exceeds it in Hybrid by
+`r ext_drng(nh_a4$difference[nh_a4$design == 'Hybrid'])` and in OL+BDC by
+`r ext_drng(nh_a4$difference[nh_a4$design == 'OLBDC'])`. In the
+crossover designs the differences range from
+`r ext_drng(nh_a4$difference[nh_a4$design %in% c('CO', 'MCO')])`. Table
+\@ref(tab:tab-extensions) gives the power in these studies.
+
+```{r tab-extensions, echo = FALSE}
+ext_lab <- c(CO = 'CO', OLBDC = 'OL+BDC', Hybrid = 'Hybrid', MCO = 'MCO')
+ext_w <- ext_c |>
+  filter(c_bm == 0.45, is.na(N) | N == 70) |>
+  filter(study %in% c('mco', 'nathist', 'dropout')) |>
+  select(study, cell_id, design, t1half, dropout_rate, tv_mult, analysis,
+         rejection) |>
+  pivot_wider(names_from = analysis, values_from = rejection)
+ext_d <- ext_p |>
+  filter(contrast == 'A4b - A2b', c_bm == 0.45) |>
+  transmute(study, cell_id, diff = sprintf('%+.3f (%.3f)', difference, se))
+tab_ext <- ext_w |>
+  left_join(ext_d, by = c('study', 'cell_id')) |>
+  mutate(Study = c(mco = 'Multiple crossover', nathist = 'Natural course',
+                   dropout = 'Dropout')[study],
+         Setting = case_when(
+           study == 'mco' ~ sprintf('half-life %s week%s', t1half,
+                                  ifelse(t1half == 1, '', 's')),
+           study == 'nathist' ~ sprintf('%s, amplitude %s', ext_lab[design],
+                                        tv_mult),
+           TRUE ~ sprintf('%s percent', 100 * dropout_rate)),
+         ord = case_when(study == 'mco' ~ 1, study == 'nathist' ~ 2,
+                         TRUE ~ 3),
+         dord = match(design, c('CO', 'OLBDC', 'Hybrid', 'MCO'))) |>
+  arrange(ord, dord, t1half, tv_mult, dropout_rate) |>
+  transmute(Study, Setting, A1b = sprintf('%.3f', A1b), A2b = sprintf('%.3f', A2b),
+            A3b = sprintf('%.3f', A3b), A4b = sprintf('%.3f', A4b), diff)
+kable_r(tab_ext, booktabs = TRUE, escape = FALSE, linesep = '',
+  col.names = c('Study', 'Setting', an_cols(c('A1b', 'A2b', 'A3b', 'A4b')),
+                'Last minus robust on/off'),
+  caption = 'Power in the further studies at $N = 70$ and $c_{bm} = 0.45$,
+    with the paired difference of the selected-half-life and robust
+    on/off analyses and its standard error. The natural-course study uses
+    a half-life of 1 week and the dropout study 0.5 week.') |>
+  kableExtra::kable_styling(font_size = 7, latex_options = 'scale_down')
+```
+
+```{r famco-rows, echo = FALSE}
+fc_rows <- do.call(rbind, lapply(split(fc, list(fc$design, fc$family),
+                                       drop = TRUE), function(d) {
+  n <- d[d$c_bm == 0, ]
+  a <- d[d$c_bm > 0, ]
+  data.frame(
+    Design = ifelse(d$design[1] == 'CO', 'Crossover', 'Multiple crossover'),
+    Family = as.character(d$family[1]),
+    A0b = fc_rng(n$A0b),
+    A2b = fc_rng(n$A2b),
+    A4b = fc_rng(n$A4b),
+    Power_A2b = fc_rng(a$A2b),
+    Gain = fc_drng(a$diff_a4_a2))
+}))
+fc_rows <- fc_rows[order(fc_rows$Design != 'Crossover',
+                         match(fc_rows$Family, levels(fc$family))), ]
+```
+
+**Scenario families on the crossover designs.** Families 2 to 4 were run
+on the crossover and the multiple crossover at $N = 35$ and 70 (Table
+\@ref(tab:tab-famco)). The random-intercept analysis is liberal in the
+crossover, at `r fc_rng(fc_n$A0b[fc_n$design == 'CO'])`, and close to
+nominal in the multiple crossover. The robust analyses range from
+`r fc_rng(c(fc_n$A2b, fc_n$A3b, fc_n$A4b))` over all null settings. The
+gain of the selected-half-life analysis over the robust on/off analysis
+ranges from `r fc_drng(fc_co$diff_a4_a2)` in the crossover and
+`r fc_drng(fc_mco$diff_a4_a2)` in the multiple crossover.
+
+```{r tab-famco, echo = FALSE}
+kable_r(
+  fc_rows[, c('Design', 'Family', 'A0b', 'A2b', 'A4b', 'Power_A2b', 'Gain')],
+  row.names = FALSE, booktabs = TRUE, linesep = '',
+  col.names = c('Design', 'Family', 'Random intercept, size',
+                'On/off robust, size', 'Weighted AIC, size',
+                'On/off robust, power', 'AIC minus robust'),
+  caption = paste('Scenario families on the crossover and the multiple',
+                  'crossover (500 trials per setting). Size is the null',
+                  'rejection rate. The last column is the paired',
+                  'difference in power. The MCSE of a rate is at most',
+                  '0.022.')) |>
+  kableExtra::kable_styling(font_size = 7, latex_options = 'scale_down')
+```
+
+# Sample size
+
+Figure \@ref(fig:fig-ss-curves) shows the power curves behind the
+sample-size table of the main text. Table \@ref(tab:ss-a2) gives the
+$N$ for the robust on/off analysis from the same runs.
+
+```{r fig-ss-curves, echo = FALSE, fig.cap = 'Power of the selected-half-life analysis (filled points, solid lines) and the robust on/off analysis (open points, dashed lines) against total $N$, by design (columns) and half-life (rows), for $c_{bm} \\in \\{0.2, 0.3, 0.4\\}$. Points are rejection rates (500 trials) with 2 $\\times$ the MCSE. Lines are the fitted probit curves in $c_{bm}\\sqrt{N}$. The horizontal line is 80 percent power.', out.width = '95%'}
+knitr::include_graphics('../../figures/02-sample-size-curves-published-row.png')
+```
+
+The curve model is an approximation. Fitting a separate curve for each
+$c_{bm}$ changes $N$ by a factor of
+`r sprintf('%.2f to %.2f', min(ss_sep$ratio), max(ss_sep$ratio))`. Of
+the `r nrow(ss_fit)` curves, `r sum(ss_fit$gof_p < 0.05)` failed a
+goodness-of-fit test at the 5 percent level. At most
+`r sprintf('%.1f', 100 * max(ss_cells$nonconv))` percent of the fits of a
+setting failed, and failed fits were dropped. Over the alternative
+settings at a 1-week half-life the mean $\kappa$ of the
+selected-half-life analysis is `r sprintf('%.2f', ss_k('A4b', 1))`,
+against `r sprintf('%.2f', ss_k('A2b', 1))` for the robust on/off
+analysis.
+
+```{r ss-a2, echo = FALSE}
+ss_tab_a2 <- ss_n80 |>
+  filter(analysis == 'A2b', c_bm %in% c(0.2, 0.3, 0.4)) |>
+  mutate(cell = sprintf('%s (%s--%s)', bigm(ceiling(N80)),
+                        bigm(ceiling(N80_lo)), bigm(ceiling(N80_hi))),
+         col = sprintf('%.1f', c_bm)) |>
+  select(design, t1half, col, cell) |>
+  pivot_wider(names_from = col, values_from = cell) |>
+  arrange(match(design, c('CO', 'OLBDC', 'Hybrid')), t1half) |>
+  mutate(design = design_lab[design], t1half = sprintf('%.1f', t1half))
+stopifnot(nrow(ss_tab_a2) == 9, !anyNA(ss_tab_a2))
+ss_tab_a2$design[duplicated(ss_tab_a2$design)] <- ''
+kable_r(ss_tab_a2, booktabs = TRUE, escape = FALSE, linesep = '',
+  col.names = c('Design', '$t_{1/2}$', '0.2', '0.3', '0.4'),
+  caption = 'Total $N$ for 80 percent power of the robust on/off analysis
+    at $\\alpha = 0.05$, with a 95 percent Monte Carlo interval, by design,
+    half-life (weeks) and $c_{bm}$. Same runs and curve model as the
+    sample-size table of the main text.') |>
+  kableExtra::add_header_above(c(' ' = 2, '$c_{bm}$' = 3),
                                escape = FALSE) |>
   kableExtra::kable_styling(font_size = 9)
 ```
+
+# Software and data
+
+The simulations ran in the project's Docker image, with the package set
+fixed by `renv.lock`, on several hosts. Results from different hosts
+are not draw-for-draw identical. The analyses use `nlme` for the mixed
+models, `clubSandwich` for the CR2 standard error, and `lme4` with
+`lmerTest` for the random-intercept analysis. No simulation runs while
+the manuscript renders. Stored summaries are under
+`analysis/data/carryover-sensitivity/published/` and the drivers under
+`analysis/scripts/carryover-sensitivity/` of the project repository.
+The fits with the baseline row regenerate each trial from its stored
+seed. Data files label the random-intercept, on/off, robust on/off,
+known-half-life and selected-half-life analyses with internal codes:
+E0, E1, E1cr2, E2cr2 and E7null\_cr2, or A0 to A4, or A0b to A4b. The
+README of the manuscript gives the crosswalk.
+
+# References
+
+::: {#refs}
+:::

@@ -102,6 +102,11 @@ shp <- c(A0b = 15, A1b = 1, A2b = 16, A3b = 16, A4b = 17)
 lty <- c(A0b = 'dotted', A1b = 'dashed', A2b = 'solid', A3b = 'solid',
          A4b = 'solid')
 dodge <- position_dodge(width = 0.06)
+## NAMES=1 (2026-12-16): descriptive analysis names in the legend.
+names_mode <- Sys.getenv('NAMES', '0') == '1'
+a_disp <- if (names_mode) c(A1b = 'On/off, model SE', A2b = 'On/off, robust SE',
+                            A3b = 'Weighted, true t\u00bd',
+                            A4b = 'Weighted, AIC t\u00bd') else waiver()
 
 p <- ggplot(d, aes(t1half, power, colour = Analysis, shape = Analysis,
                    linetype = Analysis, group = Analysis)) +
@@ -110,9 +115,9 @@ p <- ggplot(d, aes(t1half, power, colour = Analysis, shape = Analysis,
                 position = dodge, width = 0, linewidth = 0.3) +
   geom_point(position = dodge, size = 1.8, stroke = 0.7) +
   facet_wrap(~ design, nrow = 1) +
-  scale_colour_manual(values = cols) +
-  scale_shape_manual(values = shp) +
-  scale_linetype_manual(values = lty) +
+  scale_colour_manual(values = cols, labels = a_disp) +
+  scale_shape_manual(values = shp, labels = a_disp) +
+  scale_linetype_manual(values = lty, labels = a_disp) +
   scale_x_continuous(breaks = c(0, 0.5, 1)) +
   labs(x = 'Carryover half-life (weeks)', y = 'Power') +
   theme_bw(base_size = 10) +

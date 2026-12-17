@@ -75,13 +75,20 @@ size <- nl |>
             mcse = sqrt(0.05 * 0.95 / n), nonconv = mean(!converged),
             kappa = mean(std_error, na.rm = TRUE) / sd(estimate, na.rm = TRUE),
             .groups = 'drop')
-write.csv(n80, file.path(dat_dir, 'sample-size-baseline-n80.csv'), row.names = FALSE)
-write.csv(fits, file.path(dat_dir, 'sample-size-baseline-fit.csv'), row.names = FALSE)
-write.csv(sep, file.path(dat_dir, 'sample-size-baseline-sepcheck.csv'), row.names = FALSE)
-write.csv(size, file.path(dat_dir, 'sample-size-baseline-size.csv'), row.names = FALSE)
+## SS_OUT_DATA and SS_FIG_DIR redirect the outputs; NAMES=1 gives the
+## descriptive analysis names of paper 02 (2026-12-16).
+out_dat <- Sys.getenv('SS_OUT_DATA', dat_dir)
+fig_dir <- Sys.getenv('SS_FIG_DIR', 'analysis/figures')
+ss_lab <- if (Sys.getenv('NAMES', '0') == '1')
+  c(A2b = 'On/off, robust SE', A4b = 'Weighted, AIC t\u00bd') else
+  c(A2b = 'A2b', A4b = 'A4b')
+write.csv(n80, file.path(out_dat, 'sample-size-baseline-n80.csv'), row.names = FALSE)
+write.csv(fits, file.path(out_dat, 'sample-size-baseline-fit.csv'), row.names = FALSE)
+write.csv(sep, file.path(out_dat, 'sample-size-baseline-sepcheck.csv'), row.names = FALSE)
+write.csv(size, file.path(out_dat, 'sample-size-baseline-size.csv'), row.names = FALSE)
 write.csv(s |> select(cell_id, design, t1half, c_bm, N, analysis, n, reject,
                       nonconv, kappa),
-          file.path(dat_dir, 'sample-size-baseline-cells.csv'), row.names = FALSE)
+          file.path(out_dat, 'sample-size-baseline-cells.csv'), row.names = FALSE)
 
 design_lab <- c(CO = 'CO', OLBDC = 'OL+BDC', Hybrid = 'Hybrid')
 grid <- fits |> crossing(c_bm = c(0.2, 0.3, 0.4)) |>
@@ -104,14 +111,15 @@ g <- ggplot(lab(sp2), aes(N, reject, colour = c_bm, shape = analysis)) +
   scale_x_log10(breaks = c(30, 50, 100, 200, 500, 1000)) +
   scale_colour_manual(values = c('0.2' = '#D55E00', '0.3' = '#009E73',
                                  '0.4' = '#0072B2'), name = expression(c[bm])) +
-  scale_shape_manual(values = c(A2b = 1, A4b = 16), name = NULL) +
-  scale_linetype_manual(values = c(A2b = 'dashed', A4b = 'solid'), name = NULL) +
+  scale_shape_manual(values = c(A2b = 1, A4b = 16), labels = ss_lab, name = NULL) +
+  scale_linetype_manual(values = c(A2b = 'dashed', A4b = 'solid'),
+                        labels = ss_lab, name = NULL) +
   labs(x = 'Total sample size N (log scale)', y = 'Power') +
   theme_bw(base_size = 9) +
   theme(panel.grid.minor = element_blank(), legend.position = 'bottom',
         strip.background = element_rect(fill = 'grey92', colour = NA))
 for (ext in c('pdf', 'png')) {
-  ggsave(sprintf('analysis/figures/02-sample-size-curves-published-row.%s', ext),
+  ggsave(file.path(fig_dir, sprintf('02-sample-size-curves-published-row.%s', ext)),
          g, width = 6.5, height = 5.2, dpi = 300)
 }
 cat('N for 80 percent power (A4b):\n')

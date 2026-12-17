@@ -672,3 +672,126 @@ kref <- function(m) {
 ## null cells (A1b is not, so the CO power ranking is stated by value).
 stopifnot(all(abs(st3n(c('E1cr2', 'E2cr2', 'E7null_cr2')) - 0.05) <=
                 2 * sqrt(0.05 * 0.95 / 500)))
+
+## ---- Display names of the analyses (2026-12-16) ----
+## Paper 02 names the analyses descriptively. The keys A0b to A4b stay as
+## they are in every data object; these vectors are applied only to
+## column names, printed cells and captions.
+a_short <- c(A0b = 'Random intercept', A1b = 'On/off, model SE',
+             A2b = 'On/off, robust SE', A3b = 'Weighted, true $t_{1/2}$',
+             A4b = 'Weighted, AIC $t_{1/2}$')
+a_prose <- c(A0b = 'random-intercept analysis', A1b = 'on/off analysis',
+             A2b = 'robust on/off analysis',
+             A3b = 'known-half-life analysis',
+             A4b = 'selected-half-life analysis')
+
+## ---- Dropout settings of family 4 (moved from draft.Rmd, 2026-12-16) ----
+sD <- sgf |>
+  filter(sub == 'A1-dropout', dropout_per == 'patient') |>
+  mutate(Method = to_a(method))
+dn <- function(d, m, alt) d |>
+  filter(method == m, if (alt) c_bm > 0 else c_bm == 0)
+g10n <- dn(sD, 'E7null_cr2', FALSE); g10a <- dn(sD, 'E7null_cr2', TRUE)
+g1n <- dn(sD, 'E1', FALSE); g1a <- dn(sD, 'E1', TRUE)
+e0n <- dn(sD, 'E0', FALSE)
+vs <- function(x, y) x$reject - y$reject[match(x$cell_id, y$cell_id)]
+gap_g1 <- vs(g10a, g1a)
+in_band <- function(x) sum(x >= 0.031 & x <= 0.069)
+## Mean kappa at alternative cells by method and N, across the
+## patient-level dropout settings and the scenario grids.
+kap <- sgf |>
+  filter(c_bm > 0, sub %in% c('A1-dropout', 'B1-shape', 'B2-halflife', 'B4-rho'),
+         !(sub == 'A1-dropout' & dropout_per == 'occasion'),
+         method %in% c('E1cr2', 'E2cr2', 'E7null_cr2')) |>
+  group_by(method, N) |>
+  summarise(k = mean(kappa), kmin = min(kappa), .groups = 'drop')
+kp <- function(m, n, w = 'k') kap[[w]][kap$method == m & kap$N == n]
+
+## ---- Extension studies (moved from draft.Rmd, 2026-12-16) ----
+## The graded study is not part of the paper (decision D); its rows are
+## dropped here so that no pooled number includes them.
+ext_dir <- here::here(
+  'analysis/data/carryover-sensitivity/published/extensions-baseline')
+ext_c <- read.csv(file.path(ext_dir, 'summary-cells.csv'))
+ext_p <- read.csv(file.path(ext_dir, 'summary-paired.csv'))
+ext_c <- ext_c[ext_c$study != 'graded', ]
+ext_p <- ext_p[ext_p$study != 'graded', ]
+ext_p$contrast <- gsub('A([0-4])(?!b)', 'A\\1b', ext_p$contrast, perl = TRUE)
+ext_pair <- function(study, contrast, keep = function(d) rep(TRUE, nrow(d))) {
+  d <- ext_p[ext_p$study == study & ext_p$contrast == contrast &
+               ext_p$c_bm > 0, ]
+  d[keep(d), ]
+}
+ext_null <- function(study, analyses = paste0('A', 1:4, 'b')) {
+  ext_c$rejection[ext_c$study == study & ext_c$c_bm == 0 &
+                    ext_c$analysis %in% analyses]
+}
+ext_ps <- function(d) sprintf('%+.3f (%.3f)', d$difference, d$se)
+ext_rng <- function(x) sprintf('%.3f to %.3f', min(x), max(x))
+ext_drng <- function(x) sprintf('%+.3f to %+.3f', min(x), max(x))
+ext_size_all <- ext_c$rejection[ext_c$c_bm == 0 &
+                                  ext_c$analysis %in% paste0('A', 2:4, 'b')]
+mco_a4 <- ext_pair('mco', 'A4b - A2b')
+mco_a3 <- ext_pair('mco', 'A3b - A2b')
+mco_pick <- function(d, n) d[d$t1half == 1 & d$c_bm == 0.45 & d$N == n, ]
+mco4_a4 <- ext_pair('mco4', 'A4b - A2b')
+mco4_a3 <- ext_pair('mco4', 'A3b - A2b')
+mco_short <- mco_a4[mco_a4$t1half < 1, ]
+nh_a4 <- ext_pair('nathist', 'A4b - A2b')
+nh_pick <- function(dsg, mult) {
+  nh_a4[nh_a4$design == dsg & nh_a4$tv_mult == mult, ]
+}
+nh_a2 <- ext_c[ext_c$study == 'nathist' & ext_c$c_bm > 0 &
+                 ext_c$analysis == 'A2b', ]
+nh_a2_span <- tapply(nh_a2$rejection, nh_a2$design, function(x) diff(range(x)))
+nh_a2_at <- function(dsg, mult) {
+  nh_a2$rejection[nh_a2$design == dsg & nh_a2$tv_mult == mult]
+}
+ord_at <- function(m) {
+  d <- nh_a2[nh_a2$tv_mult == m, ]
+  names(sort(setNames(d$rejection, d$design), decreasing = TRUE))
+}
+stopifnot(
+  all(nh_a4$difference[nh_a4$design %in% c('Hybrid', 'OLBDC')] > 0),
+  identical(ord_at(0.5), c('MCO', 'CO', 'Hybrid', 'OLBDC')),
+  identical(ord_at(1), c('MCO', 'CO', 'Hybrid', 'OLBDC')),
+  identical(ord_at(2), c('MCO', 'Hybrid', 'CO', 'OLBDC')))
+dr_a4 <- ext_pair('dropout', 'A4b - A2b')
+dr_a3 <- ext_pair('dropout', 'A3b - A2b')
+dr_a2 <- ext_c[ext_c$study == 'dropout' & ext_c$c_bm > 0 &
+                 ext_c$N == 70 & ext_c$analysis == 'A2b', ]
+
+## Dropout that depends on the treatment block.
+blk <- read.csv(file.path(ext_dir, 'gxn1-block-dropout.csv'))
+stopifnot(nrow(blk) == 120L, all(blk$conv >= 0.99),
+          all(abs(blk$miss_series - blk$rate) < 0.01))
+blk_w <- blk |>
+  select(mechanism, rate, c_bm, N, analysis, rejection) |>
+  pivot_wider(names_from = analysis, values_from = rejection)
+blk_alt <- blk_w |> filter(c_bm > 0)
+blk_null <- blk_w |> filter(c_bm == 0)
+blk_m <- c('responders_off', 'nonresponders_on')
+blk_d <- function(m, a) {
+  x <- blk_alt[blk_alt$mechanism == m, ]
+  ext_drng(x[[a]] - x$A2b)
+}
+blk_p <- function(m, r) {
+  sprintf('%.3f', blk_alt$A2b[blk_alt$mechanism == m & blk_alt$N == 70 &
+                           blk_alt$rate == r])
+}
+
+## Scenario families on the crossover and the multiple crossover.
+fc <- read.csv(file.path(ext_dir, 'summary-famco.csv'))
+fc$family <- c(shape = 'Decay shape', halflife = 'Half-life',
+               rho = 'Serial correlation', dropout = 'Dropout')[fc$axis]
+fc$family <- factor(fc$family, levels = c('Decay shape', 'Half-life',
+                                          'Serial correlation', 'Dropout'))
+fc_rng <- function(x) sprintf('%.3f to %.3f', min(x), max(x))
+fc_drng <- function(x) sprintf('%+.3f to %+.3f', min(x), max(x))
+fc_a4 <- fc[fc$c_bm > 0, ]
+fc_n <- fc[fc$c_bm == 0, ]
+fc_co <- fc_a4[fc_a4$design == 'CO', ]
+fc_mco <- fc_a4[fc_a4$design == 'MCO', ]
+fc_mco_hl <- fc_mco[fc_mco$axis == 'halflife', ]
+fc_mco_hl_top <- fc_mco_hl[which.max(fc_mco_hl$diff_a4_a2), ]
+

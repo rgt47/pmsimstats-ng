@@ -83,6 +83,14 @@ d <- s |>
             spec = factor(to_a(method), levels = rev(setdiff(a_order, 'A0b'))),
             power = reject)
 stopifnot(!anyNA(d$spec))
+## NAMES=1 (2026-12-16): descriptive analysis names and plain titles.
+names_mode <- Sys.getenv('NAMES', '0') == '1'
+if (names_mode) {
+  a_disp <- c(A1b = 'On/off, model SE', A2b = 'On/off, robust SE',
+              A3b = 'Weighted, true t\u00bd', A4b = 'Weighted, AIC t\u00bd')
+  d$spec <- factor(unname(a_disp[as.character(d$spec)]),
+                   levels = rev(unname(a_disp)))
+}
 
 fill_scale <- scale_fill_gradientn(
   colours = rev(RColorBrewer::brewer.pal(11, 'RdYlBu')),
@@ -108,9 +116,11 @@ heat <- function(dd, x_var, x_lab, title) {
 fig_dir <- Sys.getenv('HEATMAP_FIG_DIR', file.path(root, 'analysis/figures'))
 
 p_a <- heat(d |> filter(panel == 'A'), 'c_bm',
-  expression('Biomarker moderation ('*c[bm]*')'),
-  expression('A: Power by design, analysis and biomarker effect'~
-             (t['1/2']==1.0)))
+  if (names_mode) expression('Biomarker-response correlation ('*c[bm]*')') else
+    expression('Biomarker moderation ('*c[bm]*')'),
+  if (names_mode) NULL else
+    expression('A: Power by design, analysis and biomarker effect'~
+               (t['1/2']==1.0)))
 ggsave(file.path(fig_dir, paste0(p02_fig('02-heatmap-ladder-a'), if (row_mode) '-row', '.pdf')), p_a,
        width = 7.0, height = 4.4)
 
@@ -120,7 +130,8 @@ d_b <- bind_rows(d |> filter(panel == 'B'),
                  d |> filter(panel == 'A', c_bm == 0.45))
 p_b <- heat(d_b, 't1half',
   expression('Carryover half-life ('*t['1/2']*', weeks)'),
-  expression('B: Power by design, analysis and half-life'~
-             (c[bm]==0.45)))
+  if (names_mode) NULL else
+    expression('B: Power by design, analysis and half-life'~
+               (c[bm]==0.45)))
 ggsave(file.path(fig_dir, paste0(p02_fig('02-heatmap-ladder-b'), if (row_mode) '-row', '.pdf')), p_b,
        width = 7.0, height = 4.4)

@@ -176,6 +176,25 @@ if (pred) {
   fam_labels['1'] <- '1 Base grid'
   fam_labels['S'] <- 'S Independent-seed Hybrid'
 }
+## LADDER_NAMES=1 (2026-12-16): paper 02 names the analyses descriptively
+## and the families by their stress. Figures only; the CSV files keep
+## their codes and labels.
+names_mode <- pred && Sys.getenv('LADDER_NAMES', '0') == '1'
+if (names_mode) {
+  fam_labels['2'] <- '2 Half-life and shape'
+  fam_labels['3'] <- '3 Serial correlation'
+}
+a_fig_lab <- c(E0 = 'Random\nintercept', G1 = 'On/off,\nmodel SE',
+               G6 = 'On/off,\nrobust SE', G8 = 'Weighted,\ntrue t\u00bd',
+               G10 = 'Weighted,\nAIC t\u00bd')
+a_leg_lab <- gsub('\n', ' ', a_fig_lab)
+disp_x <- function(a) if (names_mode) unname(a_fig_lab[a]) else to_a(a)
+disp_leg <- function(a) if (names_mode) unname(a_leg_lab[a]) else to_a(a)
+part_text <- if (names_mode) c('On/off\ndrug term',
+                               'Exposure-\nweighted term') else
+  c('Part 1', 'Part 2')
+con_text <- if (names_mode) 'AIC minus\nrobust' else
+  'A4b vs\nA2b'
 fam_out <- function(f) {
   f <- as.character(f)
   if (pred) replace(f, f == '7', '5') else f
@@ -979,8 +998,8 @@ x_labs <- analysis_meta |>
   filter(analysis %in% names(x_pos)) |>
   mutate(label = c('G8-0.25' = 'G8 0.25 wk', 'G8-1' = 'G8 1 wk')[analysis] |>
            coalesce(label))
-if (pred) x_labs <- x_labs |> mutate(label = to_a(analysis))
-analysis_disp <- if (pred) set_names(to_a(short_list), short_list) else
+if (pred) x_labs <- x_labs |> mutate(label = disp_x(analysis))
+analysis_disp <- if (pred) set_names(disp_leg(short_list), short_list) else
   set_names(analysis_meta$label, analysis_meta$analysis)
 
 fig_theme <- theme_classic(base_size = 7.5) +
@@ -1043,7 +1062,7 @@ part_labels <- function(y, vjust, panel = NULL, keep = part_fams) {
   d <- tibble(family = rep(fams, 2),
               x = rep(c(mean(x_pos[c('G1', 'G6')]),
                         mean(x_pos[c('G8', 'G10')])), each = length(fams)),
-              label = rep(c('Part 1', 'Part 2'), each = length(fams)), y = y)
+              label = rep(part_text, each = length(fams)), y = y)
   if (!is.null(panel)) d$panel <- panel
   geom_text(data = d, aes(x = x, y = y, label = label), vjust = vjust,
             size = 2.3, fontface = 'italic', colour = 'grey30',
@@ -1060,11 +1079,15 @@ fig1 <- ggplot(fig1_data, aes(x, value)) +
   geom_hline(yintercept = alpha_level, linewidth = 0.3, colour = 'grey40') +
   gap_line(gap_x) +
   part_line() +
-  part_labels(0, -0.6) +
+  (if (names_mode) part_labels(0.09, 1.1) else part_labels(0, -0.6)) +
   point_layers() +
   x_scale +
-  scale_y_continuous(limits = c(0, NA), breaks = seq(0, 0.2, 0.05),
-                     expand = expansion(mult = c(0, 0.05))) +
+  (if (names_mode)
+    scale_y_continuous(limits = c(0.02, 0.09), breaks = seq(0.02, 0.08, 0.01),
+                       expand = expansion(mult = c(0, 0)))
+  else
+    scale_y_continuous(limits = c(0, NA), breaks = seq(0, 0.2, 0.05),
+                       expand = expansion(mult = c(0, 0.05)))) +
   facet_wrap(~family, ncol = 4) +
   labs(x = NULL, y = 'Null rejection rate') +
   fig_theme
@@ -1081,7 +1104,8 @@ no_power <- if (pred) 'E0' else character(0)
 x_con <- max(x_pos) + 1
 x_scale2 <- scale_x_continuous(
   breaks = c(unname(x_pos[setdiff(x_labs$analysis, no_power)]), x_con),
-  labels = c(x_labs$label[!x_labs$analysis %in% no_power], 'A4b vs\nA2b'),
+  labels = c(if (names_mode) rep('', sum(!x_labs$analysis %in% no_power)) else
+               x_labs$label[!x_labs$analysis %in% no_power], con_text),
   expand = expansion(add = 0.5))
 
 fig2_power <- pooled |>
@@ -1144,7 +1168,7 @@ part_brackets <- function(keep) {
   y0 <- ch$lo - 0.22 * r
   pf <- factor('Change from previous analysis', levels = levels(fig2_lims$panel))
   spans <- tibble(
-    label = c('Part 1', 'Part 2'),
+    label = if (names_mode) c('On/off', 'Weighted') else part_text,
     x0 = c(x_pos[['G1']], x_pos[['G8']]) - 0.4,
     x1 = c(x_pos[['G6']], x_pos[['G10']]) + 0.4)
   d <- tidyr::crossing(family = factor(keep, levels = keep), spans) |>
@@ -1167,7 +1191,7 @@ fig2_blank <- bind_rows(
   mutate(x = unname(x_pos['G8']))
 ## Legend: the analyses drawn in the power figure, with display labels.
 fig2_breaks <- if (pred) setdiff(short_list, no_power) else waiver()
-fig2_labels <- if (pred) to_a(fig2_breaks) else waiver()
+fig2_labels <- if (pred) disp_leg(fig2_breaks) else waiver()
 
 fig2_block <- function(fams, show_strip_y = TRUE) {
   fl <- unname(fam_labels[fams])

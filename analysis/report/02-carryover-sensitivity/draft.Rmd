@@ -162,9 +162,8 @@ model. The two values of $c_{bm}$ correspond to interactions of
 **Conclusions.** For a Hybrid trial with a biomarker known to be
 predictive only, the selected-half-life analysis appears to be a
 correctly sized test under this process at $N = 35$ and 70. At
-$N = 300$ and 600 it was slightly liberal in the two designs with a
-discontinuation phase, with rejection rates up to
-`r f3(max(ssnull$reject[ssnull$analysis == 'A4b']))`. It needs no
+$N = 300$ and 600 it rejected the null at
+`r f3(ssn_rng('A4b')[1])` to `r f3(ssn_rng('A4b')[2])`. It needs no
 half-life. Its standard error is somewhat too small when an
 interaction exists. Its 95 percent interval covered at about
 `r f3(cov_g('A4b', '1', 'mean_cov_lower'))` in the base grid. It is
@@ -217,9 +216,6 @@ standard error. Power falls for both reasons. Under the null there is no
 interaction at any level of residual exposure, so the coding has
 nothing to distort. We therefore expect carryover to be a question of
 power rather than of size, and we check size in every scenario.
-<!-- pending: null rerun. The direct comparison of size at half-lives
-of 0 and 1 week is the N = 300 and 600 null run (independent review
-2026-12-17, item 4). -->
 
 
 Trials of the average treatment effect handle carryover by a washout
@@ -584,6 +580,9 @@ $\rho = 0.9$ the value 0.45 is infeasible. Family 4, dropout, imposes
 monotone dropout on 10, 20 or 30 percent of patients
 ($c_{bm} \in \{0, 0.45\}$). Dropout is completely at random or rises
 with the baseline severity rank. The supplement gives the hazards.
+Family 4 has a separate seed for each setting and 1,000 trials per
+setting. In the other families, settings at the same design and $N$
+within a run share random-number streams.
 
 ```{r tab-families, echo = FALSE}
 tab_fam <- tibble::tribble(
@@ -591,7 +590,7 @@ tab_fam <- tibble::tribble(
   '1, base grid', 'Three designs, $N \\in \\{35, 70\\}$; $c_{bm} \\in \\{0, 0.30, 0.45\\}$ at $t_{1/2} = 1$ week, and $t_{1/2} \\in \\{0, 0.5\\}$ weeks at $c_{bm} = 0.45$', '500',
   '2, half-life and decay shape', 'True half-life 0.2, 2 or 4 weeks; Weibull decay with $k \\in \\{0.5, 2\\}$ analyzed as exponential', '500',
   '3, serial correlation', '$\\rho \\in \\{0.5, 0.9\\}$', '500',
-  '4, dropout', 'Monotone dropout of 10 to 30 percent of patients, completely at random or by baseline severity', '500'
+  '4, dropout', 'Monotone dropout of 10 to 30 percent of patients, completely at random or by baseline severity', '1,000'
 )
 kable_r(tab_fam, booktabs = TRUE, escape = FALSE, linesep = '',
   caption = 'The four scenario families. Trials are per setting. The
@@ -610,7 +609,9 @@ $c_{bm}\sqrt{N}$, fitted by binomial maximum likelihood and inverted at
 0.8. One curve serves all three values of $c_{bm}$. The required $N$
 is therefore exactly proportional to $1/c_{bm}^2$ by construction of the
 curve, not by separate simulation. A second run checks size at
-$N = 300$ and 600 at $c_{bm} = 0$ and $t_{1/2} \in \{0, 1\}$ week.
+$N = 300$ and 600 at $c_{bm} = 0$ and $t_{1/2} \in \{0, 1\}$ week. It
+has a separate seed for each setting, with 1,000 trials per crossover
+setting and 2,000 per OL+BDC and Hybrid setting.
 
 **Further runs.** Each of the following uses its own seed, 500 trials
 per setting unless stated, and fits every analysis to the same trials.
@@ -638,11 +639,13 @@ coverage of the nominal 95 percent interval and the non-convergence rate. Each
 measure carries its Monte Carlo standard error (MCSE). A value of
 $\kappa$ above one means a
 conservative test. With 500 trials per setting the MCSE of power is at
-most 0.022. The two-MCSE band $[0.031, 0.069]$ checks for gross
-inflation only. Claims about size rest on pooled rates and paired
+most 0.022. The two-MCSE band is $[0.031, 0.069]$ at 500 trials,
+$[0.036, 0.064]$ at 1,000 and $[0.040, 0.060]$ at 2,000. It checks for
+gross inflation only. Claims about size rest on pooled rates and paired
 contrasts. Paired standard errors come from the per-trial rejection
-indicators. Settings at the same design and $N$ within a run share
-random-number streams, so counts of settings in a band are not
+indicators. Outside family 4 and the large-$N$ null run, settings at
+the same design and $N$ within a run share random-number streams, so
+counts of settings in a band are not
 independent. Of the
 `r format(sum(row_all$method == 'E7null_cr2'), big.mark = ',')`
 selected-half-life fits,
@@ -768,23 +771,29 @@ kable_r(A_rows, booktabs = TRUE, escape = FALSE, linesep = '',
   kableExtra::kable_styling(font_size = 8, latex_options = 'scale_down')
 ```
 
-<!-- pending: null rerun -->
+```{r large-n-checks, include = FALSE}
+stopifnot(abs(ss_t_diff('all')[['diff']]) < 2 * ss_t_diff('all')[['se']],
+          abs(ss_t_diff('Hybrid')[['diff']]) <
+            2 * ss_t_diff('Hybrid')[['se']],
+          nrow(ssn_out('A4b')) == 0, nrow(ssn_out('A3b')) == 0,
+          nrow(ssn_out('A2b')) == 1,
+          ssn_out('A2b')$design == 'OLBDC', ssn_out('A2b')$N == 600,
+          ssn_out('A2b')$t1half == 1)
+```
+
 A required $N$ is useful only if the test keeps its size at that $N$.
-We therefore checked the robust on/off, known-half-life and
-selected-half-life analyses at $N = 300$ and 600 under the null, in 12
-settings of 500 trials each (Table S10). The two-MCSE band is
-$[`r ssnull_band[1]`, `r ssnull_band[2]`]$. In the crossover design all
-three analyses reject within the band. Over all 12 settings the
-selected-half-life analysis rejects at `r f3(ssn_rng('A4b')[1])` to
-`r f3(ssn_rng('A4b')[2])`. It is outside the band in
-`r nrow(ssn_out('A4b'))` settings, both in OL+BDC with a 1-week
-half-life. The robust on/off analysis is outside the band in
-`r nrow(ssn_out('A2b'))` settings and the known-half-life analysis in
-`r nrow(ssn_out('A3b'))`, all in the Hybrid or OL+BDC design. The
-highest rate is `r f3(max(ssnull$reject[ssnull$analysis == 'A4b']))`,
-in OL+BDC at $N = 600$ with a 1-week half-life. The test is therefore
-slightly liberal in the two designs with a discontinuation phase at
-these larger samples. We did not check $N$ above 600.
+We therefore checked the analyses at $N = 300$ and 600 under the null,
+in 12 settings with 1,000 trials per crossover setting and 2,000 per
+OL+BDC and Hybrid setting (Table S10). The selected-half-life analysis
+rejects at `r f3(ssn_rng('A4b')[1])` to `r f3(ssn_rng('A4b')[2])`,
+inside the two-MCSE band of every setting. So does the known-half-life
+analysis, at `r f3(ssn_rng('A3b')[1])` to `r f3(ssn_rng('A3b')[2])`.
+The robust on/off analysis rejects at `r f3(ssn_rng('A2b')[1])` to
+`r f3(ssn_rng('A2b')[2])`. Its one value above the band,
+`r f3(ssn_out('A2b')$reject)`, is in OL+BDC at $N = 600$ with a 1-week
+half-life. The on/off analysis with the model-based standard error
+rejects at `r f3(ssn_rng('A1b')[1])` to `r f3(ssn_rng('A1b')[2])`. No
+fit failed. We did not check $N$ above 600.
 
 ## Power from modeling carryover {#sec-power}
 
@@ -1153,28 +1162,39 @@ known-half-life analysis.
 
 ### Dropout {#sec-dropout}
 
-<!-- pending: null rerun -->
+```{r dropout-checks, include = FALSE}
+b1k <- band_n(1000)
+g10n_hi <- g10n[g10n$reject > b1k[2], ]
+stopifnot(nrow(g10n_hi) == 1, g10n_hi$dropout_mech == 'MAR',
+          g10n_hi$N == 70, abs(g10n_hi$dropout_rate - 0.3) < 1e-8)
+```
 
 Family 4 imposes monotone dropout on 10, 20 and 30 percent of patients.
 Dropout is either completely at random or a function of the baseline
-severity rank. The family runs at $N \in \{35, 70\}$ and 500 trials per
-setting (Table S9). We did not run dropout that depends on the
-previous outcome or on the current outcome in this family. The results
-below do not extend to those mechanisms.
+severity rank. The family runs at $N \in \{35, 70\}$ with 1,000 trials
+per setting (Table S9), so the two-MCSE band is
+$[`r f3(b1k[1])`, `r f3(b1k[2])`]$. We did not run dropout that depends
+on the previous outcome or on the current outcome in this family. The
+results below do not extend to those mechanisms.
 
 The selected-half-life analysis has Type I error from
 `r fmt3(min(g10n$reject))` to `r fmt3(max(g10n$reject))`. It is inside
-the band at `r in_band(g10n$reject)` of the 12 null settings. No setting
-is above the band. The random-intercept analysis ranges from
+the band at `r sum(g10n$reject >= b1k[1] & g10n$reject <= b1k[2])` of
+the 12 null settings. The one value above it,
+`r fmt3(g10n_hi$reject)`, is at 30 percent dropout dependent on
+severity at $N = 70$. The random-intercept analysis ranges from
 `r fmt3(min(e0n$reject))` to `r fmt3(max(e0n$reject))`. It is above the
-band at `r sum(e0n$reject > 0.069)` of the 12 settings. The on/off
-analysis is below the band at `r sum(g1n$reject < 0.031)` of the 12
-settings (`r fmt3(min(g1n$reject))` to `r fmt3(max(g1n$reject))`), as it
-was without dropout. At the alternative, the power of the
-selected-half-life analysis minus that of the on/off analysis ranges
-from `r fmt3(min(gap_g1))` to `r fmt3(max(gap_g1))`. The
-selected-half-life analysis is the more powerful at
-`r sum(gap_g1 > 0)` of 12 settings. Dropout costs a similar absolute
+band at `r sum(e0n$reject > b1k[2])` of the 12 settings. The on/off
+analysis ranges from `r fmt3(min(g1n$reject))` to
+`r fmt3(max(g1n$reject))` and is below the band at
+`r sum(g1n$reject < b1k[1])`. At the alternative, the selected-half-life
+analysis exceeds the robust on/off analysis at
+`r sum(dr_gain$gain > 0)` of the 12 settings, by
+`r sprintf('%+.1f', 100 * min(dr_gain$gain))` to
+`r sprintf('%+.1f', 100 * max(dr_gain$gain))` points (paired SE at most
+`r sprintf('%.1f', 100 * max(dr_gain$se))`). Pooled over the settings
+the gain is `r sprintf('%+.1f', 100 * dr_pool[['gain']])` points (SE
+`r sprintf('%.1f', 100 * dr_pool[['se']])`). Dropout costs a similar absolute
 amount of power at both sample sizes. In relative terms it costs a
 larger share at $N = 35$. At $N = 35$ the power of the
 selected-half-life analysis falls from
@@ -1313,8 +1333,17 @@ Carryover costs this interaction test power. The loss depends on the
 design. It is large in the two designs with a discontinuation phase
 and small under the crossover design. We expect it not to cost size,
 because under the null there is no interaction for the drug term to
-distort. The base grid does not test this directly, since its null
-settings all have a 1-week half-life. Size depends on the standard
+distort. The base grid does not test this, since its null settings all
+have a 1-week half-life. The large-$N$ null run does. There the
+selected-half-life analysis rejects at
+`r f3(ss_t_diff('all')[['r0']])` without carryover and
+`r f3(ss_t_diff('all')[['r1']])` at a 1-week half-life, a difference of
+`r sprintf('%+.3f', ss_t_diff('all')[['diff']])` (SE
+`r f3(ss_t_diff('all')[['se']])`). Under Hybrid the difference is
+`r sprintf('%+.3f', ss_t_diff('Hybrid')[['diff']])` (SE
+`r f3(ss_t_diff('Hybrid')[['se']])`). Neither is twice its standard
+error, but a small increase in size with carryover is not excluded.
+Size depends on the standard
 error. In the two designs with a discontinuation phase the model-based
 standard error of the mixed model is too large, and its test is
 conservative. The robust standard error
@@ -1343,8 +1372,6 @@ drug-response mean on drug only, the on/off term would be correctly
 specified. We did not run that encoding with the baseline row.
 
 ## The recommended analysis {#sec-recommend}
-
-<!-- pending: null rerun -->
 
 ```{r rec-helpers, include = FALSE}
 rec_gain <- function(d) cell_pw(d, 'G10') - cell_pw(d, 'G6')
@@ -1474,8 +1501,9 @@ analyses do not include. Dropout on the current outcome was not
 simulated.
 
 **Simulation conventions.** Each scenario family has one alternative
-effect size per scenario. Settings within a run share random-number
-streams, and comparisons across runs are unpaired. The calibration ratio
+effect size per scenario. Outside family 4 and the large-$N$ null run,
+settings within a run share random-number streams. Comparisons across
+runs are unpaired. The calibration ratio
 uses the mean of the standard errors, which lowers it slightly
 (supplement). The families vary one factor at a time and can miss
 interactions between factors.
@@ -1501,8 +1529,6 @@ series [@percha2019], methods for combining N-of-1 trials
 as we have found, tests a biomarker interaction under carryover.
 
 # Conclusions {#sec-conclusions}
-
-<!-- pending: null rerun -->
 
 1. **Do not use the random-intercept analysis as is.** It is liberal in
    every design, from `r rngf(e0_d('Hybrid'))` at the null under Hybrid
@@ -1568,12 +1594,9 @@ as we have found, tests a biomarker interaction under carryover.
    to 30 percent of patients, completely at random or dependent on
    baseline severity. Heavier missingness costs every analysis power.
    The analysis should therefore be accompanied by an effort to retain
-   patients.
-   <!-- pending: null rerun. The dropout comparison with the robust
-   on/off analysis is restated from the rerun. The earlier claim, an
-   advantage in all but one setting, is withdrawn: the stored runs put
-   it behind in 8 of 12 dropout settings (independent review,
-   Section 6, item 2). -->
+   patients. Under dropout its gain over the robust on/off analysis was
+   `r sprintf('%+.1f', 100 * dr_pool[['gain']])` points pooled over the
+   12 settings (SE `r sprintf('%.1f', 100 * dr_pool[['se']])`).
 
 6. **A biomarker of unknown role.** Whether a candidate biomarker is
    also prognostic is rarely known before a trial and is hard to test
@@ -1595,10 +1618,9 @@ as we have found, tests a biomarker interaction under carryover.
    `r ceiling(ssN('published', 'Hybrid', 1, 0.2))` patients at
    $c_{bm}$ = 0.4, 0.3 and 0.2. The robust on/off analysis needs about
    `r ssr('Hybrid', 1)` percent more (Table \@ref(tab:tab-sample-size)).
-   The selected-half-life analysis held its size at $N = 35$ and 70. At
-   $N = 300$ and 600 it was slightly liberal in the two designs with a
-   discontinuation phase, with rejection rates up to
-   `r f3(max(ssnull$reject[ssnull$analysis == 'A4b']))`.
+   The selected-half-life analysis held its size at $N = 35$ and 70,
+   and at $N = 300$ and 600, where it rejected at
+   `r f3(ssn_rng('A4b')[1])` to `r f3(ssn_rng('A4b')[2])`.
 8. **Limits.** The recommendation is conditional on the correlation
    encoding, on the parameter values of Table \@ref(tab:tab-params), on
    scenario families that vary only the Hybrid design and on a

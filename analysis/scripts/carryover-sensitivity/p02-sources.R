@@ -108,3 +108,33 @@ p02_gapfill_all <- function() {
     a
   }))
 }
+
+## Per-trial fits with the baseline row (A0b to A3b, and A5 for A4b),
+## from scripts 75 and 59, with family 4 taken from the null rerun with
+## a separate seed per setting (script 91, set a, 1,000 trials per
+## setting; 2026-12-17). The stored family 4 runs seeded replicate r of
+## every setting alike, so their settings shared complete data. Every
+## reader of the with-row fits goes through here, so no family 4 setting
+## can come from the stored run in one place and the rerun in another.
+## Set `rerun = FALSE` for the stored fits.
+p02_row_fits <- function(rerun = TRUE, a1 = TRUE) {
+  root <- file.path(p02_cs(), 'published')
+  parts <- c('ladder-baseline', if (a1) 'ladder-baseline-a1', 'a5-baseline')
+  row_m <- c('A0b', 'A1b', 'A2b', 'A3b', 'A5')
+  stored <- dplyr::bind_rows(lapply(parts, function(p)
+    readRDS(file.path(root, p, 'all.rds'))))
+  if (!rerun) return(stored)
+  r <- readRDS(file.path(root, 'null-rerun-separate-seeds', 'all.rds'))
+  r <- r[r$set == 'a', ]
+  if (!a1) r <- r[r$method != 'A1b', ]
+  f4 <- data.frame(
+    source = 'gf', cell_id = r$stored_id, rep = r$rep,
+    method = ifelse(r$method == 'A4b', 'A5', r$method), h = r$h,
+    estimate = r$estimate, std_error = r$std_error, p_value = r$p_value,
+    converged = r$converged, family = '4', sub = 'A1-dropout',
+    N = r$N, c_bm = r$c_bm, design = r$design)
+  drop <- stored$family %in% '4' & stored$method %in% row_m
+  stopifnot(setequal(unique(f4$cell_id), unique(stored$cell_id[drop])),
+            length(unique(f4$cell_id)) == 24L)
+  dplyr::bind_rows(stored[!drop, ], f4)
+}

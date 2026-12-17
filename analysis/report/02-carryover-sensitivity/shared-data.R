@@ -278,10 +278,9 @@ rvA <- rv_read('A', 'summary')
 row_code <- c(A0b = 'E0', A1b = 'E1', A2b = 'E1cr2', A3b = 'E2cr2',
               A5 = 'E7null_cr2')
 row_dir <- here::here('analysis/data/carryover-sensitivity/published')
-row_all <- bind_rows(
-  readRDS(file.path(row_dir, 'ladder-baseline/all.rds')),
-  readRDS(file.path(row_dir, 'ladder-baseline-a1/all.rds')),
-  readRDS(file.path(row_dir, 'a5-baseline/all.rds'))) |>
+## Family 4 comes from the null rerun (script 91, set a): see
+## p02_row_fits() in p02-sources.R.
+row_all <- p02_row_fits() |>
   filter(method %in% names(row_code), source != 'rvS') |>
   mutate(method = unname(row_code[method]),
          valid = converged & !is.na(p_value))
@@ -619,16 +618,67 @@ cov_g <- function(a, g, w, n = NA) {
 ## stored per-replicate output (families 1 to 4).
 k_g10_min <- min(cov_cells$kappa[cov_cells$analysis == 'A4b'])
 
-## Size at the large N of the sample-size table (ssnull, 500 trials per
-## cell; two-MCSE band [0.031, 0.069]).
-ssnull <- read.csv(file.path(ss_dir, 'sample-size-baseline-size.csv')) |>
-  filter(analysis %in% c('A2b', 'A3b', 'A4b'))
-ssnull_band <- c(0.031, 0.069)
-stopifnot(nrow(ssnull) == 36L, all(ssnull$n >= 450L))
+## Size at N = 300 and 600 from the null rerun with a separate seed per
+## setting (script 91, set b; 1,000 trials per CO setting and 2,000 per
+## OL+BDC and Hybrid setting). The stored run of script 79 (--study
+## ssnull, 500 trials per setting) is superseded. The two-MCSE band of
+## each row is 0.05 +/- 2 sqrt(0.05 x 0.95 / n).
+nr_dir <- file.path(row_dir, 'null-rerun-separate-seeds')
+nr_set <- read.csv(file.path(nr_dir, 'null-rerun-per-setting.csv'),
+                   stringsAsFactors = FALSE)
+ssnull <- nr_set |>
+  filter(set == 'b', method %in% c('A1b', 'A2b', 'A3b', 'A4b')) |>
+  transmute(design, N, t1half, analysis = method, n = n_valid,
+            n_nonconv, reject,
+            lo = 0.05 - 2 * sqrt(0.05 * 0.95 / n),
+            hi = 0.05 + 2 * sqrt(0.05 * 0.95 / n))
+stopifnot(nrow(ssnull) == 48L, all(ssnull$n_nonconv == 0),
+          all(ssnull$n == ifelse(ssnull$design == 'CO', 1000, 2000)))
 ssn_rng <- function(a, w = 'reject') range(ssnull[[w]][ssnull$analysis == a])
 ssn_out <- function(a) ssnull[ssnull$analysis == a &
-                                (ssnull$reject < ssnull_band[1] |
-                                   ssnull$reject > ssnull_band[2]), ]
+                                (ssnull$reject < ssnull$lo |
+                                   ssnull$reject > ssnull$hi), ]
+## Selected-half-life size at t1/2 = 0 against 1 week, paired by design
+## and N (independent trials), by design and pooled with trial weights.
+ss_t <- ssnull |>
+  filter(analysis == 'A4b') |>
+  group_by(design, t1half) |>
+  summarise(k = sum(reject * n), n = sum(n), .groups = 'drop') |>
+  bind_rows(ssnull |> filter(analysis == 'A4b') |> group_by(t1half) |>
+              summarise(design = 'all', k = sum(reject * n), n = sum(n),
+                        .groups = 'drop')) |>
+  mutate(rate = k / n)
+ss_t_diff <- function(d) {
+  x <- ss_t[ss_t$design == d, ]
+  stopifnot(nrow(x) == 2)
+  r0 <- x$rate[x$t1half == 0]; r1 <- x$rate[x$t1half == 1]
+  se <- sqrt(r0 * (1 - r0) / x$n[x$t1half == 0] +
+               r1 * (1 - r1) / x$n[x$t1half == 1])
+  c(r0 = r0, r1 = r1, diff = r1 - r0, se = se)
+}
+## Dropout settings of family 4 from the rerun (set a, 1,000 trials).
+nr_a <- nr_set |> filter(set == 'a')
+stopifnot(nrow(nr_a) == 120L, all(nr_a$n_trials == 1000))
+## Two-MCSE band at n trials.
+band_n <- function(n) 0.05 + c(-2, 2) * sqrt(0.05 * 0.95 / n)
+## Paired gain of A4b over A2b in the dropout settings (per setting and
+## pooled; the settings have separate seeds, so the pooled SE treats
+## them as independent).
+dr_trial <- row_all |>
+  filter(source == 'gf', grepl('^drop-.*-pt$', cell_id), c_bm > 0,
+         method %in% c('E1cr2', 'E7null_cr2')) |>
+  mutate(rej = ifelse(valid, as.numeric(p_value < 0.05), NA_real_)) |>
+  select(cell_id, rep, method, rej) |>
+  pivot_wider(names_from = method, values_from = rej) |>
+  mutate(d = E7null_cr2 - E1cr2) |>
+  filter(!is.na(d))
+dr_gain <- dr_trial |>
+  group_by(cell_id) |>
+  summarise(n = n(), gain = mean(d), se = sd(d) / sqrt(n()),
+            .groups = 'drop')
+dr_pool <- c(gain = mean(dr_trial$d),
+             se = sqrt(sum(dr_gain$se^2 * dr_gain$n^2)) / sum(dr_gain$n))
+stopifnot(nrow(dr_gain) == 12L, all(dr_gain$n >= 995))
 ## Calibration of A4b under the alternative in the sample-size runs.
 ss_alt_k <- ss_cells[ss_cells$c_bm > 0, ]
 ss_k <- function(m, h) mean(ss_alt_k$kappa[ss_alt_k$analysis == m &

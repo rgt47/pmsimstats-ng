@@ -417,8 +417,8 @@ if (row_mode) {
   rd_row <- function(p) readRDS(file.path(data_dir, 'published', p, 'all.rds'))
   row_code <- c(A0b = 'E0', A1b = 'G1', A2b = 'G6', A3b = 'G8', A5 = 'G10')
   gf_jobs_row <- gf_def |> distinct(cell_id, job)
-  reps <- bind_rows(rd_row('ladder-baseline'), rd_row('ladder-baseline-a1'),
-                    rd_row('a5-baseline')) |>
+  ## Family 4 from the null rerun (script 91, set a); p02-sources.R.
+  reps <- p02_row_fits() |>
     filter(method %in% names(row_code)) |>
     left_join(gf_jobs_row, by = 'cell_id') |>
     mutate(analysis = unname(row_code[method]),

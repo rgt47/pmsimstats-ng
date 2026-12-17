@@ -39,9 +39,9 @@ coverage_block <- function(d, theta) {
          kappa = mean(d$std_error) / sd(d$estimate))
 }
 code <- c(A3b = 'A3b', A5 = 'A4b')
-all_fits <- bind_rows(
-  readRDS(file.path(row_dir, 'ladder-baseline/all.rds')),
-  readRDS(file.path(row_dir, 'a5-baseline/all.rds'))) |>
+## Family 4 from the null rerun (script 91, set a); p02-sources.R.
+source(here::here('analysis/scripts/carryover-sensitivity/p02-sources.R'))
+all_fits <- p02_row_fits(a1 = FALSE) |>
   filter(method %in% names(code), source != 'rvS', converged, c_bm > 0,
          !is.na(p_value)) |>
   mutate(analysis = unname(code[method]))

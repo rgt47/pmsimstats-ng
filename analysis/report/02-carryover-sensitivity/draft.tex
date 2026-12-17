@@ -155,8 +155,8 @@
   \renewcommand{\headrulewidth}{0pt}%
   \renewcommand{\footrulewidth}{0.4pt}}
 \renewcommand{\stampsource}{\textasciitilde{}/\allowbreak{}prj/\allowbreak{}res/\allowbreak{}36-pmsimstats-ng/\allowbreak{}pmsimstats-ng/\allowbreak{}analysis/\allowbreak{}report/\allowbreak{}02-carryover-sensitivity/\allowbreak{}draft.Rmd}
-\renewcommand{\stamptime}{2026-12-17 10:25 PST}
-\renewcommand{\stampversion}{\detokenize{whitepapers-pre-series-376-g5b8f5b744-wip}}
+\renewcommand{\stamptime}{2026-12-17 11:22 PST}
+\renewcommand{\stampversion}{\detokenize{whitepapers-pre-series-378-g55594233c-wip}}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{booktabs}
@@ -233,16 +233,16 @@ includes the baseline visit as one outcome row per patient.
 random-intercept analysis rejected the null at
 0.097. The on/off analysis rejected at
 0.045. The robust standard error moved size to
-0.054. In the Hybrid design, the selected-half-life
-analysis exceeded the robust on/off analysis by
-1.1 points on average over
-40 alternative settings. The margin reached
-8.6 points at long half-lives. The
-selected-half-life analysis was below the robust on/off analysis in
-17 settings, by at most 3.0
-points. We compared its size with that of the known-half-life
-analysis. The 90 percent interval for the difference lay within
-\(\pm 0.01\) in 3 of 4 scenario
+0.054. The power gain of the selected-half-life
+analysis over the robust on/off analysis depended on the true
+half-life. It was near zero at half-lives of 0.5 week or less in the
+Hybrid design and at every half-life in the crossover design. At a
+1-week half-life it was +4.2 to +8.6 points in the
+Hybrid design and +4.6 to +10.0 in the OL+BDC design.
+Where it was behind, it lost at most
+3.0 points. We compared its size with
+that of the known-half-life analysis. The 90 percent interval for the
+difference lay within \(\pm 0.01\) in 3 of 4 scenario
 families. We chose this margin after seeing the results. To
 illustrate the sample size, consider 80 percent power at a 1-week
 half-life. A Hybrid trial analyzed with the selected-half-life
@@ -264,15 +264,16 @@ half-life. Its standard error is somewhat too small when an
 interaction exists. Its 95 percent interval covered at about
 0.940 in the base grid. It is
 recommended for the test in all three designs. An interval from it
-should be read with that shortfall in mind. Its gain over the robust
-on/off analysis is small. It is largest at half-lives of about one
-week or longer and near zero under the crossover design, where the two
-analyses have the same power. Power at the reference
+should be read with that shortfall in mind. It costs little where
+carryover is short and gains several points where it is long, so it
+suits a trial whose half-life is unknown. Power at the reference
 alternatives ranged from
 0.23 to
 0.64
 across the families. These values assume a noise-free baseline and a
-shared biomarker effect at baseline. They are upper bounds. Whether a
+shared biomarker effect at baseline. A baseline generated as a visit
+lowered power at low serial correlation and raised it at high serial
+correlation, so they are not upper bounds in general. Whether a
 biomarker is also prognostic is rarely known before a trial. In that
 case the analysis of our study of prognostic biomarkers applies. Our
 results bear on its choice of half-life and on its robust test. They
@@ -309,7 +310,8 @@ toward zero, as for any covariate measured with error. The occasions
 also vary in a way the model does not represent, which inflates the
 standard error. Power falls for both reasons. Under the null there is no
 interaction at any level of residual exposure, so the coding has
-nothing to distort. Carryover is thus a question of power, not of size.
+nothing to distort. We therefore expect carryover to be a question of
+power rather than of size, and we check size in every scenario.
 
 Trials of the average treatment effect handle carryover by a washout
 period, by balancing the order of treatments, or by a term for
@@ -460,13 +462,19 @@ trials (\citeproc{ref-pmsimstats_dgp_architectures2026}{6}). The observed sympto
 of patient \(i\) at occasion \(t\) is
 
 \begin{equation}
-\mathrm{Sx}_{it} = BL_i - BR_{it} - PB_{it} - TV_{it},
+Y_{it} = \mathrm{BL}_i - BR_{it} - PB_{it} - TV_{it},
 \label{eq:outcome}
 \end{equation}
 
-where \(BL_i\) is the baseline severity. Each process has a modified
-Gompertz mean curve and a standard deviation (Table
-\ref{tab:tab-params}). A beneficial effect lowers the score. The
+where \(\mathrm{BL}_i\) is the baseline severity. Each process has a
+standard deviation (Table \ref{tab:tab-params}) and a mean given by the
+modified Gompertz curve
+\[G(s; m, d, r) = m\,\frac{e^{-d e^{-r s}} - e^{-d}}{1 - e^{-d}},\]
+which is zero at \(s = 0\) and rises to \(m\). Each process runs on its
+own clock \(s\). The natural course runs on calendar weeks. The placebo
+response runs on the time accumulated under expectancy of treatment,
+\(t_{pb}\), and is scaled by the expectancy \(\eta_t\). The drug response
+runs on the cumulative time on drug, \(t_{od}\). A beneficial effect lowers the score. The
 biomarker \(B_i\) and the processes are drawn jointly. The correlation of
 the biomarker with the drug response follows the decaying profile,
 
@@ -536,8 +544,8 @@ Variation between patients is the baseline, with variance
 part of the drug response is the part the biomarker carries, with
 variance \((c_{bm}\sigma_{BR})^2 \approx 13\) at \(c_{bm} = 0.45\). A
 stable response not carried by the biomarker would likely lower power.
-We did not simulate it, which is one reason to read the power values as
-upper bounds.
+We did not simulate it. The power values are therefore conditional on
+this division of the variance (Section \ref{sec-baseline-row}).
 
 \subsection{Estimand and analyses}\label{sec-spec}
 
@@ -545,7 +553,7 @@ The target of inference is the on-drug biomarker-response correlation.
 On the scale of the outcome the target is
 
 \begin{equation}
-\theta = -c_{bm}\,\sigma_{BR},
+\theta_{\text{true}} = -c_{bm}\,\sigma_{BR},
 \label{eq:estimand}
 \end{equation}
 
@@ -555,31 +563,32 @@ and power the rate at \(c_{bm} > 0\). Every analysis fits the linear
 mixed model
 
 \begin{equation}
-\mathrm{Sx}_{it} = \beta_0 + \beta_{bm}\,bm_i + \beta_t\,w_t +
-  \beta_X X_{it} + \beta_{bm:X}\,bm_i X_{it} + u_i + \varepsilon_{it},
+Y_{it} = \beta_0 + \beta_B\,b_i + \beta_T\,w_t +
+  \beta_D X_{it} + \beta_{bm:D}\,b_i X_{it} + u_i + \varepsilon_{it},
 \label{eq:analysis}
 \end{equation}
 
-where \(bm_i\) is the standardized biomarker and \(w_t\) the calendar week.
+where \(b_i\) is the standardized biomarker and \(w_t\) the calendar week.
 The term \(u_i\) is a patient random intercept. The error
 \(\varepsilon_{it}\) has continuous-time first-order autoregressive
-correlation. The test is of
-\(\beta_{bm:X} = 0\). The analyses differ in the drug term \(X\) and the
+correlation with parameter \(\rho_a\) per week, estimated and distinct
+from the generating \(\rho\). The test is of \(\beta_{bm:D} = 0\). The analyses differ in the drug term \(X\) and the
 standard error (Table \ref{tab:tab-spec-summary}). The on/off term is
 \(D_{it}\), one on drug and zero off drug. The exposure-weighted
-predictor at analysis half-life \(h\) is
+predictor at analysis half-life \(t^a_{1/2}\) is
 
 \begin{equation}
-D_{bc,it}(h) =
+D_{bc,it}(t^a_{1/2}) =
 \begin{cases}
 0 & \text{before first exposure,}\\
 1 & \text{on drug,}\\
-2^{-t_{sd,it}/h} & \text{off drug after first exposure.}
+\exp(-t_{sd,it} \ln 2 / t^a_{1/2}) & \text{off drug after first exposure,}
 \end{cases}
 \label{eq:dbc}
 \end{equation}
 
-As \(h \to 0\), \(D_{bc,it}(h) \to D_{it}\). Every analysis is fitted to
+the decay of Equation \eqref{eq:decay} at the analysis half-life. As \(t^a_{1/2} \to 0\),
+\(D_{bc,it} \to D_{it}\). Every analysis is fitted to
 the post-baseline visits plus the baseline row.
 
 \begin{table}
@@ -613,15 +622,16 @@ standard error and the degrees of freedom, not the estimate. We did not
 evaluate the Kenward-Roger correction (\citeproc{ref-kenward1997}{19}), which corrects
 within the assumed covariance.
 
-\textbf{Choosing the half-life.} Write \(M_0(h)\) for Equation
-\eqref{eq:analysis} without the
-interaction term, with \(X = D_{bc}(h)\), and \(\ell(M_0(h))\) for its
-maximized log-likelihood. The selected-half-life analysis uses
+\textbf{Choosing the half-life.} Write \(M_0(t^a_{1/2})\) for Equation
+\eqref{eq:analysis} without the interaction term, with
+\(X = D_{bc}(t^a_{1/2})\), and \(\ell(M_0(t^a_{1/2}))\) for its maximized
+log-likelihood. The selected-half-life analysis uses
 
 \begin{equation}
-\hat t^{a}_{1/2} = \operatorname*{arg\,min}_{h \in \mathcal{T}}
-  \mathrm{AIC}\big(M_0(h)\big) =
-  \operatorname*{arg\,max}_{h \in \mathcal{T}} \ell\big(M_0(h)\big),
+\hat t^{a}_{1/2} = \operatorname*{arg\,min}_{t^a_{1/2} \in \mathcal{T}}
+  \mathrm{AIC}\big(M_0(t^a_{1/2})\big) =
+  \operatorname*{arg\,max}_{t^a_{1/2} \in \mathcal{T}}
+  \ell\big(M_0(t^a_{1/2})\big),
   \qquad \mathcal{T} = \{0.25, 0.5, 1, 2\}\ \text{weeks}.
 \label{eq:select}
 \end{equation}
@@ -632,15 +642,16 @@ candidates differ only in the values of one column. Selection by AIC
 The candidates are compared by maximum likelihood, because REML
 likelihoods are not comparable across fixed-effects designs. The model
 with the interaction is then fitted by REML at \(\hat t^{a}_{1/2}\) and
-tested once. At \(h = 0.25\) the predictor one week after the drug stops
-is 0.06, close to the on/off term. At \(h = 2\) it is 0.71. The grid was
+tested once. At \(t^a_{1/2} = 0.25\) the predictor one week after the
+drug stops is 0.06, close to the on/off term. At \(t^a_{1/2} = 2\) it is
+0.71. The grid was
 not tuned to these results.
 
 The selection omits the term under test but uses the same data. The
 test treats \(\hat t^{a}_{1/2}\) as fixed, so a post-selection risk
 remains. We evaluate this analysis as a test of \(c_{bm} = 0\), not as an
-estimator of \(\theta\). The coefficient targets \(\theta\) only for the
-known-half-life analysis. For the on/off analyses it is the
+estimator of \(\theta_{\text{true}}\). The coefficient targets
+\(\theta_{\text{true}}\) only for the known-half-life analysis. For the on/off analyses it is the
 coefficient of a different term. Differences in power between analyses
 are therefore differences between tests.
 
@@ -702,12 +713,29 @@ is therefore exactly proportional to \(1/c_{bm}^2\) by construction of the
 curve, not by separate simulation. A second run checks size at
 \(N = 300\) and 600 at \(c_{bm} = 0\) and \(t_{1/2} \in \{0, 1\}\) week.
 
+\textbf{Further runs.} Each of the following uses its own seed, 500 trials
+per setting unless stated, and fits every analysis to the same trials.
+A baseline run generates the baseline score as a visit with its own
+variation, in the Hybrid design at \(N = 70\), \(t_{1/2} = 0.5\) week,
+\(c_{bm} \in \{0, 0.30\}\) and \(\rho \in \{0.5, 0.7, 0.9\}\), with 1,000
+trials per setting. A multiple-crossover run uses eight blinded
+occasions 2.5 weeks apart on two fixed paths, over the settings of the
+base grid. A second version randomizes the order within each cycle,
+which gives four paths. Two dropout runs use the Hybrid design at a
+half-life of 0.5 week. In one the hazard rises with the worsening seen
+at the previous occasion. In the other, responders leave during placebo
+blocks or non-responders during drug blocks. A natural-course run
+multiplies the amplitude of the natural course by 0.5, 1 and 2 in four
+designs. Finally, families 2 to 4 are repeated on the crossover and
+multiple-crossover designs at \(N = 35\) and 70. The supplement gives the
+details.
+
 \subsection{Performance measures}\label{sec-perf}
 
 We follow Morris et al. (\citeproc{ref-morris2019simulation}{14}). For each setting we
 report power, Type I error, and bias and empirical SE on the scale of
-\(\theta\). We also report the calibration ratio \(\kappa\), coverage of
-the nominal 95 percent interval and the non-convergence rate. Each
+\(\theta_{\text{true}}\). We also report the calibration ratio \(\kappa\),
+coverage of the nominal 95 percent interval and the non-convergence rate. Each
 measure carries its Monte Carlo standard error (MCSE). A value of
 \(\kappa\) above one means a
 conservative test. With 500 trials per setting the MCSE of power is at
@@ -722,6 +750,17 @@ selected-half-life fits,
 5 failed
 (0.01
 percent).
+
+Three summaries recur. A family's reference alternative pools its
+alternative settings at one effect: \(c_{bm} = 0.45\) at a 1-week
+half-life in family 1, \(c_{bm} = 0.25\) in family 2, \(0.30\) in family 3
+and \(0.45\) in family 4. Size for a family pools its null settings.
+`In the base grid' means these pools for family 1, over the three
+designs and both values of \(N\). The reference setting is the single
+Hybrid setting at \(N = 70\), \(c_{bm} = 0.45\) and a 1-week half-life.
+The gain of one analysis over another is reported by design and true
+half-life, because it depends on both (Figure
+\ref{fig:fig-gain-hl}).
 
 \section{Results}\label{sec-results}
 
@@ -752,7 +791,8 @@ no residual correlation, rejects at 0.066 to
 \includegraphics[width=0.95\linewidth]{../../figures/02-ladder-fig1-size-predictive-published-row} \caption{Type I error of the four analyses by scenario family, pooled over the null settings of the family and weighted by trials. The dashed line separates the analyses with an on/off drug term from those with an exposure-weighted term. The random-intercept analysis is omitted (Table S2). Bars are 2 $\times$ the MCSE. The shaded band is a fixed tolerance of 0.04 to 0.06, not a test.}\label{fig:fig-ladder-size}
 \end{figure}
 
-The model-based standard error is too large. In the Hybrid reference
+In the two designs with a discontinuation phase the model-based
+standard error is too large. In the Hybrid reference
 setting its calibration ratio is 1.05, and
 the robust standard error brings it to
 0.96. Over the families the on/off
@@ -853,8 +893,8 @@ analysis alone in 10.
     Power and Type I error carry their MCSE. Type I error comes from the
     null setting of the same design and $N$, which exists only at
     $t_{1/2} = 1$ week. $\kappa$ is the mean SE over the empirical SD.
-    Bias is the mean estimate minus $\theta = -3.6$, shown only for the
-    exposure-weighted analyses. Non-conv is the share of failed fits.}
+    Bias is the mean estimate minus $\theta_{\text{true}} = -3.6$,
+    shown only for the exposure-weighted analyses. Non-conv is the share of failed fits.}
 \centering
 \resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{
 \fontsize{8}{10}\selectfont
@@ -972,8 +1012,8 @@ reference setting. The lowest single setting is
 \begin{table}
 \centering
 \caption{\label{tab:stage3-coverage}Coverage of the nominal 95 percent robust interval for
-    $\theta$ over the alternative settings. The degrees of freedom were
-    recovered from the stored $t$ and $p$ where $|t| \ge 0.5$. The other
+    $\theta_{\text{true}}$ over the alternative settings. The degrees
+    of freedom were recovered from the stored $t$ and $p$ where $|t| \ge 0.5$. The other
     trials are ambiguous, which gives the lower and upper bounds.}
 \centering
 \fontsize{8}{10}\selectfont
@@ -992,24 +1032,32 @@ Family & Analysis & $N$ & Settings & Mean coverage (lower, upper) & Minimum (low
 \end{table}
 
 Against the robust on/off analysis, which has the same inference, the
-selected-half-life analysis changes power by
-+0.059 in the base grid (paired SE
-0.013) and by
--0.003 to +0.059 over the families. By design it gains
-3.1
-points under Hybrid,
-4.1
-under OL+BDC and
-+0.1
-under CO. Each value is pooled over the alternative settings of the
-base grid, with 500 trials
-per setting.
-Over the 40 Hybrid alternative settings of families 1
-to 4, with 499 to 500 trials each, the mean gain
-is 1.1 points. It is
-below zero in 17 settings, by at most
-3.0 points, and reaches
-8.6 points at long half-lives.
+gain of the selected-half-life analysis depends on the design and the
+true half-life (Figure \ref{fig:fig-gain-hl}). Without carryover it is
+-1.6 to +0.0 points. Under the
+crossover design it stays near zero at every half-life
+(-0.6 to +1.6). Under Hybrid it is
+-0.2 to +0.6 points at half-lives of 0.2 and 0.5
+week and +4.2 to +8.6 at 1 week. Under OL+BDC it is
++3.2 to +4.4 at 0.5 week and
++4.6 to +10.0 at 1 week. At 2 and 4 weeks under Hybrid
+it is +0.4 to +8.0, with the smaller values at
+\(N = 35\). The paired standard error of a single setting is at most
+1.7 points. Pooled over the
+reference alternative, the gain is
++5.9 points in the base grid
+(paired SE 1.3)
+and -0.3 to +5.9
+over the families. The mean over the
+40 Hybrid alternative settings of families 1 to 4,
+1.1 points, mainly reflects how those
+settings were chosen: 31 of them have a half-life of 0.5 week
+or less. The gain is below zero in 17 of them, by at most
+3.0 points.
+
+\begin{figure}
+\includegraphics[width=0.95\linewidth]{../../figures/02-gain-by-half-life} \caption{Paired power gain of the selected-half-life analysis over the robust on/off analysis against the true carryover half-life, by design. Alternative settings with exponential decay of family 1 (all designs) and family 2 (Hybrid, 0.2, 2 and 4 weeks); 500 trials per setting, both analyses on the same trials. Points are offset horizontally. Bars are 2 $\times$ the paired standard error.}\label{fig:fig-gain-hl}
+\end{figure}
 
 \subsection{Robustness}\label{sec-robust}
 
@@ -1103,8 +1151,24 @@ crossover and the multiple crossover, families 2 to 4 give gains of
 0.013). Over these studies the robust
 analyses reject at
 0.028 to 0.080
-under the null. The designs without a late
-discontinuation gain little from modeling carryover under any stress.
+among the trials they fitted. The upper end comes from serial
+correlation \(\rho = 0.9\) at \(N = 70\), where the robust fits often
+failed. Of 500 trials per setting, the robust analyses failed in
+213 to 218 under the crossover design and
+173 to 193 under the multiple crossover, with and without
+an interaction. The on/off analysis with the model-based standard error
+did not fail.
+Among the fitted trials the robust analyses rejected at
+0.070 to 0.073
+and
+0.076 to 0.080
+under the null. These rates are conditional on a successful fit and do
+not estimate size. We did not find the cause of the failures. All three
+robust analyses share them, so they do not separate the analyses. They
+do mean that in the crossover designs at high serial correlation the
+robust standard error must be checked before it is used. The designs
+without a late discontinuation gain little from modeling carryover
+under any stress.
 
 \subsection{The baseline row}\label{sec-baseline-row}
 
@@ -1117,8 +1181,14 @@ trials per setting. Its power was
 0.342 to 0.838
 over three values of \(\rho\), against
 0.410 to 0.795
-with the latent-level row. It was lower at \(\rho = 0.5\) and higher at
-\(\rho = 0.9\) (supplement). The
+with the latent-level row. The direction depended on the serial
+correlation. At \(\rho = 0.5\) the generated visit gave
+0.342 against 0.410. At \(\rho = 0.7\) it
+gave 0.456 against 0.463. At
+\(\rho = 0.9\) it gave 0.838 against
+0.795 (Table S11). The differences at \(\rho = 0.5\) and
+0.9 are 3.1 and 2.5 unpaired standard errors. A noise-free baseline row therefore does not bound
+power from above. The
 assumptions behind the row are discussed with the limitations.
 
 \subsection{Sample size}\label{sec-samplesize}
@@ -1180,11 +1250,15 @@ Hybrid & 0.0 & 271 (263--279) & 121 (117--124) & 68 (66--70)\\
 
 \subsection{Principal findings}\label{sec-bought}
 
-Carryover costs this interaction test power, not size. The loss depends
-on the design. It is large in the two designs with a discontinuation
-phase and small under the crossover design. Size depends on the
-standard error. The model-based standard error of the mixed model is
-too large, and its test is conservative. The robust standard error
+Carryover costs this interaction test power. The loss depends on the
+design. It is large in the two designs with a discontinuation phase
+and small under the crossover design. We expect it not to cost size,
+because under the null there is no interaction for the drug term to
+distort. The base grid does not test this directly, since its null
+settings all have a 1-week half-life. Size depends on the standard
+error. In the two designs with a discontinuation phase the model-based
+standard error of the mixed model is too large, and its test is
+conservative. The robust standard error
 brings the pooled size of every analysis to
 0.036 to 0.054 by family. Single settings range more
 widely.
@@ -1229,8 +1303,8 @@ comparison itself.
 
 Two qualifications apply. The first concerns estimation. The selected
 half-life is often not the true one (Table S4). The coefficient
-therefore does not in general estimate \(\theta\). Its standard error
-under the alternative is too small. The shortfall is a few percent
+therefore does not in general estimate \(\theta_{\text{true}}\). Its
+standard error under the alternative is too small. The shortfall is a few percent
 pooled over a family and up to 11
 percent in a single setting. The nominal 95 percent interval covers at
 0.940 to
@@ -1240,8 +1314,8 @@ covers at 0.922. We
 recommend the analysis for the test. For an estimate and interval of the
 interaction, the true half-life is the safer choice, because the
 coefficient of the selected-half-life analysis does not in general
-estimate \(\theta\). We did not examine a selection-aware interval with
-the baseline row. The second qualification concerns the biomarker. With
+estimate \(\theta_{\text{true}}\). We did not examine a selection-aware
+interval with the baseline row. The second qualification concerns the biomarker. With
 a predictive-only biomarker, the robust analyses hold nominal size
 without the expectancy terms in every family examined. The terms matter
 when the biomarker may also be prognostic. Our study of prognostic
@@ -1252,18 +1326,20 @@ biomarker may predict the natural-course trend, that study also analyzes
 the baseline visit. In this paper every analysis includes the baseline
 row.
 
-The gain over the robust on/off analysis is small, and it differs by
-design. Over the 40 Hybrid alternative settings of
-families 1 to 4 it is 1.1 points on
-average. It is below zero in 17 settings, by at most
-3.0 points, and reaches
-8.6 points at long half-lives. In the
-base grid it is 4.1 points
-under OL+BDC and 0.1 under the
-crossover design. The gain is near zero where the half-life is short
-and in the crossover design. There the analysis costs little against
-the robust on/off analysis. It also spares the analyst a decision, made
-before the data, on whether carryover matters.
+The gain over the robust on/off analysis depends on the true
+half-life (Figure \ref{fig:fig-gain-hl}). It is near zero at
+half-lives of 0.5 week or less under Hybrid and at every half-life
+under the crossover design. It is +4.2 to +8.6 points
+under Hybrid and +4.6 to +10.0 under OL+BDC at a 1-week
+half-life, and +3.2 to +4.4 under OL+BDC already at
+0.5 week. Where it is near zero, the loss is small: the largest is
+1.6 points in the settings of
+that figure and 3.0 over all Hybrid settings of the
+four families. The risk is therefore asymmetric. A trial with a short
+half-life loses little by using the selected-half-life analysis, and a
+trial with a long one gains several points. The half-life is rarely
+known before the trial, which is the reason to recommend one analysis
+for both cases.
 
 The crossover design needs a separate statement. Its expectancy is the
 same at every post-baseline visit, so a model with expectancy terms is
@@ -1274,12 +1350,20 @@ were 0.034 to 0.054 at \(N = 35\) and 70, and
 0.042 to 0.048 at \(N = 300\) and 600. Its power on the base grid,
 0.477, matches that of the robust on/off
 analysis, 0.476. The on/off analysis with the
-model-based standard error has higher raw power,
-0.525, but rejects at 0.056 to 0.060
-under the null. In the multiple crossover the selected-half-life
-analysis is within -0.010 to
+model-based standard error has higher power there,
+0.525, and near-nominal size in the base grid,
+0.056 to 0.060. Its standard error, however, rests on the
+assumed covariance, which does not match the data. At \(\rho = 0.9\)
+under the crossover design it rejects at 0.082 to 0.104 under the null, and in
+the other two designs it is conservative. In the multiple crossover the
+selected-half-life analysis is within
+-0.010 to
 +0.028 of the robust on/off
-analysis. We state the recommendation for the correlation encoding.
+analysis. At \(\rho = 0.9\) and \(N = 70\) the robust fits failed in about
+two of five trials in both crossover designs (Section
+\ref{sec-extensions}). The failures affect all the robust analyses
+alike, but a trial in that range should confirm that the robust
+standard error was computed. We state the recommendation for the correlation encoding.
 
 \subsection{Limitations}\label{limitations}
 
@@ -1292,16 +1376,18 @@ set, not calibrated to data. It has one mean curve and one SD per
 process, \(\rho = 0.7\) outside family 3, and \(c_1 = 0.2\). Families 2
 to 4 vary only the Hybrid design. For OL+BDC and the crossover design
 the recommendation rests on the base grid and the further designs and
-stresses. Absolute power is illustrative, and the ranking within a design is the more portable
-result. Size above \(N = 70\) was checked only at \(N = 300\) and 600 under
-complete data.
+stresses. Absolute power is illustrative, and the ranking within a
+design is the more portable result. Size above \(N = 70\) was checked
+only at \(N = 300\) and 600 under complete data.
 
 \textbf{The baseline row.} The power values rest on two properties of the
 simulation. The biomarker has the same main effect at baseline as at
 later visits, and no process has a repeatable share. The baseline row of
-families 1 to 4 has no visit-level noise. Power values are therefore
-upper bounds for a trial with a noisier baseline. We did not examine the
-row with a prognostic biomarker.
+families 1 to 4 has no visit-level noise. A baseline generated as a
+visit lowered power at \(\rho = 0.5\) and raised it at \(\rho = 0.9\)
+(Section \ref{sec-baseline-row}), so the power values are conditional
+on the form of the row rather than bounds. We did not examine the row
+with a prognostic biomarker.
 
 \textbf{The model.} The correlation encoding is an unvalidated modeling
 assumption. Every biomarker here is predictive only. The study cannot
@@ -1347,13 +1433,18 @@ as we have found, tests a biomarker interaction under carryover.
 \item
   \textbf{Do not use the random-intercept analysis as is.} It is liberal in
   every design, from 0.070 to 0.072 at the null under Hybrid
-  to 0.128 to 0.162 under the crossover design. It lacks the
-  residual correlation that the on/off analysis adds. The on/off
-  analysis, on the other hand, is conservative and costs power against
-  it in the base grid.
+  to 0.128 to 0.162 under the crossover design. It differs from
+  the on/off analysis in its software and degrees-of-freedom method,
+  its residual correlation, and its expectancy term with the exclusion
+  of patients never on drug. We did not separate these three
+  (supplement).
 \item
-  \textbf{Use a robust standard error.} The model-based test rejects below
-  its nominal rate under the null. CR2 with Satterthwaite degrees of
+  \textbf{Use a robust standard error.} In the two designs with a
+  discontinuation phase the model-based standard error is too large,
+  and the test rejects at 0.020 to 0.048
+  under the null. Under the crossover design it rejects at
+  0.056 to 0.060 in the base grid, near nominal, but at
+  0.082 to 0.104 at \(\rho = 0.9\). CR2 with Satterthwaite degrees of
   freedom brings the pooled size of every analysis to
   0.036 to 0.054 by family. Single 500-trial
   settings range more widely. The robust standard error changes power
@@ -1391,14 +1482,13 @@ as we have found, tests a biomarker interaction under carryover.
   half-life chosen by AIC on the model without the interaction, with
   the robust standard error. Its size is equivalent to that of the
   known-half-life analysis within \(\pm 0.01\) in 3 of
-  the four families. Its gain over the robust on/off analysis is small.
-  In the Hybrid settings it is 1.1
-  points on average and up to 8.6 at
-  long half-lives. In the 17 settings where it is behind, it
-  loses at most 3.0 points. In the base
-  grid the gain is 4.1 points
-  under OL+BDC and 0.1 under the
-  crossover design. The analysis has no expectancy terms, so the
+  the four families. Its gain over the robust on/off analysis depends
+  on the true half-life. It is near zero at 0.5 week or less under
+  Hybrid and at every half-life under the crossover design. At 1 week
+  it is +4.2 to +8.6 points under Hybrid and
+  +4.6 to +10.0 under OL+BDC. Where it is behind, it
+  loses at most 3.0 points. The
+  analysis has no expectancy terms, so the
   constant expectancy of the crossover design does not affect it.
   There it holds size and matches the power of the robust on/off
   analysis. The recommendation is for the test. The estimate is biased
@@ -1446,8 +1536,9 @@ as we have found, tests a biomarker interaction under carryover.
   visit as an outcome row. Power at the reference alternatives was
   0.23 to 0.64
   with a noise-free baseline. The result depends on a shared biomarker
-  effect at baseline. The power values are conditional on it and are
-  upper bounds. The exposure-weighted term at the true half-life
+  effect at baseline. The power values are conditional on both, and a
+  baseline generated as a visit moved them in either direction. The
+  exposure-weighted term at the true half-life
   matches the biomarker-dependent part of the conditional mean of the
   process. Part of what the comparisons show is therefore that a
   correctly specified drug term outperforms a misspecified one.

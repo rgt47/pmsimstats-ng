@@ -418,6 +418,38 @@ hy_d_mean <- mean(hy_cells$d)
 hy_below <- sum(hy_cells$d < 0)
 hy_min <- min(hy_cells$d)
 hy_max <- max(hy_cells$d)
+## Paired gain of the selected-half-life analysis (E7null_cr2, G10) over
+## the robust on/off analysis (E1cr2, G6) by true half-life, from the
+## per-trial rejections (independent review 2026-12-17, item 1). Cells:
+## the alternative settings with exponential decay of family 1 (three
+## designs) and of family 2 (Hybrid, half-life 0.2, 2 and 4 weeks).
+## The paired SE is the SD of the per-trial differences over sqrt(n).
+gain_hl <- row_all |>
+  filter(c_bm > 0, method %in% c('E1cr2', 'E7null_cr2'),
+         source == 't1' | (source == 'gf' & sub == 'B2-halflife')) |>
+  mutate(rej = as.numeric(valid & p_value < 0.05),
+         t1half = as.numeric(ifelse(source == 't1',
+                                    sub('.*-t([0-9.]+)$', '\\1', cell_id),
+                                    sub('^hl-t([0-9.]+)-.*', '\\1', cell_id)))) |>
+  select(cell_id, design, N, c_bm, t1half, rep, method, rej) |>
+  pivot_wider(names_from = method, values_from = rej) |>
+  mutate(diff = E7null_cr2 - E1cr2) |>
+  group_by(cell_id, design, N, c_bm, t1half) |>
+  summarise(n = n(), gain = mean(diff), se = sd(diff) / sqrt(n()),
+            .groups = 'drop')
+stopifnot(nrow(gain_hl) == 30, !anyNA(gain_hl$gain), all(gain_hl$n == 500))
+## Number of the Hybrid settings behind hy_d_mean at a true half-life of
+## 0.5 week or less.
+hy_t <- as.numeric(sub('.*t=([0-9.]+)$', '\\1', hy_cells$cell_group))
+stopifnot(!anyNA(hy_t))
+hy_short <- sum(hy_t <= 0.5)
+## Range of the gain over the cells of one design within a half-life band.
+gain_rng <- function(d, lo, hi) {
+  x <- gain_hl$gain[gain_hl$design %in% d & gain_hl$t1half >= lo &
+                      gain_hl$t1half <= hi]
+  stopifnot(length(x) > 0)
+  sprintf('%+.1f to %+.1f', 100 * min(x), 100 * max(x))
+}
 ## Size of G10 against the oracle in family S (independent seeds), with
 ## the 90 percent interval of the equivalence test (M6).
 eqS <- lad_An |> filter(step_id == 'G8>G10', family == 'S')
@@ -790,6 +822,28 @@ fc_rng <- function(x) sprintf('%.3f to %.3f', min(x), max(x))
 fc_drng <- function(x) sprintf('%+.3f to %+.3f', min(x), max(x))
 fc_a4 <- fc[fc$c_bm > 0, ]
 fc_n <- fc[fc$c_bm == 0, ]
+## Null rates at rho = 0.9, N = 70: the largest in these studies.
+fc_hi <- fc_n[fc_n$axis == 'rho' & grepl('rho=0.9$', fc_n$par) &
+                fc_n$N == 70, ]
+stopifnot(nrow(fc_hi) == 2)
+## The summary drops failed fits. At rho = 0.9 and N = 70 the robust
+## fits fail in about 35 to 43 percent of trials, so count them.
+fc_fail <- readRDS(file.path(ext_dir, 'famco', 'all.rds')) |>
+  filter(grepl('axis=rho', cell_id), grepl('rho=0.9', cell_id),
+         grepl(';N=70;', cell_id),
+         method %in% c('A1b', 'A2b', 'A3b', 'A4b')) |>
+  mutate(design = sub('.*design=([^;]*);.*', '\\1', cell_id),
+         c_bm = as.numeric(sub('.*;c_bm=([0-9.]+);.*', '\\1', cell_id))) |>
+  group_by(design, c_bm, method) |>
+  summarise(n = n(), failed = sum(is.na(p_value)), .groups = 'drop')
+stopifnot(nrow(fc_fail) == 16, all(fc_fail$n == 500),
+          all(fc_fail$failed[fc_fail$method == 'A1b'] == 0))
+fc_fail_rng <- function(d, robust = TRUE) {
+  x <- fc_fail$failed[fc_fail$design == d &
+                        (fc_fail$method != 'A1b') == robust]
+  if (min(x) == max(x)) sprintf('%d', min(x))
+  else sprintf('%d to %d', min(x), max(x))
+}
 fc_co <- fc_a4[fc_a4$design == 'CO', ]
 fc_mco <- fc_a4[fc_a4$design == 'MCO', ]
 fc_mco_hl <- fc_mco[fc_mco$axis == 'halflife', ]

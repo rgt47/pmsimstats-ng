@@ -8,6 +8,42 @@ use Cwd qw(abs_path);
 
 my %count;
 
+# Shorthand phrases flagged for review (CLAUDE.md, 2026-12-16).
+my @shorthand = (
+  ['refined-settings',   qr/\brefined settings\b/i],
+  ['earlier-settings',   qr/\bearlier (?:[\w-]+ )?settings\b/i],
+  ['builder',            qr/\bthe builder\b/i],
+  ['stock-covariance',   qr/\bstock covariance\b/i],
+  ['normal-reference',   qr/\bnormal reference\b/i],
+  ['reference-dist',     qr/\breference distribution\b/i],
+  ['phase-0',            qr/\bPhase 0\b/i],
+  ['the-gap',            qr/\b(?:on-minus-off|the) gap\b/i],
+  ['the-stop',           qr/\bthe stop\b(?! (?:on|of a))/i],
+  ['peak-scale',         qr/\bpeak scale\b/i],
+  ['design-part',        qr/\bdesign part\b/i],
+  ['pre-exposure-guard', qr/\bpre-exposure guard\b/i],
+  ['schedule-term',      qr/\b(?:schedule|component) term\b/i],
+  ['one-process',        qr/\bone-process\b/i],
+  ['usual-generator',    qr/\busual (?:generator|one)\b/i],
+  ['sim-arm',            qr/\b(?:mixed-model arm|that arm is)\b/i],
+  ['cross-form',         qr/\bcross form\b/i],
+  ['same-vignette',      qr/\bsame vignette\b/i],
+  ['exposure-weighted',  qr/\bexposure-weighted drug indicator\b/i],
+  ['matrix-block',       qr/\b(?:response|biomarker|positive-variance) block\b/i],
+  ['release-tag',        qr/\b\d+\.\d+\.\d+ tag\b/i],
+  # 'Gaussian' for the distribution (2026-12-16). Exempt: 'normal
+  # approximation' (the sample-size term) and 'joint normality'.
+  ['normal',             qr/\bnormal\b(?!\s+approximation)|\bnormally distributed\b/i],
+  # Correlation names of story-12 (2026-12-16): serial correlation,
+  # same-visit and lagged cross-process correlation, correlation
+  # structure, prognostic correlation, repeatable share.
+  ['temporal-corr',      qr/\btemporal (?:correlation|kernel|matrix)\b/i],
+  ['within-process',     qr/\bwithin-process (?:structure|correlation)\b/i],
+  ['corr-between-visits', qr/\bcorrelation between visits\b/i],
+  ['prognostic-link',    qr/\bprognostic links?\b/i],
+  ['persistence',        qr/\bpersistence\b/i],
+);
+
 for my $file (@ARGV) {
   open my $fh, '<', $file or die "$file: $!";
   my ($in_chunk, $ln, $span_depth) = (0, 0, 0);
@@ -86,6 +122,13 @@ for my $file (@ARGV) {
     # Fires on $N( but not $\mathcal{N}( or $N =$ or $N_i$
     push @hits, "$ln bare-N-normal"
       if $p =~ /\$N\s*\(/;
+    # S1: shorthand phrases (CLAUDE.md 'No shorthand in report
+    # prose'). A hit asks for review, not automatic rewording: a term
+    # also fires where it is defined. Phrases split across two source
+    # lines are not caught.
+    for my $s (@shorthand) {
+      push @hits, "$ln shorthand:$s->[0]" if $p =~ $s->[1];
+    }
   }
   close $fh;
   # A day-denominated half-life is compliant if the file carries an

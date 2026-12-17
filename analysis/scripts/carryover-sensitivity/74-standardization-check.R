@@ -29,7 +29,7 @@ OUT <- file.path('analysis/data/carryover-sensitivity',
                  if (SMOKE) 'standardization-smoke' else 'standardization')
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 
-hyb <- design_paper01('Hybrid')
+hyb <- design_example('Hybrid')
 base <- spec_hendrickson(cbm = 0.25)
 s_bl <- base$bl$sd
 std_bm <- function(sp) {

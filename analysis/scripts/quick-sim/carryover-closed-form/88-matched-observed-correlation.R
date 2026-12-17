@@ -19,7 +19,7 @@ DESIGNS <- c('Hybrid', 'OL+BDC', 'CO')
 CONS <- c('sep', 'CS')
 RULES <- c('step', 'graded', 'mean', 'mean_gradual')
 HALF <- c(0, 0.2, 0.5, 1, 2)
-des <- sapply(DESIGNS, design_paper01, simplify = FALSE)
+des <- sapply(DESIGNS, design_example, simplify = FALSE)
 est <- estimand('interaction', variant = 'E9')
 
 orc <- function(sp, d, th) {

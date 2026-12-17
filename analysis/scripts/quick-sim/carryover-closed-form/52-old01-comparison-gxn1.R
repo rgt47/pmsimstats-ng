@@ -35,11 +35,11 @@ spec_of <- function(arm, cbm) {
   if (arm == 'G') spec_construct('CS', 'graded', cbm, 'recursive')
   else spec_arm(arm, cbm, carryover = 'recursive')
 }
-des_of <- function(name) design_paper01(name)
+des_of <- function(name) design_example(name)
 run <- function(cells, reps) {
   cells <- as.data.table(cells)
   cells[, id := .I]
-  cells[, feasible := mapply(function(a, d, cb, th) cb < coupling_ceiling(spec_of(a, cb), des_of(d), th),
+  cells[, feasible := mapply(function(a, d, cb, th) cb < feasibility_bound(spec_of(a, cb), des_of(d), th),
                              arm, design, c.bm, t_half)]
   todo <- cells[feasible == TRUE]
   res <- simulate_grid(as.data.frame(todo), function(cell) list(

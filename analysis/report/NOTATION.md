@@ -131,7 +131,7 @@ merge described above.
 | $\mathrm{BL}_i$ | participant-specific baseline level | points | | all |
 | $BR_{it}$ | biological (pharmacological) response component | points | | all |
 | $PB_{it}$ | placebo-belief response component | points | | all |
-| $TV_{it}$ | time-varying component (includes natural history, regression to the mean, and non-specific trial effects) | points | | all |
+| $TV_{it}$ | time-varying component (includes natural history, regression to the mean, and non-specific trial effects); 'natural course' process in paper 01 prose (2026-12-16) | points | | all |
 | $\varepsilon_{it}$ | observation-level residual | points | | all |
 | $u_i$ | participant random intercept | points | `random = ~1` by `ptID` | all |
 | $\sigma_u^2$, $\sigma_\varepsilon^2$ | variances of the random intercept and of the residual of the analysis model (2026-10-09; not $\sigma_b^2$, $\sigma_e^2$) | points$^2$ | | docs/41, docs/56, docs/57, CM |
@@ -179,7 +179,7 @@ $e^{-(\lambda_w t)^k}$; power $\max(0, (1 - t/(3t_{1/2}))^p)$.
 | $\tilde g$ | the coupling profile padded with zeros at the $TV$ and $PB$ entries (2026-10-09) | none | | docs/36, CM |
 | $\bar g_{\text{on}}$, $\bar g_{\text{off}}$, $\mathcal G$ | mean coupling over a path's on-drug and off-drug visits, and the coupling gap $\mathcal G = \bar g_{\text{on}} - \bar g_{\text{off}}$ (2026-10-09) | none | | docs/40, docs/49, docs/55, CM |
 | $c_{bm}^{\ast}$ | coupling ceiling: the largest $c_{bm}$ for which every path's joint correlation matrix is positive definite, $(\tilde g^\top M^{-1}\tilde g)^{-1/2}$ (2026-10-09) | none | | docs/34 to docs/37, docs/39, docs/44, docs/54, CM |
-| $c_{bm,TV}$, $c_{bm,PB}$, $c_{bm,BL}$ | prognostic couplings: correlation of the biomarker with every post-baseline $TV$ element, every post-baseline $PB$ element, and the baseline level (2026-10-09; $c_{bl}$ retired) | none | `c_tv`, `c_pb`, `c_bl` (stress-test driver); `c.bm.pb` (package) | docs/35, docs/44, docs/46 to docs/49, docs/51, docs/56, docs/57, CM |
+| $c_{bm,TV}$, $c_{bm,PB}$, $c_{bm,BL}$ | prognostic correlations (formerly 'couplings'): correlation of the biomarker with every post-baseline $TV$ element, every post-baseline $PB$ element, and the baseline level. gxn1 sets $c_{bm,TV}$ and $c_{bm,PB}$ through `links`; its `build_general()` leaves the baseline row uncorrelated, so $c_{bm,BL}$ is not settable there (checked 2026-12-16) (2026-10-09; $c_{bl}$ retired) | none | `c_tv`, `c_pb`, `c_bl` (stress-test driver); `c.bm.pb` (package) | docs/35, docs/44, docs/46 to docs/49, docs/51, docs/56, docs/57, CM |
 | $s_{\text{prog}}$, $f$ | prognostic slope of $Y$ on the biomarker that does not depend on drug, and the share of it absorbed by a shared biomarker main effect $\beta_B$ (2026-10-09; not $q$) | points per biomarker unit; none | | docs/48, docs/49, docs/51, docs/56, CM |
 
 ## Estimand, inference, and performance
@@ -190,7 +190,7 @@ $e^{-(\lambda_w t)^k}$; power $\max(0, (1 - t/(3t_{1/2}))^p)$.
 | $\beta_{bm}^{BR}$, $\beta_{bm}^{PB}$, $\beta_{bm}^{TV}$ | component-specific biomarker slopes (paper 06); $\beta_{bm}^{TV}$ is also the stress-test DGP parameter for a mean moderation of $TV$ (docs/44) | points per biomarker unit | | paper 06, docs/44, CM |
 | $\beta_{bm}^{\text{lumped}}$ | the one-component (single-indicator) biomarker slope | points per biomarker unit | | paper 06 |
 | $\beta_D$ | treatment main effect | points | coefficient of `Dbc` or `D` | papers 04, 05; docs/56 to docs/58, CM |
-| $\tau^2$ | between-participant variance of the drug effect: treatment heterogeneity (Senn); in the paper 04 protocol the variance of the participant deviation $v_i$ of the drug-response ceiling (2026-10-09) | points$^2$ | `tau_squared`, `tau` | paper 04, its protocol, docs/58, CM (main-effect track) |
+| $\tau^2$ | between-participant variance of the drug effect: treatment heterogeneity, Senn's patient-by-treatment interaction (Senn 2016, source C); in paper 01 the 'participant-by-treatment interaction variance'; in the paper 04 protocol the variance of the participant deviation $v_i$ of the drug-response ceiling (2026-10-09) | points$^2$ | `tau_squared`, `tau` | paper 04, its protocol, docs/58, CM (main-effect track) |
 | $\theta$, $\hat\theta$ | a generic interaction coefficient; used only where the argument is deliberately not N-of-1 specific | points per biomarker unit | | paper 10, CM |
 | $\theta_{\text{true}}$ | calibrated true value, $-c_{bm}\,\sigma_{BR}$ | points per biomarker unit | `true_value` | paper 10 |
 | $\kappa$ | ratio of mean reported standard error (working-covariance or cluster-robust) to empirical standard deviation; $\kappa > 1$ means a conservative test | none | | papers 08, 10 |
@@ -212,11 +212,11 @@ statistic E9, and generic conventions.
 
 | Symbol | Meaning | Units | Code | Used in |
 |---|---|---|---|---|
-| $\rho$ | AR(1) within-component correlation per week, $\mathrm{Cor} = \rho^{\lvert w_t - w_s\rvert}$ (refined process 0.7; configuration C in `docs/36` 0.8) | per week | `rho` | all |
-| $\rho_{cs}$ | common within-component correlation of a compound-symmetry construct, the same at every lag (published process 0.8) (2026-10-09) | none | `rho` in the published code | docs/34 to docs/36, docs/44, docs/48, docs/51, docs/54, CM |
+| $\rho$ | AR(1) serial (within-process) correlation per week, $\mathrm{Cor} = \rho^{\lvert w_t - w_s\rvert}$ (refined process 0.7; configuration C in `docs/36` 0.8) | per week | `rho` | all |
+| $\rho_{cs}$ | common serial (within-process) correlation of a compound-symmetry construct, the same at every lag (published process 0.8) (2026-10-09) | none | `rho` in the published code | docs/34 to docs/36, docs/44, docs/48, docs/51, docs/54, CM |
 | $\rho_t$ | AR(1) step correlation between visits $t-1$ and $t$, $\rho^{d_t}$ | none | | docs/35, docs/36, CM |
-| $c_1$, $c_\times$ | cross-component correlation at the same visit and at different visits (the latter times $\rho^{\lvert w_t - w_s\rvert}$ under the separable form) | none | `c.cf1t`, `c.cfct` | docs/34 to docs/37, docs/40, docs/44, docs/50, docs/51, docs/54, CM |
-| $K$, $A$, $M$ | $n_c \times n_c$ cross-component correlation, temporal correlation ($A_{ts} = \rho^{\lvert w_t - w_s\rvert}$ under AR(1)), and the response block, $M = K \otimes A$ when separable | none | | docs/34 to docs/37, docs/39, docs/44, docs/51, CM |
+| $c_1$, $c_\times$ | same-visit and lagged cross-process correlations (the separable form uses $c_1$ times $\rho^{\lvert w_t - w_s\rvert}$ at different visits and ignores $c_\times$). In gxn1 one $c_1$ and one $c_\times$ apply to every pair of processes, while each process may have its own $\rho$ (`process_def(rho = )`) (2026-12-16) | none | `c.cf1t`, `c.cfct` | docs/34 to docs/37, docs/40, docs/44, docs/50, docs/51, docs/54, CM |
+| $K$, $A$, $M$ | $n_c \times n_c$ cross-process correlation, serial correlation ($A_{ts} = \rho^{\lvert w_t - w_s\rvert}$ under AR(1)), and the response block, $M = K \otimes A$ when separable | none | | docs/34 to docs/37, docs/39, docs/44, docs/51, CM |
 
 ### Analysis model, contrasts and conventions
 

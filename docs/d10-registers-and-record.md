@@ -264,8 +264,10 @@ brackets, the identifier of the master register of Section 3.4. Section
 | D9 | 3.5 CSP 563 | docs/69 §3.1 to 6 | compendium scripts 01 to 04, scratch `d09-check.R` | `results.md`, `results-components.md` in the private CSP 563 compendium `~/prj/alz/14-murray-nejm/murraynejm/analysis/report/archive/04-sbp-caps-replication/`, not in this repository | none | observed data, quoted and reproduced [CSP] |
 | D9 | 3.6 gxn1 | docs/84 §7.9, docs/94, docs/85 §11 | scratch `d09-gxn1-check.R`, grep | console | head `50a5c53` | inspected, reproduced closed form [GX] |
 | D9 | 3.7 host | `RERUN-anchored.md` §4.2 | none | none | none | inspected |
+| D11 | 3.1 to 3.6 paths, component means, band width, per-path slopes, power, bound, outcome covariance | gxn1 `f59de7f` plus the uncommitted average-matched option | `hybrid-design-primer/10-band-figures-refined.R` | `analysis/data/quick-sim/hybrid-design-primer/refined/` | reproduced 2026-12-15 | closed form, refined, proportional profile, average-matched [REF] |
+| D11 | 3.8 time adjustment | docs/40 §9 | `CCS/07-time-adjustment.R` | `summary-reps500.csv`, `summary-reps1000-null.csv` | 500 and 1,000 replicates | quoted, published construct [PUBA] |
 
-Table: Number-trace master table for D2 to D9 (inspected, collected from the
+Table: Number-trace master table for D2 to D9 and D11 (inspected, collected from the
 trace appendices of the drafts)
 
 The table has 98 rows, counted by script. D2 has 9, D3 has 12, D4 has 16,
@@ -481,7 +483,8 @@ whether the result is subject to the parameter remediation.
 | CF | closed form or derived | as stated | as stated | published unless stated | not applicable | D5 R1, R4, R5, D8 RM | no run, unaffected |
 | SYN | synthetic checks, 300 replicates and 20 data sets | none | none | synthetic | not applicable | D3, D4 Table 2 | not a study process |
 | PUB | published pipeline `58b32a9`, 500 replicates | recursive | fixed | published | binary indicator | D2, D4 Table 24 | not applicable |
-| PUBA | `docs/40` hybrid-design-primer, published construct, no replicate count | anchored | fixed paths | published | not applicable | D5 R2 | not applicable |
+| PUBA | `docs/40` hybrid-design-primer, published construct, no replicate count | anchored | fixed paths | published | not applicable | D5 R2, D11 H2 | not applicable |
+| REF | refined process in gxn1, closed form: separable AR(1) at rho 0.7, $c_1 = 0.2$, proportional profile on the design-wide average-matched scale (added 2026-12-15) | anchored | fixed, 18, 18, 17, 17 | published | not applicable | D11 H1 | no run, unaffected |
 | QS1 | `04-power-simulation.R`, 500 replicates, 360 cells | anchored | published | published | binary indicator | D3, D7 H1 | published set, unaffected (inspected) |
 | MC37 | Monte Carlo checks of closed form, 5,000 trials, and `06-single-path-lme.R` | anchored | fixed | published | not applicable | D4 Tables 19, 25, 26, D5 | unaffected |
 | GRD | gradual-onset closed form and Monte Carlo, 1,000 replicates | anchored | fixed | published | not applicable | D3, D4 Tables 20, 21 | provisional, decision 4 |
@@ -544,6 +547,8 @@ the master id of the register above.
 | D9 | T5 | stored stress test | T1 |
 | D9 | T6 | CSP 563 observed data | CSP |
 | D9 | T7 | `docs/57` §8 | X57 |
+| D11 | H1 | refined process, proportional profile, average-matched, closed form | REF |
+| D11 | H2 | published construct, `docs/40` §9 quoted | PUBA |
 
 Table: Map from draft-local regime ids to master ids (inspected)
 

@@ -1,6 +1,11 @@
 # The Hendrickson Hybrid Design: Response Components, the Gompertz Model, and the Analysis Model {.unlisted .unnumbered}
 *2026-10-03 11:24 PDT*
 
+**Superseded (2026-12-15).** This document is replaced by
+`docs/d11-hybrid-design-primer.md` (D11), which recomputes Sections 2 to 7
+in gxn1 under the refined process and redraws the biomarker band under the
+proportional profile. Section 9 is quoted there unchanged.
+
 **Author.** pmsimstats team
 
 **Purpose.** This paper explains how the trial design of Hendrickson et

@@ -943,3 +943,20 @@ stopifnot(setequal(unique(gain_hl$c_bm[!(gain_hl$design == 'Hybrid' &
 ## Round half up, so text matches tables at x.xxx5.
 ss_a1 <- function(d) round(ssnull$reject[ssnull$analysis == 'A1b' &
                                            ssnull$design %in% d] + 1e-9, 3)
+## Bias of the estimate in the base grid's alternative settings, by
+## analysis: on/off robust (E1cr2), known (E2cr2) and selected
+## (E7null_cr2) half-life; theta_true = -c_bm x 8.
+est_bias <- row_all |>
+  filter(source == 't1', c_bm > 0,
+         method %in% c('E1cr2', 'E2cr2', 'E7null_cr2'), valid) |>
+  group_by(method, cell_id) |>
+  summarise(bias = mean(estimate) + first(c_bm) * 8,
+            rel = (mean(estimate) + first(c_bm) * 8) / (first(c_bm) * 8),
+            .groups = 'drop')
+stopifnot(nrow(est_bias) == 72)
+eb <- function(m, f) f(est_bias[est_bias$method == m, ])
+eb_mabs <- function(m) eb(m, function(x) mean(abs(x$bias)))
+eb_max <- function(m) eb(m, function(x) max(abs(x$bias)))
+eb_rel <- function(m) eb(m, function(x) max(abs(x$rel)))
+stopifnot(eb_mabs('E2cr2') < eb_mabs('E7null_cr2'),
+          eb_mabs('E7null_cr2') < eb_mabs('E1cr2'))

@@ -960,3 +960,15 @@ eb_max <- function(m) eb(m, function(x) max(abs(x$bias)))
 eb_rel <- function(m) eb(m, function(x) max(abs(x$rel)))
 stopifnot(eb_mabs('E2cr2') < eb_mabs('E7null_cr2'),
           eb_mabs('E7null_cr2') < eb_mabs('E1cr2'))
+## Bias of the selected-half-life estimate over families 1 to 4
+## (alternative settings; theta_true = -c_bm x 8), with its MCSE.
+est_bias_f <- row_all |>
+  filter(c_bm > 0, method == 'E7null_cr2', valid) |>
+  group_by(family, cell_id, c_bm, N) |>
+  summarise(bias = mean(estimate) + first(c_bm) * 8,
+            mcse = sd(estimate) / sqrt(n()), .groups = 'drop') |>
+  mutate(rel = bias / (c_bm * 8))
+stopifnot(setequal(unique(est_bias_f$family), as.character(1:4)))
+ebf_top <- est_bias_f[which.max(abs(est_bias_f$rel)), ]
+stopifnot(ebf_top$family == '2', abs(ebf_top$c_bm - 0.25) < 1e-8,
+          grepl('t4.0', ebf_top$cell_id, fixed = TRUE))

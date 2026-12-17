@@ -899,3 +899,47 @@ fc_mco <- fc_a4[fc_a4$design == 'MCO', ]
 fc_mco_hl <- fc_mco[fc_mco$axis == 'halflife', ]
 fc_mco_hl_top <- fc_mco_hl[which.max(fc_mco_hl$diff_a4_a2), ]
 
+
+## Size of the selected-half-life analysis at single null settings of
+## families 1 to 4, with the two-MCSE band of each setting's trial count.
+g10c <- lad_long |>
+  filter(level == 'cell', quantity == 'size', analysis == 'G10',
+         family %in% c('1', '2', '3', '4')) |>
+  mutate(hi = 0.05 + 2 * sqrt(0.05 * 0.95 / n),
+         lo = 0.05 - 2 * sqrt(0.05 * 0.95 / n))
+stopifnot(nrow(g10c) > 30, !anyNA(g10c$value))
+g10c_above <- sum(g10c$value > g10c$hi)
+## Model-based on/off size at N = 300 and 600, by design.
+ss_a1 <- function(d) ssnull$reject[ssnull$analysis == 'A1b' &
+                                     ssnull$design %in% d]
+ss_a1_out <- function(d) {
+  x <- ssnull[ssnull$analysis == 'A1b' & ssnull$design %in% d, ]
+  sum(x$reject > x$hi)
+}
+## Largest absolute bias of A4b over the alternative settings of the base
+## grid (outcome points; theta_true = -c_bm x 8).
+a4_bias_t1 <- row_all |>
+  filter(source == 't1', c_bm > 0, method == 'E7null_cr2', valid) |>
+  group_by(cell_id) |>
+  summarise(bias = mean(estimate) + first(c_bm) * 8, .groups = 'drop')
+stopifnot(nrow(a4_bias_t1) == 24)
+
+## Pooled size by family of the robust analyses (used from the abstract on).
+g10_sz <- fam_size('G10')
+g8_sz <- fam_size('G8')
+g6_sz <- fam_size('G6')
+## Guards for numbers written as words in the draft: robust-fit failures
+## of 'about two of five' at rho = 0.9 (crossover designs, N = 70); gains
+## at 2 and 4 weeks of 7 to 8 points at N = 70 and about 1 at N = 35;
+## base-grid alternatives at c_bm 0.30 or 0.45.
+fc_fail_rob <- fc_fail$failed[fc_fail$method != 'A1b'] / 500
+stopifnot(all(fc_fail_rob > 0.33 & fc_fail_rob < 0.45))
+gl24 <- gain_hl[gain_hl$design == 'Hybrid' & gain_hl$t1half %in% c(2, 4), ]
+stopifnot(nrow(gl24) == 4, all(gl24$c_bm == 0.25),
+          all(round(100 * gl24$gain[gl24$N == 70]) %in% 7:8),
+          all(abs(100 * gl24$gain[gl24$N == 35] - 1) < 1))
+stopifnot(setequal(unique(gain_hl$c_bm[!(gain_hl$design == 'Hybrid' &
+  gain_hl$t1half %in% c(0.2, 2, 4))]), c(0.30, 0.45)))
+## Round half up, so text matches tables at x.xxx5.
+ss_a1 <- function(d) round(ssnull$reject[ssnull$analysis == 'A1b' &
+                                           ssnull$design %in% d] + 1e-9, 3)

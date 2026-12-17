@@ -541,9 +541,14 @@ paired_family <- function(from, to, family_override = NULL) {
   pc |>
     filter(pooled) |>
     group_by(family, role) |>
+    ## Settings that share random-number streams (families 1 to 3) get
+    ## the trial-weighted mean of the setting SEs, an upper bound. In
+    ## row mode family 4 comes from the null rerun with a separate seed
+    ## per setting (p02_row_fits()), so its settings are independent.
     summarise(
       diff = sum(n * diff) / sum(n),
-      se = sum(n * se) / sum(n),
+      se = if (row_mode && first(family) == '4')
+        sqrt(sum(n^2 * se^2)) / sum(n) else sum(n * se) / sum(n),
       n = sum(n), n_cells = n(), .groups = 'drop') |>
     mutate(from = from, to = to)
 }

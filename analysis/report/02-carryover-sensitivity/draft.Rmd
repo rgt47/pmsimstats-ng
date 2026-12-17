@@ -67,26 +67,9 @@ source(here::here(
 
 ```{r baseline-row-data, echo = FALSE}
 bl_dir <- here::here('analysis/data/carryover-sensitivity/published')
-bl_fam_f <- file.path(bl_dir, 'ladder-baseline', 'ladder-baseline-family.csv')
 bl_vis_f <- file.path(bl_dir, 'baseline-visit', 'baseline-visit-diffs.csv')
 bl_rate_f <- file.path(bl_dir, 'baseline-visit', 'baseline-visit-rates.csv')
-has_bl <- file.exists(bl_fam_f)
 has_blv <- file.exists(bl_vis_f) && file.exists(bl_rate_f)
-if (has_bl) {
-  bl_fam <- read.csv(bl_fam_f, stringsAsFactors = FALSE)
-  bl_pow <- bl_fam[bl_fam$quantity == 'power (reference alternative)', ]
-  bl_siz <- bl_fam[bl_fam$quantity == 'size', ]
-  bl_an <- c('A0b', 'A1b', 'A2b', 'A3b', 'A4b')
-  bl_an <- bl_an[bl_an %in% bl_pow$analysis]
-  bl_cell <- function(d, f, a, digits = 3) {
-    r <- d[d$family == f & d$analysis == a, ]
-    if (nrow(r) == 0) return('--')
-    sprintf('%+.*f (%.*f)', digits, r$diff, digits, r$se_diff)
-  }
-  bl_pow_rng <- range(bl_pow$with)
-  bl_size_b <- bl_siz[bl_siz$analysis %in% c('A2b', 'A3b', 'A4b'), ]
-  bl_size_with_rng <- range(bl_size_b$with)
-}
 if (has_blv) {
   blv <- read.csv(bl_vis_f, stringsAsFactors = FALSE)
   blv_rates <- read.csv(bl_rate_f, stringsAsFactors = FALSE)
@@ -97,14 +80,25 @@ if (has_blv) {
     stopifnot(length(x) == 1)
     sprintf('%.3f', x)
   }
-  ## Difference of the two rows at rho = r in unpaired standard errors.
-  bz <- function(r) {
-    d <- blv_rates[blv_rates$c_bm > 0 & abs(blv_rates$rho - r) < 1e-8, ]
-    stopifnot(nrow(d) == 1)
-    se <- sqrt((d$A4b_v * (1 - d$A4b_v) + d$A4b_bl * (1 - d$A4b_bl)) /
-                 d$trials)
-    sprintf('%.1f', abs(d$A4b_v - d$A4b_bl) / se)
-  }
+  ## Power gained by adding the latent-level row (A4b_bl against A4b
+  ## without the row), paired on the trial; c_bm = 0.30.
+  bl_add <- blv[blv$analysis == 'A4b_bl' & blv$c_bm > 0, ]
+  stopifnot(nrow(bl_add) == 3)
+  ## Generated visit against latent-level row, paired on the trial.
+  blv_all <- readRDS(file.path(bl_dir, 'baseline-visit', 'all.rds'))
+  blv_pair <- blv_all |>
+    filter(c_bm > 0, method %in% c('A4b_v', 'A4b_bl')) |>
+    mutate(rej = ifelse(converged & !is.na(p_value),
+                        as.numeric(p_value < 0.05), NA_real_)) |>
+    select(rho, rep, method, rej) |>
+    pivot_wider(names_from = method, values_from = rej) |>
+    mutate(d = A4b_v - A4b_bl) |>
+    filter(!is.na(d)) |>
+    group_by(rho) |>
+    summarise(n = n(), diff = mean(d), se = sd(d) / sqrt(n()),
+              .groups = 'drop')
+  stopifnot(nrow(blv_pair) == 3)
+  bp <- function(r, w) blv_pair[[w]][abs(blv_pair$rho - r) < 1e-8]
 }
 ```
 
@@ -160,17 +154,22 @@ model. The two values of $c_{bm}$ correspond to interactions of
 `r 0.4 * 8` and `r 0.2 * 8` outcome points per biomarker SD.
 
 **Conclusions.** For a Hybrid trial with a biomarker known to be
-predictive only, the selected-half-life analysis appears to be a
-correctly sized test under this process at $N = 35$ and 70. At
-$N = 300$ and 600 it rejected the null at
-`r f3(ssn_rng('A4b')[1])` to `r f3(ssn_rng('A4b')[2])`. It needs no
-half-life. Its standard error is somewhat too small when an
-interaction exists. Its 95 percent interval covered at about
-`r f3(cov_g('A4b', '1', 'mean_cov_lower'))` in the base grid. It is
+predictive only, the selected-half-life analysis rejected the null at
+`r rngf(g10_sz)` pooled by scenario family at $N = 35$ and 70. Single
+settings ranged from `r f3(min(g10c$value))` to
+`r f3(max(g10c$value))`, and `r g10c_above` of `r nrow(g10c)` lay
+above the two-MCSE band. At $N = 300$ and 600 it rejected at
+`r f3(ssn_rng('A4b')[1])` to `r f3(ssn_rng('A4b')[2])`. In the two
+crossover designs at serial correlation 0.9 and $N = 70$, the robust
+fits failed in about two of five trials, so size was not established
+there. The analysis needs no half-life. Its standard error is somewhat too small when an
+interaction exists. Its 95 percent interval covered at
+`r f3(cov_g('A4b', '1', 'mean_cov_lower'))` to
+`r f3(cov_g('A4b', '1', 'mean_cov_upper'))` in the base grid. It is
 recommended for the test in all three designs. An interval from it
 should be read with that shortfall in mind. It costs little where
-carryover is short and gains several points where it is long, so it
-suits a trial whose half-life is unknown. Power at the reference
+carryover is short. Where carryover is long it gains several points
+when power is moderate, and about one point when power is near 0.1. Power at the reference
 alternatives ranged from
 `r sprintf('%.2f', min(lad_fam$value[lad_fam$quantity == 'power']))` to
 `r sprintf('%.2f', max(lad_fam$value[lad_fam$quantity == 'power']))`
@@ -231,14 +230,15 @@ biomarker-by-treatment interaction.
 That interaction is the estimand here. We generate trials with the
 process of our tutorial on generating data for simulated trials
 [@pmsimstats_dgp_architectures2026]. In it the interaction is a
-correlation between the biomarker and the drug response. The
-correlation is present on drug and decays off drug. We call this the
+correlation between the biomarker and the drug response. We use the
+tutorial's decaying profile: the correlation is full on drug and
+decays off drug at the carryover half-life. We call this the
 correlation encoding. The tutorial shows that carryover reduces power
 under this encoding, by an amount that depends on the design. At a
 half-life of one week and $c_{bm} = 0.45$, the on/off analysis of this
 study loses `r rl_pct(c('Hybrid', 'OLBDC'))` of its power under the
 Hybrid and OL+BDC designs. Under the crossover design the relative
-loss is `r rl_pct('CO')`. A negative loss is a gain. For a binary
+loss is `r rl_pct('CO')`, where a negative value is a gain. For a binary
 subgroup of equal size, an interaction as large as the main effect
 needs about four times the sample of the main-effect test
 [@brookes2004]. The biomarker here is continuous, so that factor is a
@@ -489,8 +489,11 @@ D_{bc,it}(t^a_{1/2}) =
 \end{equation}
 
 the decay of Equation \@ref(eq:decay) at the analysis half-life. As $t^a_{1/2} \to 0$,
-$D_{bc,it} \to D_{it}$. Every analysis is fitted to
-the post-baseline visits plus the baseline row.
+$D_{bc,it} \to D_{it}$. Every analysis is fitted to the post-baseline
+visits plus the baseline row. The row adds an occasion at which no
+patient has been exposed and the expectancy is zero. It anchors each
+patient's level and the biomarker main effect before treatment. Section
+\@ref(sec-baseline-row) reports what it adds to power.
 
 ```{r tab-spec-summary, echo = FALSE}
 tab_spec <- tibble::tribble(
@@ -648,7 +651,7 @@ the same design and $N$ within a run share random-number streams, so
 counts of settings in a band are not
 independent. Of the
 `r format(sum(row_all$method == 'E7null_cr2'), big.mark = ',')`
-selected-half-life fits,
+selected-half-life fits in families 1 to 4,
 `r sum(!row_all$converged[row_all$method == 'E7null_cr2'])` failed
 (`r sprintf('%.2f', 100 * mean(!row_all$converged[row_all$method == 'E7null_cr2']))`
 percent).
@@ -685,14 +688,12 @@ cap_fig2 <- paste0(
   'diamond is the paired change from the robust on/off analysis to the ',
   'selected-half-life analysis. The open circle marks the model-based ',
   'standard error. Bars are 2 $\\times$ the MCSE or the paired standard ',
-  'error, which is conservative because settings within a run share ',
-  'random-number streams.')
+  'error. In families 1 to 3 the paired standard error pools settings ',
+  'that share random-number streams and is an upper bound. In family 4 ',
+  'the settings are independent and it is not a bound.')
 ```
 
 ```{r glance-size-numbers, echo = FALSE}
-g10_sz <- fam_size('G10')
-g8_sz <- fam_size('G8')
-g6_sz <- fam_size('G6')
 g10_in <- sum(g10_sz >= 0.04 & g10_sz <= 0.06)
 kr <- function(a) lad_fam |> filter(analysis == a, quantity == 'kappa') |>
   pull(value)
@@ -730,8 +731,11 @@ the robust standard error brings it to
 analysis has $\kappa$ of `r sprintf('%.2f', min(kr('G1')))` to
 `r sprintf('%.2f', max(kr('G1')))`. The robust on/off analysis has
 `r sprintf('%.2f', min(kr('G6')))` to `r sprintf('%.2f', max(kr('G6')))`.
-The size problem therefore belongs to the assumed covariance, not to
-carryover. Table \@ref(tab:tab-ladder-inc) gives the paired change at
+Pooled over designs, the calibration ratio of the model-based standard
+error is above one in every family, and the robust standard error, which
+does not use the assumed covariance, brings it near one. The departure
+from nominal size therefore comes from the assumed covariance.
+`r stopifnot(min(kr('G1')) > 1, max(abs(kr('G6') - 1)) < 0.05)`Table \@ref(tab:tab-ladder-inc) gives the paired change at
 each step. In the base grid the robust standard error changes size by
 `r fs3(inc('G1>G6', w = 'size_diff'))` (paired SE
 `r f3(inc('G1>G6', w = 'size_se'))`). Exposure weighting changes it by
@@ -764,8 +768,9 @@ kable_r(A_rows, booktabs = TRUE, escape = FALSE, linesep = '',
     earlier one on the same trials, with the paired standard error in
     parentheses, by scenario family. The steps lead from the on/off
     analysis to the robust on/off, known-half-life and selected-half-life
-    analyses. Standard errors are conservative because settings within a
-    run share random-number streams.') |>
+    analyses. In families 1 to 3 settings within a run share
+    random-number streams, and the standard error is an upper bound. In
+    family 4 the settings are independent.') |>
   kableExtra::add_header_above(c(' ' = 2,
                                  'Scenario family' = length(fam_ids))) |>
   kableExtra::kable_styling(font_size = 8, latex_options = 'scale_down')
@@ -781,7 +786,8 @@ stopifnot(abs(ss_t_diff('all')[['diff']]) < 2 * ss_t_diff('all')[['se']],
           ssn_out('A2b')$t1half == 1)
 ```
 
-A required $N$ is useful only if the test keeps its size at that $N$.
+A required $N$ is useful only if the test has nominal size at that
+$N$.
 We therefore checked the analyses at $N = 300$ and 600 under the null,
 in 12 settings with 1,000 trials per crossover setting and 2,000 per
 OL+BDC and Hybrid setting (Table S10). The selected-half-life analysis
@@ -887,8 +893,9 @@ rl <- rl_i |>
 rl_txt <- function(d, h) {
   r <- rl[rl$design == d, ]
   p <- function(x) sprintf('%.0f%%', round(100 * x) + 0)
-  if (h == 1) paste(p(r$lo1), 'to', p(r$hi1))
-  else paste(p(r$lo05), 'to', p(r$hi05))
+  lo <- if (h == 1) r$lo1 else r$lo05
+  hi <- if (h == 1) r$hi1 else r$hi05
+  if (p(lo) == p(hi)) paste('about', p(lo)) else paste(p(lo), 'to', p(hi))
 }
 pr_hy_g8_g6 <- pair27('Hybrid', 'E2cr2', 'E1cr2', 1)
 pr_ol_g8_g6 <- pair27('OLBDC', 'E2cr2', 'E1cr2', 1)
@@ -1030,10 +1037,11 @@ with the half-life over this range.
 Pooled by family, selection changes size by
 `r inc_rng('G8>G10', 'size_diff')` against the known-half-life analysis
 (Table \@ref(tab:tab-size-equiv)). The 90 percent interval for the
-difference lies within $\pm 0.01$ in `r sum(eq10$equiv)` of the four
-families. In family `r paste(eq_out$family, collapse = ', ')` it reaches
-`r sprintf('%.4f', max(eq_out$reach))`, just outside the margin, which
-we chose after seeing the results.
+difference lies within $\pm 0.01$ in
+`r if (all(eq10$equiv)) 'all four' else paste(sum(eq10$equiv), 'of the four')`
+families.
+`r if (nrow(eq_out) > 0) sprintf('In family %s it reaches %.4f, just outside the margin.', paste(eq_out$family, collapse = ', '), max(eq_out$reach)) else ''`
+We chose the margin after seeing the results.
 
 ```{r tab-size-equiv, echo = FALSE}
 te <- eq10 |>
@@ -1049,7 +1057,10 @@ kable_r(te, booktabs = TRUE, escape = FALSE, linesep = '',
   caption = 'Null rejection rate of the selected-half-life analysis minus
     that of the known-half-life analysis on the same trials, by family. An
     interval inside $\\pm 0.01$ is equivalence by two one-sided tests at
-    the 5 percent level. The paired SE is an upper bound. The margin was
+    the 5 percent level. The paired SE is an upper bound in families 1 to
+    3, whose settings share random-number streams, and not a bound in
+    family 4.
+    The margin was
     chosen after the results were seen.') |>
   kableExtra::kable_styling(font_size = 8)
 ```
@@ -1121,7 +1132,7 @@ settings were chosen: `r hy_short` of them have a half-life of 0.5 week
 or less. The gain is below zero in `r hy_below` of them, by at most
 `r sprintf('%.1f', -100 * hy_min)` points.
 
-```{r fig-gain-hl, echo = FALSE, fig.cap = 'Paired power gain of the selected-half-life analysis over the robust on/off analysis against the true carryover half-life, by design. Alternative settings with exponential decay of family 1 (all designs) and family 2 (Hybrid, 0.2, 2 and 4 weeks); 500 trials per setting, both analyses on the same trials. Points are offset horizontally. Bars are 2 $\\times$ the paired standard error.', out.width = '95%'}
+```{r fig-gain-hl, echo = FALSE, fig.cap = 'Paired power gain of the selected-half-life analysis over the robust on/off analysis against the true carryover half-life, by design. Alternative settings with exponential decay of family 1 (all designs) and family 2 (Hybrid, 0.2, 2 and 4 weeks); 500 trials per setting, both analyses on the same trials. The Hybrid points at 0.2, 2 and 4 weeks are at $c_{bm} = 0.25$, the others at 0.30 or 0.45. Points are offset horizontally. Bars are 2 $\\times$ the paired standard error.', out.width = '95%'}
 knitr::include_graphics('../../figures/02-gain-by-half-life.png')
 ```
 
@@ -1215,8 +1226,8 @@ rate 0.1 is therefore not measured on the same trials.
 
 The supplement reports five further studies, each with 500 trials per
 setting and every analysis on the same trials. In a multiple crossover
-with two fixed paths, every analysis keeps its size
-(`r ext_rng(ext_null('mco'))`). At a 1-week half-life and $N = 70$ the
+with two fixed paths, every analysis rejects at
+`r ext_rng(ext_null('mco'))` under the null. At a 1-week half-life and $N = 70$ the
 selected-half-life analysis exceeds the robust on/off analysis by
 `r ext_ps(mco_pick(mco_a4, 70))`. With the order randomized within each
 cycle the gain is `r ext_ps(mco_pick(mco4_a4, 70))`, and the null rates
@@ -1257,21 +1268,24 @@ under any stress.
 
 Every analysis includes the baseline score as one outcome row per
 patient (Section \@ref(sec-spec)). In families 1 to 4 that row equals
-the patient's latent level, with no visit-level variation. We also
-generated the baseline as a visit with its own variation. This check
-used the Hybrid design at $N = 70$ and $c_{bm} = 0.30$, with 1,000
-trials per setting. Its power was
-`r sprintf('%.3f to %.3f', min(blv_rates$A4b_v[blv_rates$c_bm > 0]), max(blv_rates$A4b_v[blv_rates$c_bm > 0]))`
-over three values of $\rho$, against
-`r sprintf('%.3f to %.3f', min(blv_rates$A4b_bl[blv_rates$c_bm > 0]), max(blv_rates$A4b_bl[blv_rates$c_bm > 0]))`
-with the latent-level row. The direction depended on the serial
-correlation. At $\rho = 0.5$ the generated visit gave
+the patient's latent level, with no visit-level variation. We checked
+the row in the Hybrid design at $N = 70$ and $c_{bm} = 0.30$, with
+1,000 trials per setting. Against the selected-half-life analysis
+without the row, the latent-level row changed power by
+`r sprintf('%+.3f', bl_add$diff[abs(bl_add$rho - 0.5) < 1e-8])` at
+$\rho = 0.5$, `r sprintf('%+.3f', bl_add$diff[abs(bl_add$rho - 0.7) < 1e-8])`
+at 0.7 and `r sprintf('%+.3f', bl_add$diff[abs(bl_add$rho - 0.9) < 1e-8])`
+at 0.9 (paired SE at most `r f3(max(bl_add$se))`). We also generated
+the baseline as a visit with its own variation. The direction of its
+effect depended on the serial correlation. At $\rho = 0.5$ the generated visit gave
 `r bv(0.5, 'A4b_v')` against `r bv(0.5, 'A4b_bl')`. At $\rho = 0.7$ it
 gave `r bv(0.7, 'A4b_v')` against `r bv(0.7, 'A4b_bl')`. At
 $\rho = 0.9$ it gave `r bv(0.9, 'A4b_v')` against
-`r bv(0.9, 'A4b_bl')` (Table S11). The differences at $\rho = 0.5$ and
-0.9 are `r bz(0.5)` and `r bz(0.9)` unpaired standard errors. A noise-free baseline row therefore does not bound
-power from above. The
+`r bv(0.9, 'A4b_bl')` (Table S11). The paired differences are
+`r sprintf('%+.3f', bp(0.5, 'diff'))` (SE `r f3(bp(0.5, 'se'))`),
+`r sprintf('%+.3f', bp(0.7, 'diff'))` (`r f3(bp(0.7, 'se'))`) and
+`r sprintf('%+.3f', bp(0.9, 'diff'))` (`r f3(bp(0.9, 'se'))`). A
+noise-free baseline row therefore does not bound power from above. The
 assumptions behind the row are discussed with the limitations.
 
 ## Sample size {#sec-samplesize}
@@ -1369,7 +1383,10 @@ approximate. Its time trend is linear while the processes follow
 Gompertz curves. The placebo response scales with the expectancy, which
 the analyses omit. Under an encoding in which the biomarker shifts the
 drug-response mean on drug only, the on/off term would be correctly
-specified. We did not run that encoding with the baseline row.
+specified. We did not run that encoding with the baseline row. The
+tutorial's examples use a proportional profile instead, in which the
+correlation follows the mean drug response. Under it neither drug term
+is correctly specified, and the ranking of the analyses is untested.
 
 ## The recommended analysis {#sec-recommend}
 
@@ -1403,22 +1420,28 @@ model. That is the likely reason, but the evidence is the paired
 comparison itself.
 
 Two qualifications apply. The first concerns estimation. The selected
-half-life is often not the true one (Table S4). The coefficient
-therefore does not in general estimate $\theta_{\text{true}}$. Its
-standard error under the alternative is too small. The shortfall is a few percent
-pooled over a family and up to `r sprintf('%.0f', 100 * (1 - k_a4_min))`
-percent in a single setting. The nominal 95 percent interval covers at
+half-life is often not the true one (Table S4). In the base grid the
+estimate has a bias of
+`r sprintf('%+.2f to %+.2f', min(a4_bias_t1$bias), max(a4_bias_t1$bias))`
+outcome points, against a $\theta_{\text{true}}$ of $-3.6$ at
+$c_{bm} = 0.45$. The largest is under OL+BDC at a 1-week half-life. The standard
+error is also too small under the alternative. With
+the mean standard error the calibration ratio is a few percent below
+one pooled over a family and up to
+`r sprintf('%.0f', 100 * (1 - k_a4_min))` percent below in a single
+setting. With the root-mean-square standard error it is
+`r sprintf('%.2f', min(krms_g10_alt_rms))` to
+`r sprintf('%.2f', max(krms_g10_alt_rms))` by family. The nominal 95 percent interval covers at
 `r f3(min(cov_sum$mean_cov_lower[cov_sum$analysis == 'A4b']))` to
 `r f3(max(cov_sum$mean_cov_upper[cov_sum$analysis == 'A4b']))`,
 averaged over the settings of a family. At the reference setting it
 covers at `r f3(m6_ref$coverage_lower[m6_ref$analysis == 'A4b'])`. We
 recommend the analysis for the test. For an estimate and interval of the
-interaction, the true half-life is the safer choice, because the
-coefficient of the selected-half-life analysis does not in general
-estimate $\theta_{\text{true}}$. We did not examine a selection-aware
-interval with the baseline row. The second qualification concerns the biomarker. With
-a predictive-only biomarker, the robust analyses hold nominal size
-without the expectancy terms in every family examined. The terms matter
+interaction, the true half-life is the safer choice. We did not
+examine a selection-aware interval with the baseline row. The second qualification concerns the biomarker. With
+a predictive-only biomarker, the robust analyses reject at
+`r rngf(c(g6_sz, g8_sz, g10_sz))` pooled by family without the
+expectancy terms. The terms matter
 when the biomarker may also be prognostic. Our study of prognostic
 biomarkers [@pmsimstats_prognostic2026] examines that case. A trial
 with a possibly prognostic biomarker should follow that study. It pairs
@@ -1433,12 +1456,15 @@ half-lives of 0.5 week or less under Hybrid and at every half-life
 under the crossover design. It is `r gain_rng('Hybrid', 1, 1)` points
 under Hybrid and `r gain_rng('OLBDC', 1, 1)` under OL+BDC at a 1-week
 half-life, and `r gain_rng('OLBDC', 0.5, 0.5)` under OL+BDC already at
-0.5 week. Where it is near zero, the loss is small: the largest is
+0.5 week. At 2 and 4 weeks, where $c_{bm} = 0.25$, it is
+`r gain_rng('Hybrid', 2, 4)` points: 7 to 8 points at $N = 70$ and about
+1 point at $N = 35$, where power is near 0.1. Where it is near zero, the
+loss is small: the largest is
 `r sprintf('%.1f', -100 * min(gain_hl$gain))` points in the settings of
 that figure and `r sprintf('%.1f', -100 * hy_min)` over all Hybrid settings of the
 four families. The risk is therefore asymmetric. A trial with a short
 half-life loses little by using the selected-half-life analysis, and a
-trial with a long one gains several points. The half-life is rarely
+trial with a long one gains up to 8 points where power is moderate. The half-life is rarely
 known before the trial, which is the reason to recommend one analysis
 for both cases.
 
@@ -1454,7 +1480,10 @@ analysis, `r f3(cell_pw('CO', 'G6'))`. The on/off analysis with the
 model-based standard error has higher power there,
 `r f3(cell_pw('CO', 'G1'))`, and near-nominal size in the base grid,
 `r rngf(co_size('G1'))`. Its standard error, however, rests on the
-assumed covariance, which does not match the data. At $\rho = 0.9$
+assumed covariance, which does not match the data. At $N = 300$ and 600
+it rejects at `r rngf(ss_a1('CO'))`, above the band in
+`r c('none', 'one', 'two', 'three', 'all')[ss_a1_out('CO') + 1]` of the
+four settings. At $\rho = 0.9$
 under the crossover design it rejects at `r rngf(fc_n$A1b[fc_n$design == 'CO' & grepl('rho=0.9$', fc_n$par)])` under the null, and in
 the other two designs it is conservative. In the multiple crossover the
 selected-half-life analysis is within
@@ -1503,9 +1532,7 @@ simulated.
 **Simulation conventions.** Each scenario family has one alternative
 effect size per scenario. Outside family 4 and the large-$N$ null run,
 settings within a run share random-number streams. Comparisons across
-runs are unpaired. The calibration ratio
-uses the mean of the standard errors, which lowers it slightly
-(supplement). The families vary one factor at a time and can miss
+runs are unpaired. The families vary one factor at a time and can miss
 interactions between factors.
 
 ## Related approaches not evaluated {#sec-related}
@@ -1537,15 +1564,18 @@ as we have found, tests a biomarker interaction under carryover.
    its residual correlation, and its expectancy term with the exclusion
    of patients never on drug. We did not separate these three
    (supplement).
-2. **Use a robust standard error.** In the two designs with a
-   discontinuation phase the model-based standard error is too large,
-   and the test rejects at `r rngf(d_size('G1', c('Hybrid', 'OL+BDC')))`
-   under the null. Under the crossover design it rejects at
-   `r rngf(co_size('G1'))` in the base grid, near nominal, but at
-   `r rngf(fc_n$A1b[fc_n$design == 'CO' & grepl('rho=0.9$', fc_n$par)])` at $\rho = 0.9$. CR2 with Satterthwaite degrees of
+2. **Use a robust standard error.** The model-based test depends on the
+   design. At $N = 300$ and 600 it rejects at
+   `r rngf(ss_a1('OLBDC'))` under OL+BDC and `r rngf(ss_a1('Hybrid'))`
+   under Hybrid, below nominal. Under the crossover design it rejects
+   at `r rngf(ss_a1('CO'))`, above the band in
+   `r c('none', 'one', 'two', 'three', 'all')[ss_a1_out('CO') + 1]` of the
+   four settings, and at
+   `r rngf(fc_n$A1b[fc_n$design == 'CO' & grepl('rho=0.9$', fc_n$par)])`
+   at $\rho = 0.9$ (Table S3). CR2 with Satterthwaite degrees of
    freedom brings the pooled size of every analysis to
-   `r rngf(c(g6_sz, g8_sz, g10_sz))` by family. Single 500-trial
-   settings range more widely. The robust standard error changes power
+   `r rngf(c(g6_sz, g8_sz, g10_sz))` by family. Single settings range
+   more widely. The robust standard error changes power
    by a mean of `r sprintf('%+.1f', 100 * cg('Hybrid', 'mean_gain'))`
    points under Hybrid and
    `r sprintf('%+.1f', 100 * cg('OLBDC', 'mean_gain'))` under OL+BDC.
@@ -1585,12 +1615,20 @@ as we have found, tests a biomarker interaction under carryover.
    loses at most `r sprintf('%.1f', -100 * hy_min)` points. The
    analysis has no expectancy terms, so the
    constant expectancy of the crossover design does not affect it.
-   There it holds size and matches the power of the robust on/off
-   analysis. The recommendation is for the test. The estimate is biased
-   when the selected half-life is wrong, and the interval covers at
+   There it rejects at `r rngf(co_size('G10'))` under the null in the
+   base grid and matches the power of the robust on/off analysis. At
+   $\rho = 0.9$ and $N = 70$ in both crossover designs the robust fits
+   failed in about two of five trials, and the model-based test was
+   liberal, so size was not established there. The recommendation is
+   for the test. In the base grid the estimate has a bias of
+   `r sprintf('%+.2f to %+.2f', min(a4_bias_t1$bias), max(a4_bias_t1$bias))`
+   outcome points against $\theta_{\text{true}} = -3.6$ at
+   $c_{bm} = 0.45$, and its standard error is too small: the
+   calibration ratio is `r sprintf('%.2f', kref('E7null_cr2'))` in the
+   reference setting, and the interval covers at
    `r f3(cov_g('A4b', '1', 'mean_cov_lower'))` to
-   `r f3(cov_g('A4b', '1', 'mean_cov_upper'))` in the base grid. The
-   interval should be read with that in mind. We examined dropout of 10
+   `r f3(cov_g('A4b', '1', 'mean_cov_upper'))`. The interval should be
+   read with that in mind. We examined dropout of 10
    to 30 percent of patients, completely at random or dependent on
    baseline severity. Heavier missingness costs every analysis power.
    The analysis should therefore be accompanied by an effort to retain
@@ -1617,10 +1655,12 @@ as we have found, tests a biomarker interaction under carryover.
    `r ceiling(ssN('published', 'Hybrid', 1, 0.3))` and
    `r ceiling(ssN('published', 'Hybrid', 1, 0.2))` patients at
    $c_{bm}$ = 0.4, 0.3 and 0.2. The robust on/off analysis needs about
-   `r ssr('Hybrid', 1)` percent more (Table \@ref(tab:tab-sample-size)).
-   The selected-half-life analysis held its size at $N = 35$ and 70,
-   and at $N = 300$ and 600, where it rejected at
-   `r f3(ssn_rng('A4b')[1])` to `r f3(ssn_rng('A4b')[2])`.
+   `r ssr('Hybrid', 1)` percent more (Table S15).
+   Under the null the selected-half-life analysis rejected at
+   `r rngf(g10_sz)` pooled by family at $N = 35$ and 70, with
+   `r g10c_above` of `r nrow(g10c)` single settings above the band,
+   and at `r f3(ssn_rng('A4b')[1])` to `r f3(ssn_rng('A4b')[2])` at
+   $N = 300$ and 600.
 8. **Limits.** The recommendation is conditional on the correlation
    encoding, on the parameter values of Table \@ref(tab:tab-params), on
    scenario families that vary only the Hybrid design and on a

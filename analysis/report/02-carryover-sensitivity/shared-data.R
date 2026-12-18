@@ -972,3 +972,14 @@ stopifnot(setequal(unique(est_bias_f$family), as.character(1:4)))
 ebf_top <- est_bias_f[which.max(abs(est_bias_f$rel)), ]
 stopifnot(ebf_top$family == '2', abs(ebf_top$c_bm - 0.25) < 1e-8,
           grepl('t4.0', ebf_top$cell_id, fixed = TRUE))
+## Fall in power of the selected-half-life analysis from 10 to 30
+## percent dropout, by N, averaged over the two mechanisms. Settings
+## have separate seeds, so the SE adds binomial variances.
+dr_fall <- g10a |>
+  group_by(N, dropout_mech) |>
+  summarise(d = reject[dropout_rate == 0.1] - reject[dropout_rate == 0.3],
+            v = sum(reject * (1 - reject) / n), .groups = 'drop') |>
+  group_by(N) |>
+  summarise(fall = mean(d), se = sqrt(sum(v)) / n(), .groups = 'drop')
+stopifnot(nrow(dr_fall) == 2, all(dr_fall$fall > 0),
+          all(dr_fall$fall < 2 * dr_fall$se))

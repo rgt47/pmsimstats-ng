@@ -6,7 +6,21 @@ mean-moderation-versus-MVN manuscript.
 
 ## Master source
 
-`report.Rmd` is the single maintained source. Its scope is:
+**Current state (2026-12-19).** `draft.Rmd` is the canonical manuscript,
+titled 'Generating data for simulated clinical trials: a tutorial, with
+N-of-1 trials as a focused case'. `supplement.Rmd` is its supporting
+information. `report.Rmd` is a bullet outline of `draft.Rmd`, regenerated on
+2026-12-19 with the `bulletize-report` skill. It keeps the draft's headings,
+equations, tables, figure chunks and captions unchanged, and reduces the prose
+to bullets that keep every number, citation and cross-reference. The outline
+of 2026-12-14, which preceded the IMRaD renumbering, is
+`archive/report-2026-12-14-outline.Rmd`. Render the manuscript with
+`bash tools/render.sh analysis/report/01-dgp-mean-moderation-vs-mvn/draft.Rmd`.
+
+The rest of this section, and the layout and history below, describe the
+manuscript as it stood before 2026-12-14, when `report.Rmd` held the prose.
+
+`report.Rmd` was then the single maintained source. Its scope was:
 
 - Two DGP architectures: mean moderation (the biomarker scales the
   treatment effect in the conditional mean) and covariance
@@ -62,7 +76,9 @@ The render of 2026-11-21 is 72 pages (`pdfinfo report.pdf`).
 ## Directory layout
 
 ```
-report.Rmd                 master manuscript
+draft.Rmd                  canonical manuscript (since 2026-12-14)
+supplement.Rmd             supporting information
+report.Rmd                 bullet outline of draft.Rmd
 vancouver.csl              citation style
 title-page.md              submission material
 supplement/                supplement PDFs S1 to S7

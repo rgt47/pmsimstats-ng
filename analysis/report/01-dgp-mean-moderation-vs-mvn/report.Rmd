@@ -1,20 +1,20 @@
 ---
-title: 'A refined data-generating process for simulating crossover-type and N-of-1 trials: background knowledge, gates, and closed forms'
+title: 'Generating data for simulated clinical trials: a tutorial, with N-of-1 trials as a focused case'
 author: 'pmsimstats team'
 date: '`r format(Sys.Date(), "%B %d, %Y")`'
 output:
   bookdown::pdf_document2:
     latex_engine: xelatex
     toc: true
-    toc_depth: 2
+    toc_depth: 3
     number_sections: false
     keep_tex: true
     highlight: tango
     includes:
       in_header: ../sim-preamble.tex
 fontsize: 11pt
-linestretch: 1.1
-geometry: 'left=0.5in,right=5cm,top=2.5cm,bottom=2.5cm'
+linestretch: 1.5
+geometry: 'left=2.5cm,right=5cm,top=2.5cm,bottom=2.5cm'
 bibliography: ../references.bib
 csl: vancouver.csl
 link-citations: true
@@ -23,1149 +23,2017 @@ header-includes:
   - \usepackage{booktabs}
   - \usepackage{longtable}
   - \usepackage{float}
-  - \AtBeginDocument{\nolinenumbers}
+  - \usepackage{wrapfig}
+  - \usepackage{array}
+  - \usepackage{makecell}
+  - \usepackage{tabularx}
+  - \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+  - \usepackage[font=footnotesize,labelfont=bf,labelsep=period,justification=raggedright,singlelinecheck=false,skip=4pt]{caption}
 knit: (function(input, ...) { d <- dirname(input); while (!file.exists(file.path(d, 'tools', 'stamp-render.R')) && d != dirname(d)) d <- dirname(d); source(file.path(d, 'tools', 'stamp-render.R'))$value(input) })
 ---
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+placeholder <- function(label) {
+  op <- graphics::par(mar = c(0, 0, 0, 0))
+  on.exit(graphics::par(op))
+  graphics::plot.new()
+  graphics::rect(0.02, 0.05, 0.98, 0.95, border = 'gray50', lty = 2)
+  graphics::text(0.5, 0.5, label, cex = 1.1)
+}
 ```
 
-\begin{center}\fbox{\parbox{0.92\textwidth}{\small\textbf{Outline of the
-restructured draft, not for circulation (2026-12-14).} Bullet counterpart of
-draft.Rmd, in standard manuscript sections: draft sections 2 and 3 form
-Methods, 4 and 5 form Results, 6 is Discussion. [rerun] marks a number from
-earlier settings to be recomputed under the refined DGP. [Phase 0] marks a
-specification not yet implemented in gxn1. [verify] marks a statement whose
-source was not rechecked.}}\end{center}
+\begin{center}\fbox{\parbox{0.92\textwidth}{\small\textbf{Bullet outline of
+draft.Rmd, not for circulation (regenerated 2026-12-19).} draft.Rmd is the
+canonical manuscript. Headings, equations, tables, figure chunks and captions
+are copied from it unchanged. Every number, citation and cross-reference in its
+prose is kept in the bullets. The outline of 2026-12-14 is in
+archive/report-2026-12-14-outline.Rmd.}}\end{center}
+
+\listoffigures
+
+\listoftables
+
+\newpage
 
 # Abstract {-}
 
 **Background.**
 
-- Crossover and N-of-1 trials with carryover are planned by simulation.
-- A simulation shows only what its data-generating process (DGP) allows.
-- Most published simulations use a conventional DGP.
-  - A normal model for the observed response.
-  - A standard covariance.
-  - Carryover as a term in the mean.
+- Monte Carlo simulation is an essential tool for evaluating new statistical
+  methods.
+- Several recent papers give best practices for designing and conducting
+  simulation studies.
+- Few look closely at the data-generating process beyond the random-number
+  generator and the mechanism that removes data.
+- Most simulations draw the outcome from one multivariate Gaussian model.
+  - Its mean merges the drug, placebo, natural-course and carryover effects.
+- This tutorial develops a general framework for building a data-generating
+  process targeted to the question.
+- The framework incorporates existing knowledge of drug pharmacokinetics and
+  of the latent processes that produce the response.
 
 **Methods.**
 
-- We present a refined DGP that encodes what is known about the drug, the
-  population, and the design.
-  - The response is the sum of drug, placebo, and time-varying components,
-    each on its own clock.
-  - Carryover decays from the last on-drug mean.
-  - The biomarker-response correlation follows the mean drug response.
-- Gates refuse a covariance matrix that is not positive definite and bound
-  the biomarker-response correlation in closed form.
-- We derive closed forms for the moments and power of the paired contrast
-  and check them by Monte Carlo.
-- We compare the refined and conventional DGPs, one element at a time.
-  - Estimands: the treatment effect and the biomarker-by-treatment
-    interaction.
-  - Three designs, $N = 70$.
+- The outcome is a sum of latent processes.
+  - Each has its own clock, progression curve and serial correlation.
+- Built-in checks refuse invalid parameter values.
+- Closed forms give power and bias before any simulation.
+- Examples use the R package gxn1 in parallel-group, AB/BA and Hybrid N-of-1
+  designs.
 
 **Results.**
 
-- The carryover half-life leaves the variance of the contrast unchanged.
-- It reaches interaction power only through the on-minus-off gap of the
-  correlation profile.
-- The feasibility bound factors into a component term and a schedule term.
-- [rerun: interaction power under the refined against the conventional DGP.]
-- The treatment-effect bias splits into carryover, placebo, and time-varying
-  parts.
-  - In the Hybrid design a bias of 18% remains at every half-life.
-  - The test rejects a true null too often [rerun: size].
-- The correlation structure changed the required sample size more than the
-  carryover did [rerun: numbers].
+- The usual model and the standard parallel-group power calculation are
+  special cases.
+- A stable individual drug response lowered the Hybrid sample size from 717
+  to 555.
+  - It raised the parallel-group size from 637 to 916.
+- A carryover half-life of 2 weeks biased the AB/BA treatment estimate 13%
+  downward.
+- In the Hybrid design the paired contrast was biased 18% at every half-life.
+  - This is the net of opposing timing and expectancy effects.
 
 **Conclusions.**
 
 - Fix the estimand first.
-- Set parameters from background knowledge.
-- Gate the process.
-- Report bias and size as well as power.
-- We propose a reporting checklist.
-- Parameter values are not calibrated to a trial.
+- Build the data-generating process from parts a trialist can name.
+- Check simulations against closed forms.
 
-**Keywords:** crossover design; N-of-1 trial; carryover; simulation;
-data-generating process; effect modifier; closed form
+**Keywords:** simulation study; data-generating process; crossover design;
+N-of-1 trial; carryover; effect modifier; closed form; power; sample size
 
 \newpage
 
 # 1. Introduction
 
-**The setting.**
+- Many clinical trials are now planned by simulation.
+  - This is the usual course when the design, the analysis or the pattern of
+    missing data does not fit a standard power formula.
+- A simulation study generates trials from a stated model, analyzes each
+  trial, and summarizes the results [@morris2019simulation].
+- The answer depends on the data-generating process.
+  - A simulation cannot show an effect that its data-generating process
+    leaves out.
+  - Nor can it show a loss of power that its data-generating process does
+    not create.
 
-- A predictive biomarker is validated by a different trial, and a different
-  analysis, from those that validate a drug effect.
-- Designs suited to a biomarker are usually more complex; aggregated N-of-1
-  trials are one family.
-- Comparing such designs by power needs simulation.
-- We consider a drug against placebo or no drug, not two active treatments.
+- We begin with the data-generating process in common use, which is generic.
+  - The observed outcome is drawn from a multivariate Gaussian distribution
+    with a mean for each arm.
+  - Its covariance takes a stock form, such as compound symmetry or
+    first-order autoregression.
+- Effects that a trialist would regard as distinct must then share one mean.
+  - That is, the drug response, the placebo response and the natural course
+    of the disease are not separated.
+- In a crossover design, carryover becomes a term in the mean.
+- A biomarker that modifies the drug effect becomes a shift of the mean on
+  drug.
+- The covariance matrix itself is seldom checked.
+  - Unfortunately, a matrix that is not positive definite may be repaired
+    silently.
+  - The repair changes the stated correlations.
 
-**Carryover.**
+- These limits are most problematic in aggregated N-of-1 trials.
+  - Each participant crosses between drug and placebo several times, and the
+    trial pools the participants.
+  - Carryover, the participant's expectation of being on drug and the natural
+    course then act at once.
+  - A predictive biomarker may also be the target of the trial.
+- A data-generating process that merges these effects into one mean cannot
+  show which of them drives a result.
+- Table \ref{tab:usual-against-this} sets the usual data-generating process
+  beside that of this paper, element by element.
+  - It gives the feature of these trials that each element addresses.
 
-- Crossover and N-of-1 designs estimate an effect within a participant.
-- When an effect persists after withdrawal, the next comparison is
-  contaminated. This is carryover.
-- A design that switches without a washout meets it at every switch.
+```{=latex}
+\begin{table}[htbp]
+\centering\footnotesize\setstretch{1.0}\setlength{\tabcolsep}{4pt}
+\caption[The usual data-generating process and that of this paper]{The usual data-generating process and that of this paper, element by element, with the feature of N-of-1 trials that each element addresses. The usual process is the gxn1 preset \texttt{spec\_conventional()}. Each term is defined in section 2.}\label{tab:usual-against-this}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.95\hsize}Y>{\hsize=0.85\hsize}Y>{\hsize=1.2\hsize}Y@{}}
+\toprule
+Element, and the feature of N-of-1 trials & Usual data-generating process & This paper \\
+\midrule
+Response; drug, placebo and natural course act at once & Observed response, one mean function & $BR$, $PB$ and $TV$, each on its own clock \\
+Carryover; repeated crossovers & A term in the mean & Decay of the drug-response mean from its last on-drug value; its bias in closed form \\
+Placebo response; open-label and blinded segments & Not separated from the drug effect & A placebo process scaled by the expectancy \\
+Serial correlation; many visits per participant & Compound symmetry or first-order autoregressive, on the observed response & Separable first-order autoregressive or another kernel, per process \\
+Effect modifier; individual effects that vary with a biomarker & Mean shift on drug & Correlation encoding with a profile over exposure, or a mean shift \\
+Invalid matrix & Not checked, or repaired & Stopped; feasibility bound computed first \\
+Design; open-label, blinded discontinuation and crossover segments & Schedule and paths & Segments in any order, with expectancy and identification notes \\
+Power; few participants & By simulation & Exact moments and power of the contrasts in closed form \\
+\bottomrule
+\end{tabularx}
+\end{table}
+```
 
-**The DGP carries the result.**
-
-- Simulation is used when the design, carryover, and analysis do not fit a
-  standard power formula.
-- A simulation cannot show an effect that the process removes, nor a loss of
-  power that the process creates.
-
-**The conventional DGP in the literature.**
-
-- We examined ten simulation or analytic studies [@chen2014;
-  @blackston2019; @carrozzoTwoArm2025; @gartner2023; @sturdevant2021;
-  @cruz2026; @shi2024; @grenet2020; @percha2019; @liao2023].
-  - Where stated, carryover was a term in the mean.
-  - None put carryover in the covariance or varied a half-life over a grid
-    [verify].
-  - None stated that the covariance matrix was checked for validity
-    [verify].
-  - These rest on our extractions, not independently checked.
-- Their conclusions differ.
-  - Carryover of 20% of the effect had little influence [@chen2014].
+- Earlier simulation studies of these designs placed carryover in the mean.
+- In ten simulation or analytic studies of crossover, N-of-1 and related
+  designs, carryover was a term in the mean wherever its form was stated
+  [@chen2014; @blackston2019; @carrozzoTwoArm2025; @gartner2023;
+  @sturdevant2021; @cruz2026; @shi2024; @grenet2020; @percha2019;
+  @liao2023].
+  - None placed it in the covariance.
+  - Most varied only its size.
+  - Two let it wash out exponentially [@gartner2023; @percha2019].
+  - One compared five shapes over time [@liao2023].
+- The studies reached different conclusions about its effect.
+  - Little influence [@chen2014].
   - Inflated type I error [@blackston2019].
   - Lost power [@shi2024; @carrozzoTwoArm2025].
-- The reports rarely show how much of each result came from the process.
+- The reports rarely give enough detail to tell how much of each result came
+  from the data-generating process.
 
-**The central claim.**
+- Zhang [@zhang2023generate] made a similar point about missing data.
+  - A simulation of missing data needs a generating rule whose properties are
+    known.
+  - The rule should then be chosen for those properties.
+  - Zhang described each rule, derived what it implies, and summarized the
+    trade-offs in a single table.
+- We shall take the same approach for the complete-data data-generating
+  process.
 
-- A simulation should use a DGP that draws on what is known about the drug,
-  the population, and the design.
-- It should be gated so that it cannot produce a covariance matrix that does
-  not exist.
-- The added detail has a purpose: each parameter is tied to a mechanism, so
-  it can be set from background knowledge or labeled as an assumption and
-  varied.
+- We describe a data-generating process for trial data from a structured
+  multivariate Gaussian distribution.
+- The outcome is the sum of several latent processes.
+  - They are latent because only their sum, with the baseline, is observed.
+  - Each process has its own clock, its own serial correlation and its own
+    mean.
+  - The functional form of the mean may differ from one process to the next.
+- A clock is a count of weeks that advances only while its condition holds.
+  - The design sets the clocks.
+  - To illustrate, a drug response may run on time on drug, a placebo
+    response on time under positive expectancy, and a natural course on
+    calendar time.
+  - The time-on-drug clock stops when the drug is withdrawn.
+- The mean of each process is a progression curve, a function of its own
+  clock.
+- Correlations between processes, and links to an effect modifier, are stated
+  separately.
+- The usual data-generating process is then the special case with one
+  process.
 
-**What is new and what is not.**
+- Our data-generating process differs from the usual one in three respects.
+- First, every element is an argument of one function.
+  - Each choice is therefore explicit and may be varied.
+- Second, the data-generating process checks its own inputs.
+  - It refuses a covariance matrix that is not positive definite.
+  - It computes, before any draw, the largest effect-modifier strength that
+    the construction can support for the design.
+- Third, for paired and between-arm contrasts it gives closed forms for the
+  moments and the power.
+  - A paired contrast is the mean of a participant's on-drug visits minus the
+    mean of the off-drug visits.
+  - The closed forms give the moments of these contrasts exactly.
+  - They provide a check on the Monte Carlo output.
 
-- Dividing the response into drug, placebo, and time-varying parts appears
-  in N-of-1 simulation work [@hendrickson2020] and, for other designs, in
-  pharmacometric and epilepsy trial simulators [@wang2019placebo;
-  @goldenholz2015].
-- Classical crossover models divide the response on the analysis side
-  [@jones2014crossover].
-- We add a process in which every element is an explicit, checked choice,
-  with closed forms that make its consequences exact.
+- A simulation study should fix its estimand before it fixes the
+  data-generating process.
+- The same feature of a trial may be a nuisance for one estimand and the
+  target of another.
+  - Carryover is an example.
+  - For the treatment effect it is a nuisance that biases the paired
+    contrast.
+  - For a study of the carryover half-life it is the quantity to be
+    estimated.
+- The specification should therefore serve the estimand.
+  - Section 2.1 states the estimands first.
 
-**Contributions.**
+- We should note that the building blocks are not new.
+  - The division of the response into drug, placebo and natural-course parts
+    appears in simulation work on N-of-1 designs [@hendrickson2020].
+  - It also appears in pharmacometric trial simulation [@wang2019placebo] and
+    in simulators for epilepsy trials [@goldenholz2015].
+  - Classical crossover models divide the response into direct, period,
+    carryover and subject terms, but on the analysis side
+    [@jones2014crossover].
+- What we add is a single specification in which these elements are
+  explicit, checked choices.
+- We also add closed forms that make the consequences of those choices
+  exact.
+- As far as we have been able to determine, two of the closed-form results
+  have not been stated elsewhere (section 2.3.4).
 
-1. A refined DGP stated as explicit choices, each an argument of one builder
-   in the R package gxn1 (section 2.2).
-2. Gates that keep the process valid (section 2.2.5).
-3. Closed forms for the moments and power of the paired contrast, the parts
-   of the treatment-effect bias, and the feasibility bound, checked against
-   Monte Carlo (section 3.1).
-   - The tools are standard; their application to a component DGP gives two
-     results we did not find stated elsewhere (section 3.1.9).
-4. A comparison of the refined DGP with a conventional DGP, one element at a
-   time, for two estimands in three designs (sections 3.2 to 3.7), and a
-   reporting checklist (section 4.3).
+- Roadmap.
+  - Section 2.1 states the estimands and the performance measures.
+  - Section 2.2 describes the specification: the designs, the progression
+    curves, carryover, the variances and correlations, the effect modifiers
+    and the gates.
+  - Section 2.3 gives the estimators and their closed-form properties.
+  - Section 2.4 shows that the usual data-generating process is a special
+    case.
+  - Section 2.5 gives the settings of the examples.
+  - Section 2.6 points to the software, which Supplement S-F describes.
+  - Section 3.1 checks the closed forms against Monte Carlo.
+  - Section 3.2 works a parallel-group example.
+  - Section 3.3 treats N-of-1 trials as a focused case.
+  - Lastly, section 4 discusses the implications and states the limits.
 
-**Scope.**
+- We regard these studies as exploratory.
+- Unless stated otherwise, the parameter values come from the literature
+  [@hendrickson2020].
+  - They are not calibrated to any trial.
 
-- The studies are exploratory.
-- Literature parameter values [@hendrickson2020], $N = 70$, $c_{bm} = 0.25$.
-- Not calibrated to a trial, except the illustration of section 3.7.2.
+- Table \ref{tab:terms-used-in-this} gives the terms used throughout the
+  paper.
+- Each term and symbol is defined again where it first appears.
+- Supplement Table S-N1 lists the notation.
 
-## 1.1 The prior studies in more detail
-
-- Carryover forms range from a fixed fraction or shift to a lag structure
-  and a smooth function of time; one analytic treatment assumed none
-  (Table 2).
-- Errors: autoregressive in two studies [@chen2014; @liao2023],
-  independent in four.
-- Estimands.
-  - Treatment effect in seven.
-  - Carryover parameter or functions in three [@sturdevant2021; @cruz2026;
-    @liao2023].
-  - A biomarker-by-treatment interaction in one [@grenet2020].
-  - A correlation parameter in one [@liao2023].
-- Conclusions about carryover.
-  - Inflated type I error for N-of-1 and crossover designs
-    [@blackston2019].
-  - Lost power, with type I error controlled only under a sign condition
-    [@shi2024; @carrozzoTwoArm2025].
-  - More blocks beyond four increased the effect of carryover
-    [@percha2019].
+```{=latex}
+\begin{table}[htbp]
+\centering\footnotesize\setstretch{1.0}\setlength{\tabcolsep}{4pt}
+\caption[Terms used in this paper]{Terms used in this paper.}\label{tab:terms-used-in-this}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.6\hsize}Y>{\hsize=1.4\hsize}Y@{}}
+\toprule
+Term & Meaning \\
+\midrule
+Data-generating process & The procedure that generates the simulated data \\
+Setting & One combination of design, parameter values and half-life at which a result is computed \\
+Process & One latent, additive part of the simulated outcome, with its own clock, mean, standard deviation, repeatable share and serial correlation \\
+Serial correlation & The correlation of one process with itself at two visits. Its form, the kernel, is first-order autoregressive or compound symmetry. It may differ between processes \\
+Cross-process correlation & The correlation of two different processes: $c_1$ at the same visit and $c_\times$ at different visits. One value of each applies to every pair of processes \\
+Correlation structure & The serial and cross-process correlations together \\
+Prognostic correlation & The correlation of the biomarker with a process other than the drug response \\
+Clock & A count of weeks that advances only while its condition holds: calendar time, time on drug, time under positive expectancy, or time since discontinuation (section 2.2.1) \\
+Usual data-generating process & A Gaussian model for the observed response with a standard covariance structure; the special case with one process \\
+Progression curve & The mean of a process as a function of its clock (Supplement Table S-D2) \\
+Anchored carryover & Off drug, the drug-response mean decays from its value at the last on-drug visit \\
+Repeatable share & The share of a process variance that is the same at every visit for a participant and differs between participants. The correlation between any two visits of the process then equals this share. For the drug response it is the stable individual response not carried by the biomarker. It is the variance share of a random participant effect within the process \\
+On/off correlation difference & $\bar g_{\mathrm{on}} - \bar g_{\mathrm{off}}$: the mean of the profile of the biomarker-response correlation over the on-drug visits of a path minus its mean over the off-drug visits. Multiplied by $c_{bm}$ it is the difference in correlation \\
+$BR$, $PB$, $TV$ & The drug-response, placebo-response and natural-course processes \\
+Expectancy $\eta_t$ & The probability, known to the participant, of being on drug at visit $t$ \\
+Half-life $t_{1/2}$ & The time in which carryover falls to half of its value \\
+Profile $g_t$ & The share of the biomarker-response correlation present at visit $t$ \\
+Gate & A rule that refuses parameter values that the data-generating process cannot represent \\
+Feasibility bound & The largest biomarker-response correlation for which the construction is valid \\
+Shortfall & The relative difference between the expected value of the interaction estimator and the interaction during exposure \\
+\bottomrule
+\end{tabularx}
+\end{table}
+```
 
 # 2. Methods
 
-## 2.1 Aims
+## 2.1 Estimands and performance measures
 
-Aims in the form of Morris, White and Crowther [@morris2019simulation].
+- The performance measures follow from the estimand.
+  - Size and power fit a test of a treatment effect or an interaction.
+  - Bias, coverage and root mean square error fit the estimation of a
+    half-life or a correlation.
 
-- Aim 1: state a refined DGP as explicit choices, each an argument of one
-  builder, with gates that keep it valid.
-- Aim 2: derive closed forms for the operating characteristics of the paired
-  contrast, and check them against Monte Carlo.
-- Aim 3: measure what each element of the DGP determines, comparing the
-  refined and conventional DGPs one element at a time.
-  - Data-generating mechanisms: refined, conventional, and single-element
-    alternatives (section 3.2), over the settings of section 2.5.
-  - Estimands: interaction and treatment effect (section 2.3).
-  - Methods: paired contrasts (section 2.4) and a mixed-model arm
-    (section 3.6).
-  - Performance measures: power, size, bias, shortfall (section 2.6).
-- Aim 4: propose what a simulation report should state (section 4.3).
+**The treatment effect.**
 
-## 2.2 The data-generating process
+- Under carryover the drug effect is not a single quantity.
+  - It rises with time on drug, restarts at re-exposure, and decays after
+    discontinuation.
+- We take as the treatment effect $\beta_D$ the mean drug response over the
+  on-drug post-baseline visits of the design.
+- In the three example designs of section 2.2.2 it was:
+  - 8.79 in the parallel-group design;
+  - 6.70 in the AB/BA crossover;
+  - 7.23 in the Hybrid design.
+- It depends only on the means and does not change with the half-life.
+- Because it depends on the schedule, power can be compared across designs.
+  - Bias can be compared only against each design's own value.
 
-### 2.2.1 Components and clocks
+**The interaction.**
 
-- The observed score is not simulated as one process:
+- We define the interaction $\beta_{bm:D}$ as the slope of the on-drug drug
+  effect on the raw biomarker.
+- Its value depends on the strength of the biomarker's effect and on how that
+  effect varies over exposure.
+- Section 2.2.6 gives it.
 
-$$
-Y_{it} = BL_i - \left(BR_{it} + PB_{it} + TV_{it}\right).
-$$
+**Where each estimand is carried.**
 
-- $BL_i$: baseline level. A larger response lowers the score.
-- Drug response $BR$: modified Gompertz mean in the cumulative time on drug
-  $t_{od}$, which restarts at zero when the drug is resumed:
-
-$$
-G(x;\, m, d, r) = m\,\frac{\exp(-d\, e^{-rx}) - e^{-d}}{1 - e^{-d}}.
-$$
-
-  - $m$ maximum, $d$ displacement, $r$ rate; $G(0) = 0$, rising to $m$.
-  - Properties derived in supplement S5.
-- Placebo response $PB$: same family in the time under positive expectancy,
-  multiplied by the design expectancy $\eta_t$; standard deviation
-  $\sigma_{PB}\eta_t$.
-- Time-varying component $TV$: same family in the time in the trial; regression
-  to the mean and non-specific effects of taking part.
-- Each component runs on its own clock: exposure, expectancy, time.
-- No separate error term; the component variances carry the residual
-  variation.
-- Additive; a drug-by-placebo product term is a possible extension.
-
-**Why divide the response.**
-
-- The division adds no information about the distribution of the observed
-  scores; an observed-response model with the same mean and covariance would
-  generate the same data.
-- Its value:
-  - A crossover design confounds the three clocks in a known way, and the
-    process keeps them apart.
-  - Carryover attaches to the drug and nothing else.
-  - An estimator is scored against a truth known for each component.
-  - Parameters can be set from background knowledge: pharmacology for the
-    drug response, earlier trials for the placebo response, natural-history
-    data for the time-varying component.
-
-### 2.2.2 Carryover
-
-- Off drug after exposure, the drug-response mean decays from the last
-  on-drug mean:
-
-$$
-\mu_{BR,t} = \mu_{BR,\mathrm{last}}\, 2^{-t_{sd}/t_{1/2}} = \mu_{BR,\mathrm{last}}\, e^{-\lambda t_{sd}}.
-$$
-
-- $t_{sd}$ time since discontinuation, $t_{1/2}$ half-life,
-  $\lambda = \ln 2 / t_{1/2}$.
-- The half-life can be tied to the pharmacology and to the look-back window
-  of the outcome (section 2.5).
-- Other decay families (linear, Weibull) may be substituted.
-- Re-exposure restarts the time on drug, and the drug response rises again.
-  - This is an assumption. Tolerance or sensitization would need another
-    rule.
-
-### 2.2.3 Dependence between visits
-
-- Baseline, biomarker, and the three components are jointly multivariate
-  normal.
-- Within a component: compound symmetry ($\rho_{cs}$) or first-order
-  autoregressive, $\rho^{|w_t - w_s|}$ in calendar weeks.
-- Between components: $c_1$ at the same visit, $c_\times$ at other visits.
-  - Constant, decaying, or separable ($c_1 \rho^{|w_t - w_s|}$).
-  - Separable: response block $M = K \otimes A$.
-- In words.
-  - Compound symmetry: visits equally correlated whether one or twenty weeks
-    apart.
-  - Autoregressive: correlation fades with distance.
-  - Separable: every pair of components shares the same pattern of fading.
-- The refined DGP: separable, $c_1 = 0.2$, $\rho$ [0.7 in the definition of
-  the refined DGP; 0.8 in the earlier settings and the gxn1 default; to be
-  fixed].
-- The choice changes the feasibility bound (section 3.1.6) and absolute
-  power (section 3.5).
-
-### 2.2.4 The effect modifier
-
-- Correlation encoding: $\mathrm{Cor}(B_i, BR_{it}) = c_{bm} g_t$, with
-  profile $g_t$.
-- Three profiles.
-  - **Proportional (refined DGP).** $g_t = \mu_{BR,t} / \bar\mu$.
-    - Zero before exposure, rises with time on drug, falls off drug at the
-      carryover half-life.
-    - $\bar\mu$: allocation-weighted average of the drug-response mean over
-      on-drug visits, so the on-drug average of $g_t$ is 1 [Phase 0: gxn1
-      now uses the design-wide maximum, so the peak equals $c_{bm}$].
-    - Under this scale the interaction during exposure is the same for every
-      profile (section 2.3.3).
-  - **Decaying.** 1 on drug, $2^{-t_{sd}/t_{1/2}}$ off drug after exposure,
-    0 before exposure.
-  - **Constant after first exposure.** 1 wherever the drug-response mean is
-    nonzero, which under carryover is every visit after first exposure.
-- The background knowledge in the proportional profile: a biomarker can show
-  modification only to the extent that the drug is acting.
-- Mean-shift encoding: add $\beta_{bm}\sigma_{BR} z_i$ to $BR_{it}$, on drug
-  or scaled by $g_t$.
-  - Under joint normality the same on-drug conditional structure as the
-    correlation encoding (section 2.3.4).
-- Correlations of the biomarker with $PB$, $TV$, or $BL$ are confounds, set
-  separately.
-
-**What $c_{bm}$ means in trial units.**
-
-- $c_{bm}$ is the correlation with the latent drug response, not the
-  observed response.
-- Observed-response correlation = $c_{bm} g_t \times \sigma_{BR,t}/$ SD of
-  the summed response.
-- Earlier settings, decaying profile, $c_{bm} = 0.25$: 0.104 to 0.125 on
-  drug, a ratio of 0.46 to 0.50 [rerun under the proportional profile].
-- `observed_correlation()` in gxn1 agreed with simulation to within 0.016
-  (40,000 participants per path) [rerun].
-
-### 2.2.5 Gates
-
-- A gate refuses a setting the process cannot represent. A modeling choice
-  says what the process is; a gate says what it may not be asked to do.
-- **Stop on a matrix that is not positive definite.**
-  - Such a matrix describes no population.
-  - The builder stops and reports the cell; it does not replace the matrix.
-  - A replaced matrix carries smaller correlations than stated, so an
-    attenuated interaction can be read as a loss of power.
-  - Carve-out: at zero expectancy the placebo variance is zero; the builder
-    factors the positive-variance block and leaves the rest at their means,
-    without modifying correlations.
-- **Feasibility bound.**
-  - Largest $c_{bm}$ giving a valid matrix; closed form in section 3.1.6.
-  - Belongs to the construction, not the world. A stronger association in
-    real data indicates a different structure, such as a mean shift.
-  - Computable for every design and half-life before any run.
-  - Hybrid, no carryover, decaying profile: 0.256 (compound symmetry),
-    0.480 (separable, $\rho = 0.7$), 0.340 ($\rho = 0.9$) [rerun for the
-    average-matched proportional profile, whose peak exceeds $c_{bm}$].
-- **Floor on the smallest eigenvalue** [Phase 0, if adopted]: refuses
-  ill-conditioned matrices.
-- **Pre-exposure guard.** Zero correlation before the first exposure;
-  satisfied by construction under the proportional profile.
-
-### 2.2.6 The design as input
-
-- Visit schedule, expectancy at each visit, drug state at each visit along
-  each path.
-- These give the clocks, the means, and the profile $g_t$.
-- Fixed numbers per path; no dropout, no randomized allocation.
-
-### 2.2.7 The conventional DGP and other special cases
-
-| Element | Refined DGP | Conventional DGP | Alternatives compared |
-|---|---|---|---|
-| Response | $BR$, $PB$, $TV$, each on its own clock | Observed response, one mean function | none |
-| Carryover | Decay from the last on-drug mean | Term in the mean | Compounding decay |
-| Correlation within a component | Separable first-order autoregressive | Compound symmetry or first-order autoregressive on the observed response | Compound symmetry |
-| Effect modifier | Proportional profile, average-matched | Mean shift on drug | Decaying; constant after first exposure; mean shift |
-| Invalid matrix | Stop; bound checked first | Not checked | Repair |
-| Design | Schedule, expectancy, paths | Schedule and paths | none |
-
-Table 1. The refined DGP, the conventional DGP, and the alternatives compared
-in section 3 [Phase 0: conventional DGP as a gxn1 preset].
-
-- The estimand has no row; it is fixed first (section 2.3).
-- Special case: some setting of the builder gives the same mean and
-  covariance as an earlier process.
-  - *Checked*: compared with the form's definition written out.
-  - *Not tested*: may be representable, not tried.
-  - *Not covered*: the builder cannot produce it.
-  - Checking a form is not reproducing a study.
-- The literature search.
-  - The ten studies: reference library and a limited web search; examples,
-    no claim about the literature as a whole.
-  - OpenAlex and Europe PMC, eight Boolean queries, citation chaining: no
-    other framework combining mechanism-specific components, carryover on
-    the drug component, and a predictive biomarker.
-  - One AI reviewer screened titles and abstracts; no full texts; recall not
-    measured; seven of twelve known papers found.
-  - A negative search does not exclude a relevant study.
-- Parallel-group design: one arm always on drug, one never; carryover cannot
-  arise; estimators in section 3.1.7.
-
-| Study | Carryover form in the study | Setting in the builder | Support |
-|---|---|---|---|
-| Chen and Chen [@chen2014] | Fixed 20% of the previous period's effect; compound symmetry or first-order autoregressive errors | Half-life equal to the period length divided by $\log_2 5$; either correlation structure | Mean form checked; their designs not run |
-| Carrozzo et al. [@carrozzoTwoArm2025] | Fixed 10% of the treatment effect; independent errors | The same relation with a fraction of 0.1; no correlation between visits | Mean form checked at a fraction of 0.2 only; independent errors not tested |
-| Shi and Ye [@shi2024] | Constant carryover; intraclass correlation | A very long half-life; compound symmetry | Mean form checked; their two-period designs not run |
-| Blackston et al. [@blackston2019] | Fixed additive shift after a new therapy, no decay | A constant carryover resembles it, but a shift of fixed size does not scale with the drug effect | Not tested |
-| Gärtner et al. [@gartner2023] | Exponential wash-in and wash-out at two settings; baseline drift and noise | State model with separate time constants | State model checked against its recursion; their parameters and drift not tested |
-| Percha et al. [@percha2019] | Exponential wash-in and wash-out; Wiener-process drift and noise | State model and a Wiener covariance | Each checked against its definition; their combination not tested |
-| Sturdevant and Lumley [@sturdevant2021] | Linear decay over a stated period; threshold-crossing outcome | Linear decay scaled to a half-life, or a function | Mean form checked; the outcome is not covered |
-| Cruz et al. [@cruz2026] | Smooth functions of time within a period | A function of time since discontinuation | Accepted as a function; their functions not tested |
-| Liao et al. [@liao2023] | Lagged effects over seven lags; autoregressive errors | A distributed lag; first-order autoregressive correlation | Lag checked against direct convolution, with one geometric case; their five shapes not run |
-| Grenet et al. [@grenet2020] | No carryover; binary biomarker; compound symmetry | A half-life of zero; compound symmetry | No carryover checked; the binary biomarker is not covered |
-
-Table 2. Carryover forms of the reviewed studies and their setting in the
-framework. Study entries from our extraction, not independently checked
-[verify].
-
-- No study reproduced with its own parameters and code.
-- Eight of ten forms checked; Blackston not tested; Cruz accepted as a
-  function.
-- No check of combinations of forms.
-- Forms not covered: section 4.5.
-
-## 2.3 Estimands
-
-### 2.3.1 The estimand comes first
-
-- A choice in the DGP may be a nuisance for one estimand, the target of
-  another, and unidentified under a third [@morris2019simulation].
-- Performance measures follow from the estimand.
-  - Tests: size and power.
-  - Estimates: bias, coverage, root mean square error.
-- Four families: treatment effect; interaction; carryover parameters;
-  correlation and variance parameters.
-- E9(R1) attributes map onto a crossover design, with carryover and dropout
-  as intercurrent events; not checked against the guidance text [verify].
-
-### 2.3.2 The treatment effect
-
-- Under carryover the drug effect rises, restarts at re-exposure, and
-  decays, so one coefficient targets a weighted average.
-- Three definitions: full-effect contrast; on-minus-off over the design's
-  visits; the same restricted to blinded visits.
-  - The last two depend on the schedule: power comparable across designs,
-    bias and coverage only against each design's own value.
-- We take the drug effect during exposure: mean drug response over on-drug
-  post-baseline visits.
-  - 6.70 (single cycle), 3.88 (two cycle), 7.23 (Hybrid).
-  - Means only; independent of the half-life.
-- The on-minus-off contrast = treatment effect + carryover term; used only to
-  split the bias (section 3.1.5).
-
-### 2.3.3 The interaction
-
-- The slope of the on-drug drug effect on the raw biomarker:
-
-$$
--\,c_{bm}\,\frac{\sigma_{BR}}{\sigma_B}\; \bar g_{\mathrm{on}}.
-$$
-
-- $\bar g_{\mathrm{on}}$: allocation-weighted mean of the profile over
-  on-drug visits.
-  - Decaying and constant profiles: 1.
-  - Proportional, average-matched: 1 by construction.
-  - Then $-0.130$ at $c_{bm} = 0.25$ ($0.25 \times 8 / 15.36$), or $-2.0$
-    outcome units per SD of the biomarker, for every profile.
-  - Proportional with the peak scale now in gxn1: below 1; target $-0.092$
-    in the Hybrid design.
-- The paired-contrast estimator targets
-  $-c_{bm}(\sigma_{BR}/\sigma_B)(\bar g_{\mathrm{on}} - \bar g_{\mathrm{off}})$
-  per path (section 3.1.3).
-- Shortfall: relative difference between that target and the interaction
-  during exposure.
-  - A bias against the interaction during exposure; zero against the target
-    of the contrast.
-  - First target for comparing profiles; second for power and sample size.
-- A decayed-indicator coefficient depends on the analysis half-life; the
-  difference estimand avoids this.
-
-### 2.3.4 Other estimands and where each is carried
-
-- Half-life: estimable only with off-drug visits after exposure; process
-  half-life distinct from analysis half-life.
-- Correlation and variance parameters: second moments, carried only by the
+- A first moment sits in the mean, and a second moment sits in the
   covariance.
-- Targetable between-participant variance: $\tau^2\bar\Psi_d^2$ (checked by
-  hand).
-- Not simulated here.
-- The interaction is exceptional: under joint normality the correlation
-  encoding and the mean shift parameterize the same on-drug conditional
-  structure.
+- The interaction is the exception.
+  - The moderator is a random covariate.
+  - Under joint normality its conditional mean follows from the covariance.
+- Two encodings then describe the same on-drug conditional structure.
+  - One is a correlation between the biomarker and the drug response.
+  - The other is a mean shift by the standardized biomarker.
+- The variance of the individual drug effect is what Senn calls the
+  patient-by-treatment interaction [@senn2016mastering].
+- Table \ref{tab:the-part-of-the} lists where each estimand is carried.
+- Other estimands can be defined.
+  - Among them: the carryover half-life, the correlation parameters and the
+    variance of the participant-by-treatment interaction.
+  - This paper does not study them.
 
-| Estimand | Carried by | Null for size | Performance measure |
-|---|---|---|---|
-| Average treatment effect | Mean of the drug response | Drug mean set to zero, variance kept | Size, power, bias |
-| Interaction | Covariance (correlation) or mean (shift) | $c_{bm} = 0$ or shift of zero | Size, power |
-| Carryover half-life | Mean; the correlation profile if a biomarker is present | Not a test | Bias, error, coverage |
-| Correlation parameters | Covariance only | Not a test | Bias, error, coverage |
-| Variance of the drug effect | Covariance (random effect), or a covariate-driven mean shift | Variance of zero | Bias, error, coverage |
+```{=latex}
+\begin{table}[htbp]
+\centering\footnotesize\setstretch{1.0}\setlength{\tabcolsep}{4pt}
+\caption[The part of the data-generating process that carries each estimand]{The part of the data-generating process that carries each estimand.}\label{tab:the-part-of-the}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.9\hsize}Y>{\hsize=1.2\hsize}Y>{\hsize=0.9\hsize}Yll@{}}
+\toprule
+Estimand & Carried by & Null for size & Performance measure & Sections \\
+\midrule
+Treatment effect & Mean of the drug response & Drug mean set to zero, variance kept & Size, power, bias & Sections 3.2, 3.3.2 \\
+Interaction & Covariance (correlation) or mean (shift) & $c_{bm} = 0$ or a shift of zero & Size, power & Sections 3.2, 3.3.3 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+```
 
-Table 3. Which part of the process carries which estimand.
+- The part that does not carry the estimand must still be valid.
+- A treatment-effect simulation needs a covariance that is positive definite
+  and realistic.
+  - The covariance sets the variance of the contrast.
 
-- The part that does not carry the estimand must still be valid; the
-  covariance sets the variance of the treatment-effect contrast.
+## 2.2 The specification
 
-## 2.4 Estimators and the analysis model
+### 2.2.1 Overview
 
-- **Paired contrast.** $S_{it} = TV_{it} + PB_{it} + BR_{it}$; weights
-  $a_t = 1/n_{on}$ on drug, $-1/n_{off}$ off drug; the baseline cancels:
+- We begin with the general form of the data-generating process.
+- For participant $i$ at visit $t$ the outcome is
 
-$$
-\Delta_i = \sum_t a_t Y_{it} = -D_i, \qquad D_i = \sum_t a_t S_{it}.
-$$
+\begin{equation}
+Y_{it} = \mathrm{BL}_i - \sum_{\ell=1}^{n_c} U_{\ell,it},
+\end{equation}
 
-  - Treatment effect: the mean of $D_i$.
-  - Interaction: least-squares slope of $\Delta_i$ on $B_i$
-    (post-baseline contrast).
-  - Variant: the baseline-row contrast counts baseline as one more off-drug
+- Definitions:
+  - $\mathrm{BL}_i$ is the baseline level.
+  - $U_{\ell,it}$ is the value of process $\ell$.
+- A larger response lowers the score, as on a symptom scale.
+- Each process has three parts.
+  - A clock $x_\ell(t)$, which the design determines.
+  - A progression curve $\mu_\ell(x)$, the mean of the process as a function
+    of its clock.
+  - A standard deviation and a serial correlation.
+- The baseline, an optional effect modifier $B_i$, and all the processes at
+  all visits are drawn jointly from one multivariate Gaussian distribution.
+- The model has no separate error term.
+  - The process variances carry the within-participant variation, apart from
+    any repeatable share.
+
+- Figure \@ref(fig:figpipeline) shows the pipeline.
+  - A design gives the visits and the drug state on each path.
+  - The design and the process definitions give the clocks, the means and
+    the covariance.
+  - The gates check the covariance before any draw.
+  - The draw gives the trials, and an analysis gives the estimates.
+- The closed forms branch off before the draw.
+  - They give the moments, power and bias of the contrasts from the mean and
+    covariance alone.
+  - They check the simulated estimates.
+
+```{r figpipeline, out.width = '100%', fig.align = 'center', fig.scap = 'The data-generating process as a pipeline', fig.cap = 'The data-generating process as a pipeline. Solid arrows: the order of construction, from the design to the estimates. The gates (shaded) run before any draw. Dashed box: the closed forms, computed from the mean and covariance without simulation, preview power and bias and check the simulated estimates.'}
+knitr::include_graphics('../../figures/paper01/fig-pipeline.png')
+```
+
+- With $n_c = 1$ and a standard covariance structure, the specification is
+  the usual data-generating process.
+  - A Gaussian model for the observed response, with one mean function for
+    the whole outcome.
+- With $n_c > 1$ the outcome is divided among processes, each specified
+  separately.
+  - Each has its own clock, progression curve, standard deviation and
+    repeatable share.
+- The progression curves need not share a functional form.
+  - In one specification the drug response may follow an Emax curve, the
+    placebo response a Weibull curve, and the natural course a constant
+    (section 2.2.3).
+- The mean of the outcome is the sum of the process means.
+- Our running example has $n_c = 3$, with a Gompertz curve for each process.
+  - The drug response $BR$ runs on time on drug.
+  - The placebo response $PB$ runs on the time under positive expectancy.
+  - The natural course $TV$ runs on calendar time, the weeks since baseline
+    $w_t$.
+  - $TV$ covers the natural history of the disease, regression to the mean
+    and the non-specific effects of taking part.
+
+- The placebo response is the improvement that comes from the belief of
+  receiving an active drug.
+- We take its size to be proportional to the participant's expectancy
+  $\eta_t$.
+  - This is the probability, known to the participant, of being on drug at
+    visit $t$.
+  - It is 1 in an open-label segment and 0.5 in a blinded two-arm segment.
+- The mean and the standard deviation of the placebo process are multiplied
+  by $\eta_t$.
+- This assumption follows Hendrickson et al. [@hendrickson2020].
+  - The data-generating process does not test it.
+- A design that changes the expectancy lets a placebo term be separated from
+  time.
+  - An example is an open-label segment followed by a blinded one.
+- In a design with constant expectancy the two cannot be separated (section
+  2.2.7).
+
+- There are four clocks.
+- The calendar clock $w_t$ always advances.
+- The time-on-drug clock advances while the participant is on drug.
+  - It returns to zero when the drug is withdrawn.
+  - It starts again from zero at re-exposure.
+- The expectancy clock advances while the expectancy $\eta_t$ is positive.
+- The carryover clock, the time since discontinuation $t_{sd}$, advances
+  while the participant is off drug after a first exposure.
+  - It sets the decay of the drug-response mean off drug (section 2.2.4).
+  - It is zero before the first exposure.
+
+- The time-on-drug and carryover clocks restart at a change of state.
+  - So does the clock-reset time scale of multistate survival models
+    [@putter2007].
+- A clock sets only the mean of its process.
+- The serial correlation of every process runs on calendar weeks (section
+  2.2.5).
+
+- For path 1 of the Hybrid design of Table
+  \ref{tab:the-three-example-designs}, Table \ref{tab:clocks-hybrid} gives
+  the clocks.
+- The participant is on drug for ten weeks of open-label titration and
+  blinded continuation.
+  - Withdrawn at week 11, and returns to drug at week 16.
+- The time-on-drug clock therefore reads 10 at week 10, zero at weeks 11 and
+  12, and 4 at week 16.
+- The drug response restarts its progression curve at re-exposure.
+  - The residue of the first exposure enters through the carryover (section
+    2.2.4).
+- In all three example designs the expectancy is positive at every visit.
+  - The expectancy clock therefore equals the calendar clock.
+
+- Figure \@ref(fig:figprocmeans) shows the means of the three processes on
+  this path and the expected outcome they produce.
+  - The drug response rises over the first ten weeks, falls at withdrawal,
+    and rises again at re-exposure.
+  - The placebo response equals the natural course while the expectancy
+    is 1.
+  - It halves at week 9, when blinding halves the expectancy.
+- The expected outcome is the baseline minus the sum of the three means.
+- In gxn1 the design and its clocks come from two calls.
+
+```r
+des <- design_example('Hybrid')
+design_clocks(des)[[1]]$w
+#> [1]  4  8  9 10 11 12 16 20
+```
+
+```{r figprocmeans, out.width = '100%', fig.align = 'center', fig.scap = 'Process means and expected outcome on path 1 of the Hybrid design', fig.cap = 'Means of the three processes (a) and the expected outcome (b) on path 1 of the Hybrid design. Shading marks the weeks leading to an on-drug visit. The placebo response coincides with the natural course until week 8. Settings of section 2.5, half-life 0.5 week.'}
+knitr::include_graphics('../../figures/paper01/fig-process-means.png')
+```
+
+- The division into processes adds no information about the distribution of
+  the observed scores.
+  - A Gaussian model for $Y$ with the same mean and covariance generates the
+    same data.
+- Its value lies elsewhere.
+  - A crossover design confounds the clocks in a known way.
+  - A data-generating process that keeps them apart can attach carryover to
+    the drug and to nothing else.
+  - It can score an estimator against a truth that is known for each
+    process.
+  - Its parameters can be set from background knowledge.
+- The time course of the drug response can come from pharmacology, the
+  placebo response from earlier trials, and the natural course from
+  natural-history data.
+
+### 2.2.2 Designs
+
+- A design is a set of paths.
+  - Each path lists the visit weeks, the drug state at each visit, and the
+    design expectancy $\eta_t$ of section 2.2.1.
+- Participants are allocated to paths in fixed numbers.
+
+- The function `design_trial()` builds designs from segments.
+  - An open-label run, a blinded discontinuation block, and crossover cycles
+    with or without washout.
+  - The segments may come in any order.
+  - Visits per period, the spacing of the visits by segment, and the
+    allocation are arguments.
+- The function `design_parallel()` builds a parallel-group design.
+  - One arm is on drug at every visit and the other never.
+- The function `design_alternating()` builds a design in which the drug
+  state switches at every visit.
+- Single and multiple crossovers, N-of-1 series, and the hybrid designs
+  below are all paths of this kind.
+
+- Table \ref{tab:the-three-example-designs} gives the three designs used in
+  our examples.
+  - Each has eight post-baseline visits on the same schedule.
+  - They therefore differ only in when the drug is given.
+- The parallel-group design is the reference.
+  - It is analyzed by the change from baseline averaged over visits,
+    compared between arms.
+- The AB/BA crossover is the standard two-period crossover.
+- The Hybrid design is open-label titration, then blinded discontinuation,
+  then a brief crossover.
+  - Every Hybrid path starts on drug, so every off-drug visit follows an
+    exposure.
+
+```{=latex}
+\begin{table}[htbp]
+\centering\footnotesize\setstretch{1.0}\setlength{\tabcolsep}{4pt}
+\caption[The three example designs]{The three example designs. Visit weeks are counted from baseline. Drug state: 1 on drug, 0 off drug. Paths are allocated in equal numbers.}\label{tab:the-three-example-designs}
+\begin{tabularx}{\linewidth}{@{}ll>{\hsize=0.95\hsize}Y>{\hsize=1.05\hsize}Y@{}}
+\toprule
+Design & Visit weeks & Expectancy $\eta_t$ & Drug state at visits 1 to 8, by path \\
+\midrule
+Parallel-group & 2.5 to 20 in steps of 2.5 & 0.5 at every visit & 11111111; 00000000 \\
+AB/BA crossover & 2.5 to 20 in steps of 2.5 & 0.5 at every visit & 11110000; 00001111 \\
+Hybrid & 4, 8, 9, 10, 11, 12, 16, 20 & 1 at visits 1 and 2, then 0.5 & 11110010; 11110001; 11100010; 11100001 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+```
+
+```{=latex}
+\begin{table}[htbp]
+\centering\footnotesize\setstretch{1.0}\setlength{\tabcolsep}{6pt}
+\caption[Clocks for path 1 of the Hybrid design]{Clocks for path 1 of the Hybrid design, in weeks. Drug state: 1 on drug, 0 off drug. Computed by \texttt{design\_clocks()}.}\label{tab:clocks-hybrid}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Visit & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 \\
+\midrule
+Calendar week $w_t$ & 4 & 8 & 9 & 10 & 11 & 12 & 16 & 20 \\
+Expectancy $\eta_t$ & 1 & 1 & 0.5 & 0.5 & 0.5 & 0.5 & 0.5 & 0.5 \\
+Drug state & 1 & 1 & 1 & 1 & 0 & 0 & 1 & 0 \\
+\addlinespace
+Time on drug ($BR$) & 4 & 8 & 9 & 10 & 0 & 0 & 4 & 0 \\
+Expectancy time ($PB$) & 4 & 8 & 9 & 10 & 11 & 12 & 16 & 20 \\
+Calendar time ($TV$) & 4 & 8 & 9 & 10 & 11 & 12 & 16 & 20 \\
+Carryover clock $t_{sd}$ & 0 & 0 & 0 & 0 & 1 & 2 & 0 & 4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+```
+
+- The design also decides what can be estimated.
+  - A carryover half-life (section 2.2.4) cannot be estimated without
+    off-drug visits after exposure.
+  - An expectancy effect cannot be separated from time in a design whose
+    expectancy is constant.
+- gxn1 reports such cases as notes when the design is built (section 2.2.7).
+
+### 2.2.3 Progression curves
+
+- Each process mean is a progression curve on its own clock.
+  - The form of the curve is chosen for each process separately.
+  - The curves apply in every design.
+- What happens to the drug-response mean after withdrawal is described in
+  section 2.2.4.
+- The default curve is the modified Gompertz curve,
+
+\begin{equation}
+G(x;\, m, d, r) = m\,\frac{\exp(-d\, e^{-rx}) - e^{-d}}{1 - e^{-d}},
+\end{equation}
+
+- Definitions:
+  - $m$ is the maximum;
+  - $d$ is a displacement;
+  - $r$ is a rate.
+- It starts at $G(0) = 0$ and rises to $m$.
+- The rescaling removes the offset of the ordinary Gompertz curve.
+  - The response is then zero at the start of exposure.
+- The drug-response mean may instead follow an Emax, Weibull, step or state
+  form, or a dose ramp with or without a lag.
+- The other processes may follow a Gompertz, Emax or Weibull curve, or be
+  constant or zero (Supplement Table S-D2).
+- For the placebo process the mean and the standard deviation are multiplied
+  by the expectancy $\eta_t$.
+
+- All of the forms are zero at $x = 0$.
+  - Except the step and constant forms, which jump to their level at the
+    first visit.
+
+### 2.2.4 Carryover
+
+- Carryover concerns designs with an off-drug visit after exposure.
+  - Crossover and N-of-1 designs, randomized withdrawal and the blinded
+    discontinuation of the Hybrid design all have such visits.
+- A parallel-group design has none.
+  - Nothing in this section applies to it.
+
+- At an off-drug visit after exposure, the drug-response mean decays from
+  its value at the last on-drug visit.
+- We call this anchored carryover. In symbols,
+
+\begin{equation}
+\mu_{BR,t} = \mu_{BR,\mathrm{last}}\, 2^{-t_{sd}/t_{1/2}},
+\end{equation}
+
+- Definitions:
+  - $t_{sd}$ is the time since discontinuation;
+  - $t_{1/2}$ is the half-life.
+- Linear and Weibull decay families may replace the exponential.
+- Supplement S-D gives other forms of carryover.
+- When the drug is resumed the time on drug restarts at zero.
+  - The response rises again along its curve.
+- This is an assumption about re-exposure.
+  - A drug with tolerance or sensitization would need another rule.
+
+- The half-life should be set from both the pharmacology and the outcome.
+- A weekly symptom score summarizes a window of days to about two weeks.
+  - The measured response therefore lags the pharmacology even for a drug
+    that acts quickly.
+- In the examples the half-life takes the values 0, 0.2, 0.5, 1 and 2 weeks.
+
+### 2.2.5 Variances, correlations and the sources of variation
+
+- The correlation structure of the processes has three settings.
+- First, the serial correlation, the correlation of one process with itself
+  at two visits.
+  - Its form, the kernel, may be compound symmetry, with common correlation
+    $\rho_{cs}$.
+  - Or first-order autoregression, $\rho^{|w_t - w_s|}$ in calendar weeks.
+  - A user function of the visit gaps is also accepted.
+  - A process may instead take a covariance function of the calendar weeks.
+    - Such as that of a Wiener drift, $\min(w_s, w_t)$.
+    - It replaces the process's standard deviation and kernel.
+  - Each process may have its own $\rho$.
+- Second, the same-visit cross-process correlation $c_1$, between two
+  different processes at one visit.
+- Third, the lagged cross-process correlation $c_\times$, between two
+  different processes at different visits.
+  - It can be constant, decay with the visit gap, or follow the separable
+    form $c_1 \rho^{|w_t - w_s|}$.
+- One $c_1$ and one $c_\times$ apply to every pair of processes.
+
+- In the separable form the correlation matrix of the processes over all
+  visits is the Kronecker product $M = K \otimes A$ [@galecki1994].
+  - $K$ is the matrix of cross-process correlations.
+  - $A$ is the matrix of serial correlations.
+- What each form says:
+  - compound symmetry: two visits are equally correlated whether they are
+    one week or twenty weeks apart;
+  - autoregressive: the correlation fades as visits move apart;
+  - separable: every pair of processes shares the same pattern of fading.
+- Our examples use the separable form with $c_1 = 0.2$ and $\rho = 0.7$ for
+  all three processes.
+- Two compound-symmetry structures serve as alternatives.
+  - Separable compound symmetry: serial correlation $\rho_{cs}$, lagged
+    cross-process correlation $c_1\rho_{cs}$.
+  - The compound-symmetry construct: lagged cross-process correlation a
+    constant, $c_\times$.
+
+- A process may also have a repeatable share, between 0 and 0.9.
+  - The share of its variance that is the same at every visit for a
+    participant and differs between participants.
+  - The rest of its variance changes independently from visit to visit.
+- The correlation between any two of its visits then equals the repeatable
+  share, whatever their distance apart.
+  - This replaces its serial correlation.
+- Senn calls the corresponding part of the variation repeatable
+  [@senn2016mastering].
+- For the drug response it is the stable individual response that the
+  biomarker does not carry.
+
+- These settings also fix how the variance of the outcome divides among the
+  sources of variation that Senn distinguishes [@senn2016mastering].
+- Table \ref{tab:sources-of-variation} lists them with the settings that
+  control each, and the values in the examples.
+  - Variation between participants: the part that is the same at every
     visit.
-- **Analysis model.**
-  - Recommended: A4b (exposure-weighted drug indicator at a half-life chosen
-    by AIC, cluster-robust SEs, baseline row). Not run across the matrix.
-  - A power figure for it should name the analysis half-life.
-  - Mixed-model arm: section 3.6.
+  - Participant-by-treatment interaction: the part of the drug response that
+    is stable within a participant.
+  - Variation within participants: changes from visit to visit.
+- Before a participant's first exposure the drug response has neither mean
+  nor variance.
+- After the first exposure it keeps its full variance at every visit, on drug
+  and off, whatever the half-life.
+  - Only its mean decays with carryover.
+- This is a modeling choice.
+  - A drug response whose variance faded with its mean would make the
+    variance of the paired contrast depend on the half-life.
+  - In a parallel-group trial the two arms therefore differ in variance.
+- Apart from the part the biomarker carries, the drug response of the
+  examples changes from visit to visit.
+  - The examples therefore describe almost no stable individual response
+    beyond the biomarker.
+- A repeatable share for the drug response is the setting that represents
+  participants whose response is stable (section 3.3.5).
 
-## 2.5 Settings
+```{=latex}
+\begin{table}[htbp]
+\centering\footnotesize\setstretch{1.0}\setlength{\tabcolsep}{4pt}
+\caption[Sources of variation and the settings that control them]{Sources of variation, the part of the data-generating process that carries each, the settings that control it, and its value in the examples.}\label{tab:sources-of-variation}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.8\hsize}Y>{\hsize=1.3\hsize}Y>{\hsize=0.95\hsize}Y>{\hsize=0.95\hsize}Y@{}}
+\toprule
+Source & Part of the data-generating process & Settings & Value in the examples \\
+\midrule
+Between treatments & The drug-response mean, including carryover & Progression curve of $BR$; half-life & Table \ref{tab:parameters-of-the-three}; half-life 0 to 2 weeks \\
+Between participants & The baseline; the repeatable share of $PB$ and $TV$ & Baseline standard deviation; repeatable share & $18.48^2 = 341.6$; share 0 \\
+Participant-by-treatment interaction & The stable part of the drug response: the part carried by the biomarker and the repeatable share of $BR$ & $c_{bm}$ and the profile; repeatable share of $BR$; mean shift & At most $0.25^2 \times 64 = 4$; share 0 \\
+Within participants & The rest of each process variance, which changes from visit to visit & Process standard deviations; serial correlation & $8^2$, $10^2$ and $(10\eta_t)^2$; $\rho = 0.7$ per week \\
+Centers or providers & None & Not settable & None \\
+\bottomrule
+\end{tabularx}
+\end{table}
+```
 
-| Design | Visit weeks | Expectancy $\eta_t$ | Drug state at visits 1 to 8, by path |
-|---|---|---|---|
-| Single-cycle crossover | 2.5 to 20 in steps of 2.5 | 0.5 at every visit | 11110000; 00001111 |
-| Two-cycle crossover | 2.5 to 20 in steps of 2.5 | 0.5 at every visit | 11001100; 00110011 |
-| Hybrid | 4, 8, 9, 10, 11, 12, 16, 20 | 1 at visits 1 and 2, then 0.5 | 11110010; 11110001; 11100010; 11100001 |
+- The choice of structure matters for two quantities.
+  - It changes the largest effect-modifier strength that the matrix can
+    support (section 2.2.7).
+  - It changes the absolute power of every design (section 3.3.4).
 
-Table 4. The three designs. Visit weeks from baseline.
+### 2.2.6 Effect modifiers
 
-- Equal fixed numbers per path.
-- Hybrid: open-label titration, blinded discontinuation, brief crossover;
-  every path starts on drug, so every off-drug visit follows an exposure.
+- We consider a biomarker $B_i$ that modifies the drug response.
+- It may enter in two ways.
+  - The correlation encoding places the modifier in the covariance, as
+    $\mathrm{Cor}(B_i, BR_{it}) = c_{bm} g_t$.
+    - The profile $g_t$ states how much of the correlation is present at
+      visit $t$.
+  - The mean-shift encoding leaves the covariance alone and adds
+    $\beta_{bm}\sigma_{BR} b_i$ to $BR_{it}$.
+    - $b_i$ is the standardized biomarker.
+  - Both encodings may be used together.
+- Under joint normality the two are parameterizations of the same on-drug
+  conditional structure (section 2.1).
+- Their marginal variances differ.
+  - The mean-shift encoding adds $(\beta_{bm}\sigma_{BR})^2$ to the variance
+    of the drug response on drug, 4 at $\beta_{bm} = 0.25$.
+  - The correlation encoding adds none.
 
-| Component | Clock | $m$ | $d$ | $r$ | Standard deviation |
-|---|---|---|---|---|---|
-| Drug response $BR$ | Time on drug | 10.986 | 5 | 0.42 | 8 |
-| Placebo response $PB$ | Time under positive expectancy | 6.506 | 5 | 0.35 | $10\eta_t$ |
-| Time-varying $TV$ | Time in the trial | 6.506 | 5 | 0.35 | 10 |
+We consider three profiles for the correlation encoding.
 
-Table 5. Parameters of the three components, from the literature
-[@hendrickson2020].
+- **Proportional.** The correlation follows the mean drug response,
+  $g_t = \mu_{BR,t}/\bar\mu_{BR}$. It is zero before the first exposure, rises
+  with time on drug, and falls off drug at the carryover half-life. The scale
+  $\bar\mu_{BR}$ is the design-wide peak of the mean. The profile is
+  therefore 1 at the peak and below 1 elsewhere, and $c_{bm}$ is the
+  biomarker-response correlation at the peak.
+- **Decaying.** $g_t = 1$ on drug, $g_t = 2^{-t_{sd}/t_{1/2}}$ off drug
+  after exposure, and $g_t = 0$ before the first exposure.
+- **Constant after first exposure.** $g_t = 1$ at every visit where the
+  mean drug response is not zero. Under carryover this holds at every visit
+  after the first exposure.
 
-- Biomarker mean 124.3, SD 15.36; baseline mean 83.07, SD 18.48. Not
-  calibrated.
-- Correlation.
-  - Refined: separable, $c_1 = 0.2$, $\rho$ [0.7 or 0.8, to be fixed].
-  - Compound-symmetry alternative: $\rho_{cs} = 0.8$, $c_1 = 0.2$,
-    $c_\times = 0.1$.
-  - $c_{bm} = 0.25$ [feasibility under the average-matched profile to be
-    checked per cell, Phase 0].
-- Half-lives 0, 0.2, 0.5, 1, 2 weeks.
-  - A weekly score summarizes days to about two weeks, so 0.5 week and
-    longer are plausible for the measured response.
-- $N = 70$ split by the design's shares; two-sided test, size 0.05.
+- The proportional profile encodes a specific piece of background knowledge.
+  - A biomarker can show its modification only to the extent that the drug
+    is acting.
+  - Early in exposure, and as the drug washes out, there is less effect to
+    modify.
+- We use the proportional profile in the examples.
+- A scale set to the average over on-drug visits is also available.
+  - It makes the average of $g_t$ on drug equal to 1, as under the decaying
+    and constant profiles.
 
-## 2.6 Performance measures
+- Panel (a) of Figure \@ref(fig:figprofiles) shows what the proportional
+  profile implies on path 1 of the Hybrid design.
+  - It plots the expected total improvement at a half-life of 0.5 week.
+  - The three lines are for a biomarker one standard deviation above its
+    mean, at its mean, and one below.
+- The vertical spread between the outer lines at visit $t$ is
+  $2c_{bm}g_t\sigma_{BR}$.
+  - With $c_{bm} = 0.25$ and $\sigma_{BR} = 8$ it is 4 outcome units at
+    $g_t = 1$.
+- On path 1 the spread rose from 1.68 at week 4 to 4.00 at week 10, the
+  design-wide peak.
+- Two weeks after discontinuation it was 0.25.
+- At re-exposure it reopened only to 1.68.
+  - The drug response restarts from zero.
 
-- **Power**: rejection probability when the target is not zero.
-- **Size**: rejection rate with the drug effect or interaction set to zero,
-  variance kept.
-- **Bias**: expected value minus target; relative bias divided by target.
-- **Shortfall**: section 2.3.3.
-- **Monte Carlo standard error**: none for a closed form;
-  $\sqrt{\hat p(1 - \hat p)/R}$ for a simulated power, at most 0.007 at
-  5,000 replicates. Inconsistent if more than two standard errors apart.
+```{r figprofiles, out.width = '100%', fig.align = 'center', fig.scap = 'The correlation encoding over exposure, Hybrid design, path 1', fig.cap = 'The correlation encoding over exposure on path 1 of the Hybrid design. Closed form, $c_{bm} = 0.25$. (a) Expected total improvement under the proportional profile at a half-life of 0.5 week, for a biomarker one standard deviation above its mean (solid line), at its mean (dotted) and one standard deviation below (dashed). (b) The spread between those participants, $2c_{bm}g_t\\sigma_{BR}$, under each profile at half-lives of 0, 0.5 and 1 week. Horizontal line: the spread at $g_t = 1$. In both panels the shaded intervals end at on-drug visits, and filled points are on-drug visits.'}
+knitr::include_graphics('../../figures/paper01/fig-profiles.png')
+```
 
-## 2.7 Software and reproducibility
+- The biomarker may also be correlated with the placebo response or the
+  natural course.
+  - These prognostic correlations are confounds of the interaction and are
+    set separately.
+  - They act only under the correlation encoding.
 
-| Argument | Sets | Default | Section |
-|--|--------------------|--------|--------|
-| `processes` (`name`, `clock`) | Components and their clocks | $BR$, $PB$, $TV$ | 2.2.1 |
-| `max`, `disp`, `rate` | Gompertz $m$, $d$, $r$ | literature values | 2.2.1 |
-| `sd`, `scale_by_e` | Component SD; scaling by $\eta_t$ | literature values; on for $PB$ | 2.2.1 |
-| `curve` | A mean function other than the Gompertz | none | 2.2.1 (named only) |
-| `carryover` | Decay from the last on-drug mean | `anchored` | 2.2.2 |
-| `t_half`, `decay` | Half-life and decay family | exponential | 2.2.2 |
-| `kernel`, `rho` | Within-component correlation | autoregressive, 0.8 | 2.2.3 |
-| `cross`, `c1`, `cx` | Between-component correlation | separable, 0.2, 0.1 | 2.2.3 |
-| `moderation`, `links` (`c`, `rule`) | Effect modifier; $c_{bm}$ and profile (`'trajectory'` proportional, `'graded'` decaying, `'step'` constant after first exposure) | covariance, `'trajectory'` | 2.2.4 |
-| `lambda_cor`, `mean_c`, `mean_rule` | Decaying-profile rate; mean-shift strength and profile | from $t_{1/2}$; 0; on drug | 2.2.4 |
-| `bm`, `bl` | Biomarker and baseline mean and SD | literature values | 2.2.3, 2.2.4 |
-| `stop_on_nonpd` | Stop at a matrix that is not positive definite | stop | 2.2.5 |
-| `design_trial()` | Schedule, drug state, expectancy, allocation | none | 2.2.6 |
-| `n`, `reps`, `seed`, `alpha` | Sample size, replicates, seed, level | none; 0.05 | 2.6 |
-| `analysis`, `analysis_model()` | The estimator | none | 2.4 |
-| `estimand()`, `estimand_between()` | Interaction or treatment effect; between-arm versions | none | 2.3, 3.1.7 |
-| `coupling_ceiling()` | The feasibility bound | none | 2.2.5, 3.1.6 |
+**The interaction in the data-generating process.** In the data-generating process the interaction of section 2.1 is
 
-Table 6. Arguments of the builder in gxn1 [average-matched scale is
-Phase 0].
+\begin{equation}
+\beta_{bm:D} = -\,c_{bm}\,\frac{\sigma_{BR}}{\sigma_{bm}}\; \bar g_{\mathrm{on}},
+\end{equation}
 
-- Not examined: `progression()`; `lag`, `state`, `cov_fn` (used in Table 2);
-  engine choice; dropout and measurement error.
-- gxn1 version and commit fixed at the number freeze; tagged release planned.
-- Earlier runs: R 4.6.2, aarch64-apple-darwin23, R's own BLAS/LAPACK.
-- Seeds, scripts, stored results: after the reruns [rerun].
-- Other numerical libraries reproduce the closed forms, not the draws.
-- Public code and data location: [verify].
+- Definitions:
+  - $\bar g_{\mathrm{on}}$ is the allocation-weighted mean of the profile
+    over the on-drug visits;
+  - $\sigma_{bm}$ is the standard deviation of the biomarker.
+- Under the decaying and constant profiles $\bar g_{\mathrm{on}} = 1$.
+  - The target is then $-0.130$ at $c_{bm} = 0.25$, which is
+    $0.25 \times 8 / 15.36$.
+  - In other words, the drug effect falls by 2.0 outcome units per standard
+    deviation of the biomarker.
+- Under the proportional profile $\bar g_{\mathrm{on}}$ is below 1 and
+  depends on the design.
+  - It is 0.709 in the Hybrid design, where the target is $-0.092$.
+  - In the AB/BA design the target is $-0.086$.
+  - In the parallel-group design its size is 0.104.
+- The same $c_{bm}$ therefore sets a different interaction during exposure in
+  each design.
+- A larger biomarker lowers the score on drug, so the slope is negative.
+  - The tables and the text from here on give its size.
 
-## 2.8 Terms used in this paper
+**The parameter in the units of a trial.**
 
-| Term | Meaning | Section |
-|--|--------------------|--|
-| DGP | The procedure that generates the simulated data | 1 |
-| Refined DGP | Three components, carryover from the last on-drug mean, separable correlation, the proportional profile, and the gates | 2.2 |
-| Conventional DGP | Observed-response normal model, standard covariance, carryover in the mean | 2.2.7 |
-| Component | $BR$, $PB$, or $TV$ | 2.2.1 |
-| Half-life | Time for carryover to halve, $t_{1/2}$ | 2.2.2 |
-| Profile $g_t$ | Share of the biomarker-response correlation present at visit $t$ | 2.2.4 |
-| Proportional, decaying, constant profile | The three profiles | 2.2.4 |
-| Gate | A rule that refuses a setting the process cannot represent | 2.2.5 |
-| Feasibility bound | Largest biomarker-response correlation giving a valid matrix | 2.2.5, 3.1.6 |
-| Estimand | The quantity the simulation is meant to estimate | 2.3 |
-| Shortfall | Relative gap between the estimator's expected value and the interaction during exposure | 2.3.3 |
-| A4b | The recommended mixed model | 2.4 |
+- The parameter $c_{bm}$ is the correlation of the biomarker with the latent
+  drug response.
+- An investigator with data sees the correlation with the observed response,
+  which also contains the other processes.
+  - That correlation is $c_{bm}g_t$ times the ratio of $\sigma_{BR}$ to the
+    standard deviation of the summed response.
+- In the Hybrid design under the proportional profile, at a half-life of 0.5
+  week, it was 0.044 to 0.125 on drug, with a mean of 0.083.
+  - That is about one third of $c_{bm}$.
+- The function `observed_correlation()` computes these values.
 
-Table 7. Terms defined in the paper.
+### 2.2.7 Gates and the feasibility bound
+
+- A gate refuses parameter values that the data-generating process cannot
+  represent.
+- Gates are distinct from modeling choices.
+  - A modeling choice says what the data-generating process is.
+  - A gate says what it may not be asked to do.
+- gxn1 has three.
+
+**A stop on a matrix that is not positive definite.**
+
+- A strong effect modifier can make the correlation matrix invalid.
+  - Such a matrix describes no population.
+- gxn1 stops and reports the setting that failed.
+  - It does not replace the matrix with a nearby valid one.
+- A replaced matrix carries smaller correlations than those stated.
+  - The attenuated interaction can then be read as a loss of power.
+- The placebo process has zero variance at a visit with zero expectancy.
+  - The matrix is singular there by construction.
+  - gxn1 then checks and factors only the rows and columns with positive
+    variance.
+- The correlations are not modified.
+
+**A feasibility bound.**
+
+- The largest effect-modifier strength for which the construction is valid
+  has a closed form.
+- For a profile $\mathbf{g}$ the joint matrix is positive definite if and
+  only if:
+  - the correlation matrix $M$ of the processes is positive definite; and
+  - $c_{bm}^2\, \mathbf{g}^\top M^{-1} \mathbf{g} < 1$.
+- The bound is therefore
+
+\begin{equation}
+c_{bm}^{\ast} = \left(\mathbf{g}^\top M^{-1} \mathbf{g}\right)^{-1/2},
+\end{equation}
+
+- Taken as the minimum over the paths of a design.
+- The bound is one over the multiple correlation that the response
+  trajectory could explain.
+- Under the separable form it is the product of two factors.
+  - The first depends only on the correlation $c_1$ between processes at one
+    visit.
+  - The second depends only on the visit schedule and the profile,
+
+\begin{equation}
+c_{bm}^{\ast} = \sqrt{1 - R^2}\;\left(\mathbf{g}^\top A^{-1} \mathbf{g}\right)^{-1/2}, \qquad R^2 = \frac{2c_1^2}{1 + c_1},
+\end{equation}
+
+- $R^2$ is the squared multiple correlation of the drug response on the other
+  two processes at one visit.
+- The second factor has its own closed form,
+
+\begin{equation}
+\mathbf{g}^\top A^{-1} \mathbf{g} = g_1^2 + \sum_{t=2}^{n} \frac{(g_t - \rho_t g_{t-1})^2}{1 - \rho_t^2}, \qquad \rho_t = \rho^{\,w_t - w_{t-1}}.
+\end{equation}
+
+- Each step of the profile contributes one term.
+  - A profile that jumps between closely spaced visits therefore has a small
+    bound.
+  - A profile that changes gradually has a larger one.
+- The bound belongs to the construction and not to the world.
+  - Real data may show a stronger association than the bound allows.
+  - That would point to another structure, such as a mean shift, and not to
+    an impossible effect.
+
+- To illustrate: the Hybrid design under the settings of section 2.5, with
+  the proportional profile.
+- At a half-life of 0.5 week the bound was 0.702.
+  - The setting $c_{bm} = 0.25$ was therefore feasible.
+- Without carryover the bound was:
+  - 0.618 under the separable form with $\rho = 0.7$;
+  - 0.307 under compound symmetry.
+
+**Identification notes.**
+
+- When a design is built, gxn1 notes what it cannot identify.
+  - A design with no off-drug visit, in which the drug contrast is not
+    estimable.
+  - A design with constant expectancy, in which an expectancy term cannot be
+    separated from time.
+- The notes are informational.
+- An analysis that does not match its estimand is stopped.
+
+- Before the first exposure there is no drug response to modify.
+  - The biomarker-response correlation should be zero there.
+- The three profiles of section 2.2.6 satisfy this by construction.
+  - It is a property of these profiles and not a gate.
+  - gxn1 does not check it, and a user-supplied profile can break it.
+
+## 2.3 Estimators and closed-form properties
+
+### 2.3.1 Estimators
+
+**The paired contrast.**
+
+- Let $S_{it} = \sum_\ell U_{\ell,it}$ be the summed response, so that
+  $Y_{it} = \mathrm{BL}_i - S_{it}$.
+- On path $p$, let $a_t = 1/n_{on}$ at the on-drug visits and
+  $a_t = -1/n_{off}$ at the off-drug visits.
+  - $n_{on}$ and $n_{off}$ count the post-baseline visits of each kind on
+    that path.
+- The weights sum to zero, so the baseline cancels, and
+
+\begin{equation}
+\Delta_i = \sum_t a_t Y_{it} = -\sum_t a_t S_{it}.
+\end{equation}
+
+- That is, $-\Delta_i$ is the average improvement of participant $i$ on drug
+  minus the average improvement off drug.
+- The estimator of the treatment effect is the mean of $-\Delta_i$.
+- The estimator of the interaction is the least-squares slope of $\Delta_i$
+  on $B_i$.
+- A variant counts the baseline as one more off-drug visit.
+
+**Between arms.**
+
+- In a parallel-group design each participant is summarized by
+  $\Delta_i = \mathbf{a}^\top \mathbf{Y}_i - a_0\,\mathrm{BL}_i$.
+  - The weights $\mathbf{a}$ give the mean over visits, the last visit, or
+    the least-squares slope on the visit weeks.
+  - The baseline weight $a_0$ is $\sum_t a_t$ for the outcome as it is, and
+    zero for a change from baseline.
+- The treatment effect is the difference of arm means of $\Delta_i$.
+- The interaction is the difference of arm slopes of $\Delta_i$ on $B_i$.
+
+- The contrasts stand in only in part for the model a trial would use.
+- They have exact moments, and so they let us study the data-generating
+  process itself.
+- Mixed-model analyses are run by simulation (Supplement S-E).
+- We return to the difference between the two in section 4.3.
+
+### 2.3.2 Exact moments
+
+- The contrasts have closed forms for their moments under any covariance
+  that gxn1 produces.
+- We state the results here. Supplement S-A gives the derivations.
+
+**Moments of the contrast.**
+
+- Let $\boldsymbol{\mu}_S$ and $\Sigma_S$ be the mean and covariance of
+  $(S_{it})_t$ on a path. Then
+
+\begin{equation}
+\mathbb{E}[\Delta] = -\mathbf{a}^\top \boldsymbol{\mu}_S, \qquad \mathrm{Var}(\Delta) = \mathbf{a}^\top \Sigma_S\, \mathbf{a},
+\end{equation}
+
+whatever the structure of $\Sigma_S$.
+
+**The half-life does not enter the variance.**
+
+- Under the variance convention of section 2.2.5, no term of
+  $\mathrm{Var}(\Delta)$ depends on $t_{1/2}$.
+- The half-life enters through the means.
+  - Under the correlation encoding it also enters through the profile $g_t$.
+- The profile sits in the correlations between the biomarker and the drug
+  response, not in the correlations among the processes.
+- The property holds only if the matrix is not repaired.
+  - A repair changes the correlations among the processes, and the change
+    depends on the half-life.
+  - gxn1 refuses an invalid matrix rather than repairing it (section 2.2.7),
+    so the property holds.
+
+**The slope and the on/off correlation difference.**
+
+- Only $BR_t$ is correlated with $B$.
+- The population slope of $\Delta$ on $B$ is therefore
+
+\begin{equation}
+\tilde\beta_p = -\,c_{bm}\,\frac{\sigma_{BR}}{\sigma_{bm}} \sum_t a_t g_t = -\,c_{bm}\,\frac{\sigma_{BR}}{\sigma_{bm}}\,\left(\bar g_{\mathrm{on}} - \bar g_{\mathrm{off}}\right),
+\end{equation}
+
+- $\bar g_{\mathrm{on}}$ and $\bar g_{\mathrm{off}}$ are the means of $g_t$
+  over the post-baseline on-drug and off-drug visits of the path.
+- The residual variance of the slope regression is
+  $\sigma_{\Delta,p}^2 = \mathrm{Var}(\Delta) - \tilde\beta_p^2\sigma_{bm}^2$.
+
+- The profile enters the power of the interaction test only through the
+  difference $\bar g_{\mathrm{on}} - \bar g_{\mathrm{off}}$ on each path.
+  - That is, the difference between its mean on drug and its mean off drug.
+- The contrast keeps the interaction during exposure and subtracts whatever
+  persists off drug.
+- Under the constant profile, in a design in which every off-drug visit
+  follows an exposure, this difference is zero.
+  - The estimator then has expected value zero at every positive half-life.
+- We call the relative difference between the expected value of the
+  estimator and the interaction during exposure the shortfall.
+  - Against the interaction during exposure it is a bias.
+  - Against the target of the contrast itself it is zero.
+
+- Under the proportional and decaying profiles, $\bar g_{\mathrm{off}}$
+  rises with the half-life on any path with an off-drug visit after
+  exposure.
+- The difference $\bar g_{\mathrm{on}} - \bar g_{\mathrm{off}}$ then falls,
+  $\mathrm{Var}(\Delta)$ does not change, and the power of each path falls
+  (Supplement S-A).
+- For the pooled statistic we have not proved this in general.
+
+### 2.3.3 Power, sample size and the number of simulated trials
+
+**The interaction, within a path.**
+
+- Given the biomarker values of the $n$ participants on a path, $\Delta$ is
+  Gaussian with a mean linear in $B$ and a residual variance
+  $\sigma_{\Delta,p}^2$.
+- The $t$ statistic of the slope is then exactly noncentral $t$.
+  - $n - 2$ degrees of freedom.
+  - Noncentrality $\tilde\beta_p\sqrt{SS_B}/\sigma_{\Delta,p}$.
+  - $SS_B = \sum_i (B_i - \bar B)^2$ follows $\sigma_{bm}^2 \chi^2_{n-1}$.
+- Power is the tail probability averaged over the law of $SS_B$.
+
+**The interaction, pooled across paths.**
+
+- The analysis pools the paths under a common intercept.
+- We treat the differences between path means and path slopes as extra
+  residual variance.
+- The pooled slope is the allocation-weighted average of the path slopes.
+- This is an approximation.
+  - It ignores the differences in residual variance between paths.
+- Supplement S-A gives the formula.
+
+**The treatment effect.**
+
+- The estimate, the mean of $-\Delta_i$, has expected value
+  $\bar m = \sum_p \varpi_p m_p$.
+  - $m_p = \mathbf{a}_p^\top \boldsymbol{\mu}_{S,p}$.
+  - $\varpi_p$ is the share of path $p$.
+- The sample variance also contains the spread of the path means.
+- Power then follows from a noncentral $t$ distribution with a rescaled
+  critical value.
+- Two consequences follow for size.
+  - If $\bar m = 0$ and the path means differ, the rejection rate falls below
+    the nominal level.
+  - If $\bar m \ne 0$ under the null, as in a design whose sequences are not
+    mirror images, it can exceed it.
+
+**The parts of the bias.**
+
+- Write $\beta_{D,p}$ for the mean drug response over the on-drug visits of
+  path $p$.
+- The expected contrast splits as
+
+\begin{equation}
+m_p = \beta_{D,p} + \omega_{co,p} + \omega_{PB,p} + \omega_{TV,p}, \qquad \bar m - \beta_D = \omega_{co} + \omega_{PB} + \omega_{TV},
+\end{equation}
+
+- Definitions:
+  - $\omega_{co}$ is the carryover part;
+  - $\omega_{PB}$ is the placebo contrast;
+  - $\omega_{TV}$ is the natural-course contrast.
+- Only $\omega_{co}$ depends on the half-life.
+- The split depends only on the means.
+  - It is the same under every covariance and every profile.
+- It requires separate processes.
+  - A Gaussian model for the observed response has no way to separate them.
+
+**Between arms.**
+
+- For a parallel-group design the treatment estimator has mean $m_2 - m_1$
+  and variance $V_1/n_1 + V_2/n_2$.
+- The interaction estimator has mean $\tilde\beta_2 - \tilde\beta_1$, the
+  difference of the arm slopes on the biomarker.
+  - Its variance is
+    $\sum_p \sigma_{\Delta,p}^2 / \{(n_p - 3)\sigma_{bm}^2\}$.
+- Power again follows from the noncentral $t$ distribution.
+
+**Sample size and the number of simulated trials.**
+
+- The function `n_for_power()` searches the closed-form power for the
+  smallest total sample size that reaches a target.
+- The function `sim_trials_needed()` gives the number of simulated trials for
+  a target Monte Carlo standard error of a power estimate,
+
+\begin{equation}
+n_{sim} = \left\lceil \frac{\pi(1-\pi)}{\mathrm{MCSE}^2} \right\rceil,
+\end{equation}
+
+- $\pi$ is the anticipated power [@morris2019simulation].
+- The closed form supplies $\pi$ before any simulation is run.
+- For example, with $\pi = 0.23$ and a target Monte Carlo standard error of
+  0.005, the function returned 7,084 trials.
+
+### 2.3.4 What the closed forms do not cover
+
+- The closed forms hold for the paired and between-arm contrasts.
+- In general they do not hold for the mixed models a trial would use.
+- There is one exception.
+  - For the treatment effect at the last visit with complete data, the
+    between-arm contrast of the change from baseline has the power of the
+    standard calculation for a mixed model for repeated measures.
+  - Section 3.2 shows the agreement with longpower.
+- In this data-generating process the baseline is independent of every
+  process and enters each visit with coefficient 1.
+  - The change score is then an efficient adjustment for the baseline.
+- An analysis of covariance and a mixed model for repeated measures gave the
+  same power to within Monte Carlo error (Supplement S-C).
+- The power within a path is exact under joint normality.
+- The pooled power and the treatment-effect power are approximations.
+- The closed forms assume the anchored carryover of section 2.2.4.
+  - We have not examined whether they extend to the state and distributed-lag
+    forms.
+- They do not cover missing data.
+
+- The tools behind the closed forms are standard [@sampson1974;
+  @gatsonis1989; @shieh2017; @grizzle1965; @armitage1982; @galecki1994].
+  - The moments of a linear contrast.
+  - The noncentral $t$ power of a regression slope with a random covariate.
+  - Carryover and period bias in crossover designs.
+  - The Schur complement and Kronecker algebra.
+  - The precision matrix of an autoregressive process at irregular times.
+- Two results we did not find stated elsewhere.
+  - First: when the drug-response variance does not decay with its mean, the
+    half-life leaves the variance of the contrast unchanged.
+    - It reaches interaction power only through the on/off correlation
+      difference.
+  - Second: the feasibility bound is the product of a factor set by the
+    same-visit cross-process correlation and a factor set by the visit
+    schedule.
+    - Each has a closed form for each step.
+- A search that does not find a prior statement does not establish novelty.
+- An exact method exists for the parallel-group interaction [@shieh2017].
+  - We did not use it.
+
+## 2.4 Special cases
+
+- We call the data-generating process a generalization in a limited sense.
+- For a given earlier data-generating process, we ask whether some choice of
+  the arguments of gxn1 produces the same mean and covariance.
+  - Where it does, the earlier data-generating process is a special case.
+- A form is *checked* if we compared the output of gxn1 with the form's
+  definition written out directly.
+- Checking a form is not the same as reproducing a study.
+  - That would need the study's parameters and code.
+
+- Several earlier data-generating processes are special cases, in the sense
+  of Zhang's summary of missing-data rules [@zhang2023generate].
+- The simplest is the Gaussian model for the observed response.
+  - It is the case with one process, `spec_conventional()`.
+  - It gives power for a stated mean and covariance.
+  - Table \ref{tab:usual-against-this} sets it beside the data-generating
+    process of this paper.
+  - It cannot separate the drug, placebo and time effects, nor show a bias
+    that comes from the design.
+  - We checked it against its definition (Supplement S-C).
+- The standard parallel-arm calculation is also a special case (section
+  3.2).
+
+- Three forms of carryover from the crossover literature are also special
+  cases.
+- Fixed-fraction carryover: a stated share of the effect persists into the
+  next period [@chen2014; @carrozzoTwoArm2025].
+  - gxn1 matches it by choosing the half-life that leaves that share.
+  - It cannot show carryover that decays within a period.
+  - We checked its mean form.
+- Wash-in and wash-out states [@gartner2023; @percha2019].
+  - They correspond to the state model of the drug process with the
+    covariance of a Wiener drift.
+  - They give a gradual onset and offset.
+  - We checked each part, although gxn1 does not reproduce their full
+    parameter sets.
+- The distributed-lag form [@liao2023].
+  - It corresponds to the lag argument with an autoregressive kernel.
+  - It gives lagged effects over several visits.
+  - Of its five lag shapes, we checked one, the geometric case.
+
+- Lastly, the three-process model with gates, under the settings of section
+  2.5, is the case used in this paper.
+  - It shows each process separately, with carryover on the drug process
+    only.
+  - It gives the feasibility bound.
+- Like every case above, it does not produce non-Gaussian outcomes.
+
+- None of the published studies was reproduced with its own parameters and
+  code.
+- The forms that the data-generating process does not cover are listed in
+  section 4.4.
+
+## 2.5 The settings of the examples
+
+- Supplement S-E maps the steps of a simulation study, as Morris, White and
+  Crowther describe them [@morris2019simulation], to the functions of gxn1.
+- It also gives a reporting checklist.
+
+- Unless a caption says otherwise, every example uses the following
+  settings.
+  - Table \ref{tab:parameters-of-the-three} gives them.
+- The parameters of the processes, the biomarker and the baseline are taken
+  from the literature [@hendrickson2020].
+  - They are not calibrated to a trial.
+
+```{=latex}
+\begin{table}[htbp]
+\centering\footnotesize\setstretch{1.0}\setlength{\tabcolsep}{4pt}
+\caption[Settings of the examples]{Settings of the examples. (a) The three processes: Gompertz maximum $m$, displacement $d$ and rate $r$. (b) The other settings.}\label{tab:parameters-of-the-three}
+\textit{(a) Processes}\par\smallskip
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.98\hsize}Y>{\hsize=1.02\hsize}Yrrrl@{}}
+\toprule
+Process & Clock & $m$ & $d$ & $r$ & Standard deviation \\
+\midrule
+Drug response $BR$ & Time on drug & 10.986 & 5 & 0.42 & 8 \\
+Placebo response $PB$ & Time under positive expectancy & 6.506 & 5 & 0.35 & $10\eta_t$ \\
+Natural course $TV$ & Calendar time & 6.506 & 5 & 0.35 & 10 \\
+\bottomrule
+\end{tabularx}
+\par\medskip
+\textit{(b) Other settings}\par\smallskip
+\begin{tabularx}{\linewidth}{@{}>{\hsize=0.6\hsize}Y>{\hsize=1.4\hsize}Y@{}}
+\toprule
+Setting & Value \\
+\midrule
+Correlation & Separable, $c_1 = 0.2$, $\rho = 0.7$ per week. Alternative: the compound-symmetry construct, $\rho_{cs} = 0.8$, $c_1 = 0.2$, $c_\times = 0.1$ \\
+Effect modifier & Correlation encoding, $c_{bm} = 0.25$ at the peak, proportional profile \\
+Biomarker & Mean 124.3, standard deviation 15.36 \\
+Baseline & Mean 83.07, standard deviation 18.48 \\
+Drug response before first exposure & No variance (section 2.2.5) \\
+Sample size & $N = 70$, divided equally among the paths \\
+Tests & Two-sided, size 0.05 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+```
+
+- A closed-form value is exact for the data-generating process and carries
+  no Monte Carlo error.
+- We call a closed-form value inconsistent with simulation when it lies more
+  than two Monte Carlo standard errors from the simulated value.
+
+## 2.6 Software
+
+- The data-generating process is implemented in the R package gxn1.
+- gxn1shiny is an interactive application built on it.
+- Supplement S-F gives:
+  - their availability;
+  - the code for the Hybrid example of section 3.3, with the values it
+    returns;
+  - the application;
+  - the computing environment of the results.
+
+- Supplement Table S-D1 lists the options of gxn1 by element of a simulation
+  study.
+- Closed forms cover the design, the processes, the covariance, the effect
+  modifier, the gates and the contrast estimands.
+- Missing data, the strategies after discontinuation and the mixed-model
+  analyses are computed by simulation.
+- Missingness is added after the complete data are drawn, under MCAR, MAR or
+  MNAR mechanisms.
+- gxn1 refuses a closed-form request when a missing-data model is present.
+- We do not evaluate the missing-data layer in this paper.
 
 # 3. Results
 
-## 3.1 Closed-form operating characteristics
+## 3.1 Verification of the closed forms
 
-- The paired contrasts have closed forms under any covariance the builder
-  produces.
-- They make every comparison exact and explain why each element matters.
-- Longer algebra: supplement S5 and Appendix A.
+- We compared each closed form with Monte Carlo estimates from gxn1.
+  - 5,000 simulated trials in each of 120 settings.
+- The settings crossed:
+  - the three designs;
+  - the three profiles of section 2.2.6 and the mean shift;
+  - the two correlation structures of section 2.5;
+  - half-lives of 0, 0.5, 1 and 2 weeks.
+- The agreement tests the algebra and its implementation.
+  - It does not test whether the data-generating process represents a trial.
+- Of 240 powers and mean estimates, 16 lay beyond two Monte Carlo standard
+  errors, against about 11 expected by chance.
+- Supplement S-C gives the counts by estimand and further checks.
 
-### 3.1.1 Moments of the contrast
+- Supplement S-C gives two further checks.
+  - In the Hybrid design at 10,000 simulated trials per setting.
+  - With the linear and Weibull decays.
+- Neither showed more deviations than expected by chance.
 
-$$
-\mathbb{E}[D] = \mathbf{a}^\top \boldsymbol{\mu}_S, \qquad \mathrm{Var}(D) = \mathbf{a}^\top \Sigma_S\, \mathbf{a}.
-$$
+## 3.2 Worked example: a parallel-group trial
 
-- Holds for any $\Sigma_S$.
-- Separable: $\mathrm{Cov}(S_t, S_s) = (\mathbf{s}_t^\top K \mathbf{s}_s) A_{ts}$.
+- To illustrate the tool on the most familiar design: a two-arm parallel
+  trial.
+  - Eight visits 2.5 weeks apart, the schedule of Table
+    \ref{tab:the-three-example-designs}.
+  - 70 participants.
+  - The drug response follows the Gompertz curve of Table
+    \ref{tab:parameters-of-the-three}.
+- The question: the power of the treatment comparison and of a biomarker
+  interaction, for each of three summaries of the change from baseline over
+  the visits.
+  - The last visit is the usual primary summary.
+  - The average over visits is also used, as an estimand of a mixed model
+    for repeated measures, and it is the parallel-group analysis in section
+    3.3.
+  - The slope over visits suits an effect that builds steadily.
 
-### 3.1.2 The half-life does not enter the variance
+**Agreement with a standard calculator.**
 
-- No term of $\mathrm{Var}(D)$ depends on $t_{1/2}$.
-- The half-life enters through the means and through $g_t$, which sits in
-  the biomarker block, not the response block.
-- Holds under every profile.
-- Holds only for matrices that are not replaced; the stop gate keeps it.
+- The R package longpower gives the power of a mixed model for repeated
+  measures by the method of Lu, Luo and Chen [@iddi2022longpower;
+  @lu2008sample].
+  - Its estimand is the treatment difference at the last visit.
+  - With complete data it needs two numbers: that difference and the
+    standard deviation of the change from baseline at the last visit.
+  - The correlation matrix and the retention by visit enter only when
+    participants drop out.
+- gxn1 computes both numbers from the processes.
+- For the design of Table \ref{tab:closed-forms-against-monte}:
+  - the difference is 10.97, the drug-response mean at week 20;
+  - the standard deviation is 16.03 in the drug arm, from the variances and
+    correlations of the three processes at that visit;
+  - it is 12.04 in the placebo arm, which has no drug response.
+- The standard calculation takes one standard deviation for both arms.
+  - With equal arms the exact value is the root mean square of the two,
+    14.18.
+- Given these values, longpower (version 1.0.27) gave power 0.899 for 70
+  participants.
+- The gxn1 closed form gave 0.891.
+  - The difference comes from the distribution used to compute power.
+  - longpower uses a normal approximation and gxn1 a $t$ distribution.
+  - With the normal approximation, gxn1 also gave 0.899.
+- Given the two standard deviations separately, longpower averages them and
+  gave 0.905.
+- The agreement does not need a constant effect or a particular correlation
+  structure.
+  - It needs the last-visit mean and standard deviation that the response
+    model implies.
+- With retention falling linearly to 70% at the last visit, longpower gave
+  0.786.
+  - The closed forms of gxn1 do not cover missing data, so that case needs
+    simulation.
+- longpower has no counterpart for the mean over visits or for the biomarker
+  interaction.
 
-### 3.1.3 The slope and the on-minus-off gap
+**When the response has a shape.**
 
-$$
-\beta = -\,c_{bm}\,\frac{\sigma_{BR}}{\sigma_B} \sum_t a_t g_t = -\,c_{bm}\,\frac{\sigma_{BR}}{\sigma_B}\,\left(\bar g_{\mathrm{on}} - \bar g_{\mathrm{off}}\right).
-$$
+- The standard calculation takes one effect at the last visit.
+- If the effect builds over the trial and the planner enters its plateau,
+  the calculation overstates the power of any summary that includes visits
+  before the plateau.
+- In Supplement Table S-H1, a slower rise of the drug response lowered power
+  for the mean over visits from 0.999 to 0.910.
+- The data-generating process takes the shape of the response as an input.
+  - The loss is therefore visible before the trial.
 
-- The contrast keeps the on-drug interaction and subtracts what persists off
-  drug.
-- Pooled slope: allocation-weighted average over paths.
-- Residual variance $\sigma_\Delta^2 = \mathrm{Var}(D) - \beta^2\sigma_B^2$.
-- Baseline-row contrast: gap becomes
-  $\bar g_{\mathrm{on}} - n_{off}\bar g_{\mathrm{off}}/(n_{off}+1)$.
-- Consequence: the profile enters power only through the gap of each path.
-- Constant profile with every off-drug visit after exposure: gap zero,
-  expected value zero at every positive half-life.
-- Dependence on the half-life, proportional profile.
-  - $\bar g_{\mathrm{on}}$ is free of $t_{1/2}$.
-  - Off drug, $g_t = (\mu_{BR,\mathrm{last}}/\bar\mu)\,2^{-t_{sd,t}/t_{1/2}}$:
+**The summaries compared.**
 
-$$
-\frac{d\bar g_{\mathrm{off}}}{dt_{1/2}} = \frac{\ln 2}{n_{off}\,t_{1/2}^2} \sum_{t\ \mathrm{off}} \frac{\mu_{BR,\mathrm{last}(t)}}{\bar\mu}\, t_{sd,t}\, 2^{-t_{sd,t}/t_{1/2}} > 0
-$$
+- Table \ref{tab:closed-forms-against-monte} gives the closed forms against
+  Monte Carlo for this design, at 20,000 simulated trials per setting.
+- Of the six rows, the interaction at the last visit had its power 2.3 Monte
+  Carlo standard errors from the closed form.
+  - The other powers, and all the mean estimates, lay within two.
+- Subtracting the baseline matters.
+  - Without it, treatment power for the mean over visits fell from 0.999 to
+    0.447 (Supplement S-H).
+- The bias was zero for every summary.
+  - Both arms share the expectancy and calendar clocks.
+- The interaction had power of at most 0.143, for the mean over visits.
+- Because the profile rises over the weeks on drug, the slope also carries a
+  small interaction, of 0.005.
 
-  - [Derivation to be checked; the decaying profile is the case
-    $\mu_{BR,\mathrm{last}}/\bar\mu = 1$.]
-  - The gap falls, $\sigma_\Delta^2$ rises, power of each path falls
-    strictly.
-  - Paths whose off-drug visits precede exposure: power constant.
-  - Pooled statistic: monotonicity not proved; stored power non-increasing
-    in all six design-by-structure cases, decaying profile [rerun].
-
-### 3.1.4 Power of the interaction test
-
-- Within a path: exact noncentral $t$, $n - 2$ df,
-  $\lambda = \beta\sqrt{SS_B}/\sigma_\Delta$,
-  $SS_B \sim \sigma_B^2 \chi^2_{n-1}$:
-
-$$
-\Pr\big(|T_{n-2}(\lambda)| > t_{n-2,\,1-\alpha/2}\big),
-$$
-
-  averaged over the law of $SS_B$.
-- Pooled across paths (approximation):
-
-$$
-\bar\beta = \sum_p w_p \beta_p, \qquad
-\sigma_{\mathrm{res}}^2 = \sum_p w_p\Big[\tau_p^2 + (\mu_p - \bar\mu)^2 + \sigma_B^2(\beta_p - \bar\beta)^2\Big].
-$$
-
-  - $N - 2$ df; ignores differences in residual variance between paths.
-  - Hybrid: between-path term under 0.7% of the residual variance [rerun].
-
-### 3.1.5 The treatment effect: power, size, and the parts of the bias
-
-- Power: path means fixed by allocation; sample variance contains the
-  between-path spread $V = \sum_p w_p [v_p + (m_p - \bar m)^2]$.
-  - $s^2 = \sum_p w_p v_p / V \le 1$; scaled noncentral $t$, $N - 1$ df,
-    rejection when $|T_{N-1}| > t_{N-1,\,1-\alpha/2}/s$.
-- Size.
-  - $\bar m = 0$ with differing path means (crossover under the null):
-    conservative.
-  - $\bar m \ne 0$ under the null (sequences not mirror images): can exceed
-    the nominal level.
-- Parts of the bias:
-
-$$
-\bar m - \theta = \kappa + \pi + \nu .
-$$
-
-  - Carryover $\kappa$ (depends on the half-life), placebo contrast $\pi$,
-    time-varying contrast $\nu$ (do not).
-  - Depends only on the means: the same under every covariance and profile.
-  - Requires the components; an observed-response model cannot separate
-    them.
-
-### 3.1.6 The feasibility bound
-
-$$
-c_{bm}^{\ast} = \left(\mathbf{g}^\top M^{-1} \mathbf{g}\right)^{-1/2},
-$$
-
-- Minimum over the paths of a design.
-- Schur complement: one minus the squared multiple correlation of the
-  biomarker on the response trajectory must be positive.
-- Separable form:
-
-$$
-c_{bm}^{\ast} = \sqrt{1 - R^2}\;\left(\mathbf{g}^\top A^{-1} \mathbf{g}\right)^{-1/2}, \qquad R^2 = \frac{2c_1^2}{1 + c_1}.
-$$
-
-- Schedule term, Markov form with $\rho_t = \rho^{w_t - w_{t-1}}$:
-
-$$
-\mathbf{g}^\top A^{-1} \mathbf{g} = g_1^2 + \sum_{t=2}^{n} \frac{(g_t - \rho_t g_{t-1})^2}{1 - \rho_t^2}.
-$$
-
-  - A step contributes little when $g_t$ is near $\rho_t g_{t-1}$.
-  - Jumps between close visits: large term, small bound.
-  - A gradual profile (proportional, at onset and washout) has a smaller
-    term than a jump from 0 to its peak.
-  - Average-matching raises the peak and works the other way; check every
-    cell [Phase 0].
-- The separable $M$ is valid for every schedule; a construction that is not
-  separable need not be (Appendix A).
-
-### 3.1.7 A parallel-group design
-
-- Summary per participant $D_i = \mathbf{a}^\top \mathbf{Y}_i - c\,BL_i$:
-  mean over visits, last visit, or slope.
-- Treatment effect: difference of arm means, two-sample $t$; mean
-  $m_2 - m_1$, variance $V_1/n_1 + V_2/n_2$.
-- Interaction: difference of arm slopes; variance
-  $\sum_p \tau_p^2 / \{(n_p - 3)\sigma_B^2\}$.
-
-### 3.1.8 Verification against Monte Carlo
-
-- Earlier settings, 5,000 replicates per cell: 11 of 216 interaction cells
-  and 4 of 144 treatment-effect cells beyond two SEs, against about 10 and 6
-  expected [rerun].
-- Proportional profile, peak scale, four Hybrid cells (compound symmetry and
-  separable; 0.5 and 1 week; 4,000 replicates): all means and powers within
-  two SEs; SDs within 1.1% [repeat with the average-matched scale].
-- Parallel group (five weekly visits, 20,000 replicates, 24 cells): 22 of 24
-  within error; two interaction cells about 2 SEs apart, same seed.
-
-| Estimand | Summary | Baseline | Estimate | SD, closed form / Monte Carlo | Power, closed form / Monte Carlo |
-|--|--|--|--|--|--|
-| Treatment | Mean | As is | 2.87 | 5.49 / 5.49 | 0.081 / 0.079 |
-| Treatment | Mean | Change | 2.87 | 3.26 / 3.26 | 0.140 / 0.138 |
-| Treatment | Last | As is | 5.92 | 5.85 / 5.83 | 0.170 / 0.168 |
-| Treatment | Last | Change | 5.92 | 3.83 / 3.80 | 0.332 / 0.330 |
-| Treatment | Slope | Either | 1.42 | 1.07 / 1.07 | 0.261 / 0.268 |
-| Interaction | Mean | As is | 0.130 | 0.373 / 0.371 | 0.064 / 0.064 |
-| Interaction | Mean | Change | 0.130 | 0.221 / 0.220 | 0.090 / 0.089 |
-| Interaction | Last | As is | 0.130 | 0.398 / 0.394 | 0.062 / 0.060 |
-| Interaction | Last | Change | 0.130 | 0.260 / 0.258 | 0.078 / 0.076 |
-| Interaction | Slope | Either | 0.000 | 0.073 / 0.073 | 0.050 / 0.050 |
-
-Table 8. Closed forms against Monte Carlo, parallel group, $N = 70$,
-decaying profile, compound symmetry [rerun: under the proportional profile
-the slope row has a nonzero interaction].
-
-- Bias zero for every summary (shared expectancy and calendar clocks).
-- Subtracting baseline: SD 5.49 to 3.26 for the mean over visits.
-- Little interaction power in this design.
-- Agreement tests the algebra, not the process.
-- The builder agreed with an independent implementation and a companion
-  carryover generator in 120 cells [rerun against current gxn1; the
-  independent implementation is no longer maintained].
-
-### 3.1.9 What the closed forms do not cover, and what is new
-
-- Paired contrasts only, not the mixed model (section 3.6).
-- Path power exact under normality; pooled power approximate.
-- Carryover as the off-drug part of the mean; cumulative and state forms not
-  examined.
-- Standard tools [draft from planning/story-07; most sources read in part]:
-  - moments of a linear contrast;
-  - noncentral $t$ power of a slope with a random covariate (Sampson;
-    Gatsonis and Sampson; Shieh);
-  - carryover and period bias (Grizzle; Armitage and Hills; Kahan and
-    Morris);
-  - Schur complement, Kronecker algebra, irregular AR(1) precision.
-- Not found stated elsewhere:
-  - the half-life leaves the contrast variance unchanged and reaches
-    interaction power only through the on-minus-off gap;
-  - the bound factors into a component term and a schedule term with a
-    closed form for each step.
-- Not finding a prior statement does not establish novelty.
-- An exact method for the parallel-group interaction (Shieh) was not used.
-- [Citations to be added to references.bib.]
-
-## 3.2 Overview of the comparisons
-
-| Element changed | Estimand | What changes (Hybrid unless stated) | Evidence |
-|---|---|---|---|
-| Refined DGP against conventional DGP | Both | [rerun] | Closed form |
-| Proportional profile against decaying and constant | Interaction | Shortfall and power [rerun] | Closed form and Monte Carlo |
-| Carryover in the mean (half-life) | Treatment effect | Bias 51% at 1 week, 33 points carryover | Closed form and Monte Carlo |
-| Design symmetry | Treatment effect | Bias $-1.29$ at every half-life; size [rerun] | Closed form and Monte Carlo |
-| Serial correlation structure | Both | Power and sample size [rerun] | Closed form |
-| Gate (stop against replacement) | Interaction | [rerun, or move to supplement] | Closed form |
-
-Table 9. What each element of the DGP determines.
-
-- [Table 10, to be computed: refined against conventional DGP, both
-  estimands, three designs; Phase 0 preset.]
-- [Figure 1, to be drawn: $g_t$ by visit under the three profiles, over the
-  drug-response mean, one Hybrid path at one week.]
-
-## 3.3 The interaction and the profile of the correlation
-
-- The interaction enters the contrast only through the gap (section 3.1.3).
-- Constant profile: gap zero at every positive half-life in the Hybrid
-  design; a fraction survives on the placebo-first path in the crossovers.
-- Decaying: gap falls with the half-life.
-- Proportional: falls with the half-life and is shaped by the on-drug rise.
-
-| Profile | Half-life (weeks) | Single cycle | Two cycle | Hybrid |
-|---|---|---|---|---|
-| No carryover | 0 | 0.622 / 0% | 0.738 / 0% | 0.721 / 0% |
-| Proportional, average-matched (refined) | 0.5 | [rerun] | [rerun] | [rerun] |
-| Proportional, average-matched (refined) | 1 | [rerun] | [rerun] | [rerun] |
-| Proportional, average-matched (refined) | 2 | [rerun] | [rerun] | [rerun] |
-| Decaying | 0.5 | 0.615 / 0.4% | 0.726 / 1.2% | 0.631 / 9.4% |
-| Decaying | 1 | 0.578 / 2.7% | 0.655 / 7.8% | 0.473 / 24.6% |
-| Decaying | 2 | 0.480 / 8.8% | 0.488 / 22.4% | 0.278 / 44.9% |
-| Constant after first exposure | 0.2 to 2 | 0.20 to 0.18 / 50% | 0.096 to 0.093 / 75% | 0.050 / 100% |
-| Mean shift on drug | 0 to 2 | 0.59 to 0.53 / 0% | 0.70 to 0.67 / 0% | 0.68 / 0% |
-
-Table 11. Power / shortfall of the interaction test. Earlier settings for
-the non-refined rows: compound symmetry, $\rho_{cs} = 0.8$,
-$c_{bm} = 0.25$, $N = 70$ [rerun all rows].
-
-```{r figintpower, echo = FALSE, out.width = '100%', fig.align = 'center', fig.cap = 'Power (upper row) and shortfall (lower row) of the interaction test against half-life, by design and profile. Earlier settings [rerun with the proportional profile].'}
-knitr::include_graphics('../../figures/paper01/fig-int-power-bias.png')
+```{=latex}
+\begin{table}[htbp]
+\centering\footnotesize\setstretch{1.0}\setlength{\tabcolsep}{4pt}
+\caption[Closed forms against Monte Carlo for a parallel-group design with eight visits 2.5 weeks apart]{Closed forms against Monte Carlo for a parallel-group design with eight visits 2.5 weeks apart ($N = 70$, $c_{bm} = 0.25$, settings of section 2.5). Every summary is of the change from baseline. 20,000 simulated trials per row, Monte Carlo standard error of power at most 0.004.}\label{tab:closed-forms-against-monte}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Estimand & Summary & Estimate & \makecell[rb]{SD, closed form\\/ Monte Carlo} & \makecell[rb]{Power, closed\\form / Monte Carlo} \\
+\midrule
+Treatment & Mean & 8.79 & 1.73 / 1.73 & 0.999 / 0.999 \\
+ & Last & 10.97 & 3.39 / 3.40 & 0.891 / 0.892 \\
+ & Slope & 0.46 & 0.26 / 0.26 & 0.402 / 0.402 \\
+Interaction & Mean & 0.104 & 0.117 / 0.116 & 0.143 / 0.143 \\
+ & Last & 0.130 & 0.230 / 0.232 & 0.086 / 0.091 \\
+ & Slope & 0.005 & 0.018 / 0.018 & 0.060 / 0.062 \\
+\bottomrule
+\end{tabular}
+\end{table}
 ```
 
-- Constant profile: the same loss at every half-life from 0.2 to 2 weeks;
-  the target is unchanged and the estimator stops returning it.
-- Decaying: shortfall 9.4% at 0.5 week to 44.9% at 2 weeks (Hybrid); zero
-  against the target of the contrast.
-- An on-drug slope estimator might recover the interaction during exposure;
-  not scored.
-- Baseline row: constant-profile power 0.081 instead of 0.050 (Hybrid).
-- Matched observed-response correlation: rescaling $c_{bm}$ changed it by
-  under 0.002 and power by at most 0.007; differences come from the off-drug
-  profile [rerun with the proportional profile].
+**The progression curves.**
 
-## 3.4 The treatment effect and the symmetry of the design
+- We changed one Gompertz parameter at a time (Supplement Table S-H1).
+- The treatment power followed the drug-response mean.
+- With $c_{bm}$ set as the correlation at the peak of the drug-response mean
+  (section 2.2.6), a larger maximum left the interaction unchanged.
+  - Only the shape of the curve mattered.
+- The placebo and natural-course curves had no effect on any entry.
+  - Both arms share them.
+  - In the crossover designs of section 3.3 they do not cancel.
 
-- Bias = carryover + placebo + time-varying parts (section 3.1.5).
-- Parts summed to the expected value in all 72 drug cells, to $10^{-14}$.
-- Means only: unchanged by the covariance and the profile.
+**The correlation structure.**
 
-| Design | Treatment effect | 0.5 week | 1 week | 2 weeks |
-|---|---|---|---|---|
-| Single cycle | 6.70 | -0.04 (1%) | -0.27 (4%) | -0.89 (13%) |
-| Two cycle | 3.88 | -0.07 (2%) | -0.46 (12%) | -1.33 (34%) |
-| Hybrid | 7.23 | -2.23 (31%) | -3.69 (51%) | -5.57 (77%) |
+- The power at the last visit was the same under every structure.
+  - 0.891 for the treatment and 0.086 for the interaction.
+  - A single change from baseline does not involve the serial correlation.
+- The mean over visits gained from a weaker serial correlation.
+  - Its treatment power ranged from 0.804 under separable compound symmetry
+    with $\rho_{cs} = 0.8$ to 1.000 under AR(1) with $\rho = 0.5$.
+- The slope behaved the other way.
+  - A level common to all visits of a participant does not change a slope.
+  - Its treatment power rose from 0.402 under the default AR(1) to 0.998
+    under separable compound symmetry.
+- The best summary therefore depends on the correlation structure assumed.
+- Section 3.3.4 gives the mean over visits in all three designs.
 
-Table 12. Bias of the paired contrast against the treatment effect, relative
-bias in parentheses.
+## 3.3 N-of-1 trials: a focused case
 
-```{r figtebias, echo = FALSE, out.width = '100%', fig.align = 'center', fig.cap = 'Relative bias split into carryover, time-varying, and placebo parts, by design and half-life. Diamonds: total.'}
-knitr::include_graphics('../../figures/paper01/fig-te-bias-parts.png')
+- We now turn to the designs for which the data-generating process was
+  built.
+- In an aggregated N-of-1 trial each participant crosses between drug and
+  placebo several times, and the trial pools the participants.
+- Such trials are used to study individual response and its predictors.
+- They are also hard to simulate (Table \ref{tab:usual-against-this}).
+
+ The examples below use the three designs of Table
+\ref{tab:the-three-example-designs}, with the parallel-group design as the
+reference.
+
+### 3.3.1 An AB/BA trial
+
+- Table \ref{tab:abba-closed-forms} repeats the analysis of section 3.2 for
+  the AB/BA design, with 70 participants.
+- Each participant is summarized by the paired on-minus-off contrast.
+- In the terms of Senn [@senn2016mastering]:
+  - the paired contrast removes the variation between participants from its
+    error;
+  - it keeps the participant-by-treatment interaction and the variation
+    within participants;
+  - the between-arm contrast of the parallel-group design keeps all three.
+- The closed forms agreed with 20,000 simulated trials per setting.
+  - Every mean estimate and standard deviation lay within two Monte Carlo
+    standard errors.
+  - Two of the eight powers lay beyond, at 2.0 and 3.0 standard errors.
+- The half-life changed the treatment estimate but not its standard
+  deviation.
+  - The estimate fell from 6.70 without carryover to 5.81 at 2 weeks.
+  - A bias of 13% below the target of 6.70.
+- The bias came from carryover alone.
+  - The two sequences are mirror images, so their placebo and natural-course
+    parts cancel.
+- Treatment power fell from 0.981 to 0.930.
+- The interaction estimate fell from 0.086 to 0.074, and its power from
+  0.120 to 0.100.
+
+- The two sequences differ a great deal.
+  - At a half-life of 0.5 week the expected contrast was 2.20 on the sequence
+    that takes the drug first and 11.12 on the other.
+  - The natural course and the placebo response rise over the trial and
+    favor the later period.
+- The one-sample test pools the sequences, so its variance includes this
+  spread.
+  - The closed form of section 2.3.3 accounts for it in the power.
+- The standard deviation in Table \ref{tab:abba-closed-forms} is that of the
+  estimate itself, which excludes the spread.
+
+- Supplement Table S-H1 gives the effect of the progression curves at a
+  half-life of 0.5 week.
+- A slower rise of the drug response lowered treatment power to 0.366.
+- Unlike the parallel-group design, the natural-course and placebo curves now
+  mattered, although little.
+  - Their means cancel between the sequences, but they change the spread
+    between them.
+
+```{=latex}
+\begin{table}[htbp]
+\centering\footnotesize\setstretch{1.0}\setlength{\tabcolsep}{4pt}
+\caption[Closed forms against Monte Carlo for the AB/BA design]{Closed forms against Monte Carlo for the AB/BA design of Table \ref{tab:the-three-example-designs} ($N = 70$, $c_{bm} = 0.25$, settings of section 2.5). Estimators: the mean of the paired on-minus-off contrast for the treatment effect, and its slope on the biomarker for the interaction. Target: the drug response, or its slope on the biomarker, averaged over the on-drug visits. 20,000 simulated trials per row, Monte Carlo standard error of power at most 0.003. The standard deviation is that of the estimate with the allocation fixed.}\label{tab:abba-closed-forms}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Estimand & \makecell[rb]{Half-life\\(weeks)} & Target & Estimate & \makecell[rb]{SD, closed form\\/ Monte Carlo} & \makecell[rb]{Power, closed\\form / Monte Carlo} \\
+\midrule
+Treatment & 0.0 & 6.70 & 6.70 & 1.60 / 1.60 & 0.981 / 0.979 \\
+ & 0.5 & 6.70 & 6.66 & 1.60 / 1.58 & 0.979 / 0.979 \\
+ & 1.0 & 6.70 & 6.43 & 1.60 / 1.60 & 0.971 / 0.968 \\
+ & 2.0 & 6.70 & 5.81 & 1.60 / 1.59 & 0.930 / 0.929 \\
+Interaction & 0.0 & 0.086 & 0.086 & 0.111 / 0.111 & 0.120 / 0.120 \\
+ & 0.5 & 0.086 & 0.085 & 0.112 / 0.110 & 0.119 / 0.112 \\
+ & 1.0 & 0.086 & 0.082 & 0.112 / 0.112 & 0.113 / 0.112 \\
+ & 2.0 & 0.086 & 0.074 & 0.114 / 0.114 & 0.100 / 0.098 \\
+\bottomrule
+\end{tabular}
+\end{table}
 ```
 
-- Crossover designs: all bias is carryover; mirror-image sequences cancel
-  the time and expectancy contrasts.
-- Hybrid at one week: 33 of 51 points carryover; 18 points ($-1.29$) from
-  placebo ($+0.07$) and time-varying ($-1.36$) contrasts, independent of the
+- The standard analysis of an AB/BA trial includes a term for the period
+  [@jones2014crossover; @senn2002].
+- The paired contrast has none.
+- A period term would remove the spread between the sequence means from the
+  variance.
+  - It would raise power from 0.979 to 0.984 (Supplement S-H).
+- In a design whose sequences are not mirror images, the period effect does
+  not cancel in the mean.
+  - It then biases the contrast (section 3.3.2).
+
+### 3.3.2 The treatment effect and the symmetry of the design
+
+- We split the bias of the paired contrast into its carryover, placebo and
+  natural-course parts (section 2.3.3).
+- The expected value equaled the sum of the parts in every design and
+  half-life, to $10^{-14}$.
+- The parallel-group design had no bias at any half-life.
+- In the AB/BA crossover all of the bias was carryover.
+- In the Hybrid design 18% of the treatment effect was biased away at every
+  half-life, from the design alone.
+  - This part comes from the timing of the on-drug visits, as shown below.
+- Figure \@ref(fig:figtebias) shows the parts.
+- These values depend only on the means.
+  - They are the same under every covariance and profile.
+
+```{r figtebias, out.width = '100%', fig.align = 'center', fig.scap = 'Relative bias of the paired contrast against the treatment effect', fig.cap = 'Relative bias of the expected contrast against the treatment effect, split into carryover, natural-course and placebo parts, by design, at half-lives of 0, 0.5, 1 and 2 weeks. Closed form, settings of section 2.5. Diamonds: total. The parts sum to the total.'}
+knitr::include_graphics('../../figures/paper01/fig-te-bias-designs.png')
+```
+
+- At one week in the Hybrid design, 33 of the 51 percentage points were
+  carryover.
+- The other 18 points, $-1.29$ outcome units, came from the placebo and
+  natural-course contrasts.
+  - The natural-course contrast was $-1.36$ units, or 19% of the treatment
+    effect.
+  - The placebo contrast was $+0.07$ units, or 1%.
+
+- The small placebo part is the net of two parts that nearly cancel.
+  - The expectancy is higher at the on-drug visits, which adds $+0.75$
+    units.
+  - The on-drug visits also come earlier, which subtracts $-0.68$ units
+    (Supplement S-H).
+- The natural-course process has no expectancy part.
+  - All of its 19% comes from the earlier timing of the on-drug visits.
+- The AB/BA design has no such part.
+  - Its two sequences are mirror images, so the time and expectancy contrasts
+    cancel when the sequences are pooled.
+- The parallel-group design has none either.
+  - Both arms share one schedule and one expectancy.
+- A design without that symmetry confounds the treatment effect with the
+  natural course of the disease.
+- This bias belongs to the paired contrast, which has no term for the period
+  or for time.
+  - An analysis with such a term would remove it, at a cost in variance that
+    we did not compute.
+
+- The same asymmetry affects size.
+- With no drug effect, the closed-form size of the paired contrast test was
+  0.039 in the AB/BA design and 0.146 in the Hybrid design, whatever the
   half-life.
-- A design without that symmetry confounds the treatment effect with natural
-  history; only a component DGP shows this split.
-- Size.
-  - Conservative in the crossovers (0.016, 0.032).
-  - Hybrid: 0.356 (compound symmetry), 0.165 (separable, $\rho = 0.8$)
-    [rerun].
-  - Mixed model with time and baseline row: 0.25 to 0.27 (300 replicates,
-    indicative).
-- Power near 1 except Hybrid at two weeks (0.54) [rerun]; the threats are
-  bias and size.
-- Relative bias is the cross-design comparison; A4b has no expectancy term,
-  and a model with one was not run.
+  - Under compound symmetry with $\rho_{cs} = 0.8$ the Hybrid size was
+    0.356.
+- We also fitted a random-intercept mixed model with a linear time term to
+  2,000 trials with no drug effect, at a half-life of 0.5 week.
+  - Separable correlation: it rejected in 0.149 (0.008) of the Hybrid trials
+    and 0.176 (0.009) of the AB/BA trials.
+  - Compound symmetry: the rates were 0.240 (0.010) and 0.120 (0.007).
+- The model rejected too often even in the AB/BA design, where the paired
+  contrast did not.
+  - We have not examined how much of this comes from the linear time term
+    and how much from the omitted serial correlation.
+- Closed-form power for the treatment effect at $N = 70$:
+  - 0.999 in the parallel-group design;
+  - 0.930 to 0.981 in the AB/BA design;
+  - in the Hybrid design it fell from 0.986 without carryover to 0.213 at a
+    half-life of 2 weeks.
+- For this estimand the threat from carryover is bias.
+- In the Hybrid design the design itself also inflates the size, at every
+  half-life.
 
-## 3.5 Serial correlation and the feasible region
+### 3.3.3 The interaction and the profile of the correlation
 
-- Earlier settings: separable ($\rho = 0.8$) lowered interaction power
-  without carryover from 0.62, 0.74, 0.72 to 0.19, 0.39, 0.33, and Hybrid
-  null rejection from 0.356 to 0.165 [rerun].
-- A power statement without its structure is not interpretable; neither
-  structure is calibrated.
-- The bound moves with the construction; a setting above it is refused.
-  - Compound symmetry, $c_{bm} = 0.5$, no carryover: smallest eigenvalue
-    $-0.25$, refused; 0.2 accepted.
-- Replacing instead of refusing lowers the stated correlations, read as power
-  loss [rerun the size of the attenuation with gxn1, or move to the
-  supplement].
-- Under the constant profile the bound check passes more cells, but those
-  are the cells with no interaction signal.
+- We computed the closed-form power of the interaction test and its
+  shortfall for each profile, design and half-life (Figure
+  \@ref(fig:figintpower); Supplement Table S-H2 gives the values).
+- Under the settings of section 2.5, in the Hybrid design:
+  - power was 0.168 without carryover;
+  - it fell to 0.138, 0.101 and 0.069 at half-lives of 0.5, 1 and 2 weeks;
+  - the shortfall was 13.0%, 33.3% and 59.2%.
 
-## 3.6 The mixed-model arm
-
-- Random intercept, 300 replicates.
-- Differed from the baseline-row closed form by 0.03 on average (mean
-  absolute 0.04, maximum 0.13), MCSE about 0.03.
-- Agreement within noise, not equivalence [rerun].
-
-## 3.7 Worked illustrations
-
-### 3.7.1 With literature parameter values
-
-- A Hybrid trial with a putative predictive biomarker.
-- Questions: $N$ for 80% power for the interaction at $c_{bm} = 0.25$; what
-  the trial will report as the treatment effect.
-- Half-life unknown; grid of section 2.5.
-
-| Choice | Setting | Reason |
-|---|---|---|
-| Estimands | Interaction and treatment effect | The two questions |
-| Components | $BR$, $PB$, $TV$, literature values [@hendrickson2020] | No trial data |
-| Carryover | Decay from the last on-drug mean, 0 to 2 weeks | Half-life unknown |
-| Correlation | Separable; compound symmetry as sensitivity | Section 3.5 |
-| Effect modifier | Proportional, average-matched | Section 2.2.4 |
-| Gates | Bound first; stop on an invalid matrix | Section 2.2.5 |
-| Analysis | Paired contrast on the biomarker | Section 3.1 |
-
-Table 13. Choices for the illustration.
-
-- The bound is checked before any power calculation.
-
-| Profile | Correlation | 0 | 0.2 | 0.5 | 1 | 2 |
-|---|---|---|---|---|---|---|
-| Proportional, average-matched (refined) | Separable | [rerun] | [rerun] | [rerun] | [rerun] | [rerun] |
-| Proportional, average-matched (refined) | Compound symmetry | [rerun] | [rerun] | [rerun] | [rerun] | [rerun] |
-| Decaying | Separable | 229 | 233 | 279 | 404 | 760 |
-| Decaying | Compound symmetry | 85 | 87 | 104 | 151 | 285 |
-| Constant after first exposure | Separable | 229 | none | none | none | none |
-| Constant after first exposure | Compound symmetry | 85 | none | none | none | none |
-| Mean shift | Separable | 237 | 237 | 236 | 236 | 236 |
-| Mean shift | Compound symmetry | 93 | 93 | 93 | 93 | 93 |
-
-Table 14. Total $N$ for 80% interaction power, Hybrid design, by profile,
-structure, and half-life. 'None': no $N$ up to 5,000 suffices. Earlier
-settings for the non-refined rows [rerun].
-
-```{r fign80, echo = FALSE, out.width = '100%', fig.align = 'center', fig.cap = 'Total sample size for 80% interaction power in the Hybrid design against half-life. Earlier settings [rerun with the proportional profile].'}
-knitr::include_graphics('../../figures/paper01/fig-n80-halflife.png')
+```{r figintpower, out.width = '100%', fig.align = 'center', fig.scap = 'Power of the interaction test and shortfall against half-life', fig.cap = 'Power of the interaction test (upper row) and shortfall against the interaction during exposure (lower row) against carryover half-life, by design and profile. The shortfall of the parallel-group design is zero and is not shown. Supplement Table S-H2 gives the values. Closed form, $N = 70$, $c_{bm} = 0.25$, settings of section 2.5.'}
+knitr::include_graphics('../../figures/paper01/fig-int-power-designs.png')
 ```
 
-```{r figheat, echo = FALSE, out.width = '100%', fig.align = 'center', fig.cap = 'Closed-form interaction power in the Hybrid design by sample size, half-life, and interaction strength. Earlier settings [rerun, or drop].'}
-knitr::include_graphics('../../figures/paper01/fig-int-heatmap.png')
+- Section 2.3.2 shows that the interaction enters the contrast only through
+  the on/off correlation difference,
+  $\bar g_{\mathrm{on}} - \bar g_{\mathrm{off}}$.
+- The profiles differ in how large that difference is.
+- Panel (b) of Figure \@ref(fig:figprofiles) shows the profiles on path 1 of
+  the Hybrid design, as the spread $2c_{bm}g_t\sigma_{BR}$.
+- At a half-life of zero, three of the encodings give the same spread.
+  - The decaying and constant profiles and the mean shift give 4 outcome
+    units on drug and 0 off drug.
+- The proportional spread rises within each exposure.
+  - It reaches 4 only at the design-wide peak, on path 1 at week 10.
+  - It averages 2.84 over the on-drug visits of the design.
+- As the half-life grows the off-drug spread rises under the proportional and
+  decaying profiles.
+  - Under the constant profile it equals the on-drug spread.
+  - Under the mean shift it stays at zero.
+
+- The parallel-group design does not lose power to carryover, since no
+  participant stops the drug.
+- Under the decaying profile its power of 0.198 is below that of both
+  crossover designs up to a half-life of 0.5 week.
+  - The crossovers gain because each participant contributes both drug and
+    placebo visits.
+- Under the proportional profile the comparison changes.
+  - The parallel-group power of 0.143 exceeds the AB/BA power at every
+    half-life and the Hybrid power from a half-life of 0.5 week.
+- Part of the reason is the target.
+  - With $c_{bm}$ set at the peak, the interaction during exposure is 0.104
+    in the parallel-group design, against 0.086 in the AB/BA design and
+    0.092 in the Hybrid design (section 2.1).
+  - In the parallel-group design the drug arm stays on drug through the
+    later visits, where the profile is near its peak.
+
+- In the Hybrid design the proportional profile lost more to carryover than
+  the decaying profile.
+  - Its shortfalls of 13.0%, 33.3% and 59.2% compare with 9.4%, 24.6% and
+    44.9% under the decaying profile.
+- The reason is the starting point of the decay.
+  - The proportional profile decays from its value at the last on-drug
+    visit, which in the Hybrid design is up to 1.41 times the on-drug
+    average.
+  - The decaying profile decays from 1.
+
+- Under the constant profile the loss is the same at every half-life from 0.2
+  to 2 weeks.
+  - The on/off correlation difference is zero as soon as carryover is
+    positive.
+- The target does not change. The estimator stops returning it.
+
+- The profiles might differ in power only because they imply different
+  correlations between the biomarker and the observed response.
+- To check this, we rescaled $c_{bm}$ under each profile to match the
+  average on-drug correlation of the mean shift (Supplement S-H).
+- In the Hybrid design at a half-life of 0.5 week, rescaling raised power
+  under the proportional profile from 0.138 to 0.224.
+  - Against 0.283 under the mean shift.
+- At a short half-life, most of the lower power of the proportional profile
+  therefore comes from a weaker on-drug association at the same $c_{bm}$.
+
+### 3.3.4 The correlation structure and the feasible region
+
+- We compared six correlation structures in the three designs at a half-life
+  of 0.5 week (Table \ref{tab:structure-across-designs}).
+- The structure changed absolute power more than carryover did.
+- Interaction power at $N = 70$ in the parallel-group, AB/BA and Hybrid
+  designs:
+  - compound symmetry with $\rho_{cs} = 0.8$: 0.080, 0.235 and 0.338;
+  - separable correlation with $\rho = 0.7$: 0.143, 0.119 and 0.138.
+- Compound symmetry raised power in the crossover designs and lowered it in
+  the parallel-group design.
+- The treatment power moved in the same directions.
+  - From 0.999 to 0.831 in the parallel-group design, and to 1.000 in both
+    crossover designs.
+- The setting $c_{bm} = 0.25$ was feasible under every structure.
+  - It was close to the compound-symmetry bound of 0.326 in the AB/BA design
+    and 0.335 in the Hybrid design.
+- A power statement without its correlation structure is therefore not
+  interpretable.
+- We do not claim that either structure is correct, since neither was
+  calibrated to a trial.
+
+```{=latex}
+\begin{table}[htbp]
+\centering\footnotesize\setstretch{1.0}\setlength{\tabcolsep}{3pt}
+\caption[Feasibility bound and closed-form power by correlation structure and design]{Feasibility bound for $c_{bm}$ and closed-form power of the treatment and interaction tests, by correlation structure and design, at a half-life of 0.5 week ($N = 70$, $c_{bm} = 0.25$, proportional profile). The parallel-group design uses the change from baseline averaged over visits, and the crossover designs the paired contrast. The compound-symmetry construct also makes the lagged cross-process correlation constant, $c_\times = 0.1$. The separable compound-symmetry row keeps it at $c_1$ times the serial correlation. P: parallel-group. H: Hybrid.}\label{tab:structure-across-designs}
+\begin{tabularx}{\linewidth}{@{}Yrrrrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Bound} & \multicolumn{3}{c}{Treatment power} & \multicolumn{3}{c}{Interaction power} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
+Correlation & P & AB/BA & H & P & AB/BA & H & P & AB/BA & H \\
+\midrule
+AR(1), $\rho = 0.7$ (default) & 0.575 & 0.791 & 0.702 & 0.999 & 0.979 & 0.938 & 0.143 & 0.119 & 0.138 \\
+AR(1), $\rho = 0.5$ & 0.470 & 0.738 & 0.697 & 1.000 & 0.994 & 0.908 & 0.196 & 0.135 & 0.128 \\
+AR(1), $\rho = 0.9$ & 0.758 & 0.606 & 0.494 & 0.927 & 0.980 & 0.997 & 0.092 & 0.119 & 0.211 \\
+Compound-symmetry construct, $\rho_{cs} = 0.8$ & 0.425 & 0.326 & 0.335 & 0.831 & 1.000 & 1.000 & 0.080 & 0.235 & 0.338 \\
+Compound symmetry, separable, $\rho_{cs} = 0.8$ & 0.488 & 0.384 & 0.394 & 0.804 & 1.000 & 1.000 & 0.078 & 0.259 & 0.437 \\
+Compound-symmetry construct, $\rho_{cs} = 0.5$ & 0.624 & 0.590 & 0.584 & 0.926 & 1.000 & 0.998 & 0.092 & 0.202 & 0.219 \\
+\bottomrule
+\end{tabularx}
+\end{table}
 ```
 
-- Earlier settings, expected to hold in form [rerun]:
-  - The profile matters more than any single number in it.
-  - The half-life matters from about 0.5 week.
-  - The structure matters more than the carryover (85 to 229 without
-    carryover).
-  - Across designs at 0.5 week (decaying): 108, 84, 104 (compound
-    symmetry); 458, 194, 279 (separable); same ranking, different gaps (4%
-    against 64% for single cycle over Hybrid).
+### 3.3.5 Stable responders
 
-| Half-life (weeks) | Expected value of the contrast | Bias | Relative bias | Of which carryover |
-|---|---|---|---|---|
-| 0 | 5.95 | -1.29 | 18% | 0 |
-| 0.2 | 5.85 | -1.38 | 19% | 0.095 |
-| 0.5 | 5.01 | -2.23 | 31% | 0.94 |
-| 1 | 3.54 | -3.69 | 51% | 2.41 |
+- The examples give the drug response no repeatable share (section 2.2.5).
+- We recomputed the closed forms with a repeatable share of 0.25, 0.5 and
+  0.75 for the drug response.
+- Hybrid design at a half-life of 0.5 week:
+  - interaction power rose from 0.138 to 0.154 at a share of 0.5 and to
+    0.165 at 0.75;
+  - the total sample size for 80% power fell from 717 to 612 and 555;
+  - the feasibility bound fell from 0.702 to 0.570 and 0.398.
+- The AB/BA design changed little, from 0.119 to 0.125 and 0.124.
+- In the parallel-group design the same shares lowered interaction power.
+  - From 0.143 to 0.123 and 0.114.
+  - The sample size rose from 637 to 799 and 916.
+- The stable part of the drug response is present at both the on-drug and the
+  off-drug visits after exposure.
+  - It largely cancels in the paired contrast.
+  - Between arms it does not cancel, and averaging over visits does not
+    remove it.
+- The treatment estimates and their bias did not change.
+  - They depend only on the means.
+- A stable individual response therefore favors the crossover designs.
+  - By an amount that the data-generating process can state only once the
+    share is set.
 
-Table 15. Paired contrast against the treatment effect of 7.23, Hybrid
-design. Means only.
+### 3.3.6 A planning example
 
-- Up to 0.2 week the bias is almost all the design's confound.
-- Harmless for the interaction, not for the treatment effect: 18% that no
-  half-life removes.
+- To illustrate: a team plans a Hybrid trial of a drug with a putative
+  predictive biomarker.
+- It asks how many participants are needed for 80% power to detect the
+  interaction at $c_{bm} = 0.25$.
+- It also asks what the trial will report as the treatment effect.
+- The team expects carryover but does not know its half-life.
+  - It therefore takes the grid of section 2.2.4.
 
-### 3.7.2 Calibrated to a prazosin trial
+- The team first checks the bound.
+  - At a half-life of 0.5 week it is 0.702, so the setting is feasible.
+- Under the settings of section 2.5 the closed form then gives $N = 717$ for
+  80% power at that half-life.
+- Table \ref{tab:total-sample-size-for} gives the values for the other
+  profiles and for compound symmetry.
+  - Supplement Figure S-G1 plots them.
 
-- [To be written: parameters, half-life, and correlation calibrated to a
-  prazosin trial; $c_{bm}$ a stated hypothetical value, to be chosen.]
+- The code below makes these computations.
+- The function `n_for_power()` keeps the shares of the paths fixed at their
+  allocation for $N = 70$ and returns 716.
+- Allocating each candidate $N$ to the paths afresh gives 717 (Supplement
+  S-F).
 
-### 3.7.3 What the illustrations show and do not
+```r
+library(gxn1)
+des  <- design_example('Hybrid')
+spec <- spec_construct('sep', 'proportional', cbm = 0.25, rho = 0.7,
+                       pre_exposure = 'zero')
+est  <- estimand('interaction', target = 'contrast')
 
-- Show: sample size depends on unstated choices (profile, structure,
-  half-life); a half-life harmless for one estimand is not for the other;
-  relative design cost depends on the structure.
-- Do not: recommend a trial; use the analysis we would recommend; check
-  large-$N$ values by simulation; model dropout or allocation rounding.
+feasibility_bound(spec, des, t_half = 0.5)         # 0.702
+closed_form(spec, des, est, n = 70, t_half = 0.5)  # power 0.138
+n_for_power(spec, des, est, t_half = 0.5)          # N = 716
+```
+
+- A biomarker-response correlation of 0.75 exceeds the bound of 0.702.
+- gxn1 then refuses the matrix and draws no data.
+
+```r
+hi <- spec_construct('sep', 'proportional', cbm = 0.75, rho = 0.7)
+build(hi, des, t_half = 0.5)
+#> Error: non-positive-definite correlation matrix
+#>   (min eigenvalue -0.0546); refused
+```
+
+```{=latex}
+\begin{table}[htbp]
+\centering\footnotesize\setstretch{1.0}\setlength{\tabcolsep}{4pt}
+\caption[Total sample size for 80\% power of the interaction test in the Hybrid design, by profile, correlation structure and half-life (weeks)]{Total sample size for 80\% power of the interaction test in the Hybrid design, by profile, correlation structure and half-life (weeks). (a) Hybrid design. `None' means that no sample size up to 5,000 reaches 80\% power, because the estimator has expected value zero. (b) The three designs, proportional profile, separable correlation. Closed form.}\label{tab:total-sample-size-for}
+\textit{(a) Hybrid design, by profile and correlation structure}\par\smallskip
+\begin{tabular}{@{}llrllll@{}}
+\toprule
+Profile & Correlation & 0 & 0.2 & 0.5 & 1 & 2 \\
+\midrule
+Proportional & Separable & 543 & 557 & 717 & 1221 & 3273 \\
+ & Compound symmetry & 171 & 176 & 227 & 388 & 1042 \\
+Decaying & Separable & 272 & 277 & 331 & 479 & 900 \\
+ & Compound symmetry & 85 & 87 & 104 & 151 & 285 \\
+Constant after first exposure & Separable & 272 & none & none & none & none \\
+ & Compound symmetry & 85 & none & none & none & none \\
+Mean shift & Separable & 279 & 279 & 279 & 279 & 279 \\
+ & Compound symmetry & 93 & 93 & 93 & 93 & 93 \\
+\bottomrule
+\end{tabular}
+\par\medskip
+\textit{(b) The three designs}\par\smallskip
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Design & Half-life 0 & Half-life 0.5 \\
+\midrule
+Parallel-group & 637 & 637 \\
+AB/BA & 895 & 908 \\
+Hybrid & 543 & 717 \\
+\bottomrule
+\end{tabular}
+\end{table}
+```
+
+- The sample size depended on the profile and on the correlation structure.
+- Without carryover:
+  - the proportional profile needed 543 participants under the separable
+    correlation and 171 under compound symmetry;
+  - the decaying profile needed 272 and 85.
+- Across designs at a half-life of 0.5 week (panel (b)):
+  - the parallel-group design needed 637 participants;
+  - the AB/BA design 908;
+  - the Hybrid design 717.
+- Without carryover the AB/BA and Hybrid designs needed 895 and 543, and the
+  parallel-group design again 637.
+
+- The treatment effect in this design is 7.23.
+- Without carryover the paired contrast carries the design bias of 18% found
+  in section 3.3.2.
+- At half-lives of 0.2, 0.5 and 1 week it returns 5.85, 5.01 and 3.54.
+- Carryover accounts for 0.10, 0.94 and 2.41 units of these biases.
+
+- At half-lives up to 0.2 week the bias is almost entirely the confound of
+  the design.
+- A team that attended only to carryover would conclude that a half-life of
+  0.2 week is harmless.
+  - For the interaction that is nearly true.
+  - For the treatment effect it is not.
+- The design contributes a bias of 18% of the effect, and no half-life
+  removes it.
+
+- These numbers do not support a recommendation about any trial.
+  - The paired contrast is not the analysis we would use in practice.
+  - The sample sizes were not checked by simulation at the larger sizes.
+  - Dropout was not modeled.
 
 # 4. Discussion
 
-## 4.1 What the results show
+## 4.1 What the data-generating process adds
 
-- [rerun: lead with the refined against the conventional DGP.]
-- The two estimands respond to different elements.
-  - Interaction: the correlation profile, through its on-minus-off gap.
-  - Treatment effect: carryover and design symmetry; its three-part bias
-    needs a component DGP.
-- Absolute power and the bound depend on the correlation structure.
+- We have described a data-generating process in which the outcome is a sum
+  of processes, each on its own clock, with gates and closed forms.
+- The examples show why the separation matters.
+  - The two estimands responded to different elements of the
+    data-generating process.
+- The interaction depended on the profile of the biomarker-response
+  correlation, through the on/off correlation difference.
+- The treatment effect depended on carryover and on the symmetry of the
+  design.
+  - Its bias split into carryover, placebo and natural-course parts.
+- Absolute power and the feasibility bound depended on the correlation
+  structure.
 
-## 4.2 Implications
+**Choosing the settings.**
 
-- **Planners.**
-  - Judge a choice by how well it represents the phenomenon, not by the
-    power it yields.
-  - Fix the estimand first.
-  - Report bias and size, not power alone.
-  - Test more than one correlation structure.
-  - Use a half-life grid, with its reason and the look-back window.
-  - Set parameters from background knowledge and say so.
-- **Writers of simulators.**
-  - Choices as arguments of one builder.
-  - Gates in the builder: compute the bound before a run; stop on an invalid
-    matrix.
-  - Closed forms make comparisons exact and check the generator.
-  - Verify with a negative control.
-- **The literature.**
-  - The same carryover can spare an interaction test and bias a treatment
-    effect, or the reverse, depending on the profile and the design.
-  - A hypothesis; not applied to the reviewed studies.
+- The profile should follow what is known about how the biomarker acts.
+  - If it modifies the response only to the extent that the drug is acting,
+    the proportional profile applies.
+  - If it modifies the response fully from the first dose, the decaying
+    profile applies.
+- The half-life should cover both the pharmacology and the recall window of
+  the outcome (section 2.2.4).
+  - A grid of half-lives is safer than a single value.
+- The repeatable share of the drug response can be estimated only from
+  trials with repeated crossovers.
+  - Section 3.3.5 shows that it changes the comparison between designs.
+  - A planner without such data should report results over a range of
+    shares.
+- The interaction power of the examples was at most 0.437 at $N = 70$.
+  - The planning example needed 717 participants.
+- A biomarker-response correlation of 0.25 at the peak is therefore hard to
+  detect in these designs.
+  - We chose the value to illustrate the method, not to describe a planned
+    trial.
 
-## 4.3 A reporting checklist
+## 4.2 Relation to existing simulation software
 
-- Each element changes a result, and none is visible in a report of design,
-  $N$, and power alone.
-- Structure of Morris et al. [@morris2019simulation]; not tested with
-  authors or reviewers.
+- General-purpose packages for simulation studies exist in R.
+  - simstudy generates data from a sequence of variable definitions
+    [@goldfeld2020simstudy].
+  - faux simulates correlated and multilevel data.
+  - SimDesign organizes the steps of a simulation study
+    [@chalmers2020simdesign].
+  - longpower computes power and sample size for longitudinal models
+    [@iddi2022longpower].
+  - mmrm fits mixed models for repeated measures [@mmrm2026].
+- As far as we have been able to determine from their documentation, none of
+  them puts the processes on separate clocks with carryover on the drug
+  process alone.
+- Nor does any of them give effect-modifier profiles, gates and closed-form
+  bounds in one specification.
+- We did not review these tools systematically.
 
-| # | Item | Element of the DGP |
-|--|------------------------------|--------------------|
-| | **Aims and estimands** | |
-| 1 | Each estimand, its definition, and its true value; effect during exposure or on-minus-off contrast | Estimand (2.3.2, 3.4) |
-| 2 | Performance measures matched to the estimand | Estimand (3.4) |
-| | **Data-generating mechanism** | |
-| 3 | Components, clocks, mean functions, all parameter values labeled as from the literature, chosen, or calibrated | Components (2.2.1) |
-| 4 | Carryover form, decay family, half-life or grid | Carryover (2.2.2) |
-| 5 | Correlation within and between components | Dependence (3.5) |
-| 6 | Effect-modifier encoding and profile on drug, off drug, before exposure, with its scale; the true interaction | Effect modifier (3.3) |
-| 7 | Feasibility bound per design; cells refused | Gates (2.2.5, 3.5) |
-| 8 | Schedule, expectancy, allocation, on-drug visits; whether off-drug visits all follow exposure; whether sequences mirror | Design (3.4) |
-| 9 | Dropout and measurement error, or that none was simulated | Design (2.2.6) |
-| | **Methods** | |
-| 10 | The analysis in full, with software versions | Analysis |
-| 11 | Coding of baseline and drug indicator; analysis half-life apart from process half-life | Analysis (2.4) |
-| 12 | Expected value of each estimator against its target, in closed form where available | Estimand (3.1.3, 3.3) |
-| | **Performance measures** | |
-| 13 | Replicates, Monte Carlo SEs, seeds, platform | Monte Carlo error (2.6) |
-| 14 | Size under a null with the drug effect set to zero, variance kept | Design (3.4) |
-| 15 | Sensitivity grid over half-life and correlation structure | Carryover, dependence (3.7) |
-| | **Verification** | |
-| 16 | How the generator was checked, with a negative control | Builder (3.1.8) |
-| 17 | Closed form against Monte Carlo | Closed forms (3.1.8) |
-| 18 | Limits: calibration, dropout, forms not covered, analyses not run | Scope |
+## 4.3 Limits
 
-Table 16. Reporting checklist.
+**Calibration and scope.**
 
-- Items 1, 2, 6, 7, 12, 13, 14 belong in the main text; the rest may go to a
-  supplement.
-- Example methods paragraph for section 3.7.1: about 230 words [rewrite
-  after the reruns].
-- Limits: items come from the elements examined; a report can satisfy the
-  list and still state a poor choice; items 12 and 16 assume a closed form or
-  reference implementation exists.
+- The parameter values come from the literature and are not calibrated to a
+  trial.
+- We examined one parameter set, one value of $c_{bm}$, a total sample size
+  of 70, and no missing data.
+- The biomarker was correlated with the drug response only.
 
-## 4.4 Limits
+**The analysis.**
 
-- **Calibration and scope.** Literature values except section 3.7.2; one
-  parameter set, one $c_{bm}$, $N = 70$, no dropout; biomarker correlated
-  with the drug response only.
-- **The latent components.** No information about the observed distribution;
-  value is mechanism-tied parameters; component parameters not estimable by
-  paired contrasts.
-- **The analysis.** Paired contrasts; A4b not run across the matrix; mixed
-  arm small, random intercept only; no coverage; interaction bias is the
-  closed-form expected value.
-- **The treatment-effect definition.** Against the on-minus-off contrast the
-  one-week bias was 0%, 0%, 27% instead of 4%, 12%, 51%.
-- **Evidence from others.** The ten studies are a convenience sample.
+- The closed forms cover paired and between-arm contrasts.
+- A trial would use a mixed model whose drug term is 1 on drug and decays
+  with the carryover half-life off drug.
+  - We did not run that analysis across the examples.
+- The mixed-model checks covered the null in the crossover designs and the
+  last visit of the parallel-group design.
+- Coverage was not computed.
 
-## 4.5 Forms that the framework does not cover
+**The definition of the treatment effect.**
 
-- Non-normal outcome or biomarker: threshold-crossing outcome
-  [@sturdevant2021]; binary biomarker [@grenet2020].
-- Two active treatments, each with its own carryover.
-- Closed forms for cumulative and state carryover forms.
-- A random-coefficient encoding of the interaction [@zucker1997;
-  @zucker2010; @senn2011individual; @araujo2016], at a matched implied slope.
-- Tolerance and sensitization on re-exposure.
+- We took the effect during exposure.
+- Against the on-minus-off contrast the bias at one week was 0%, 0% and 27%
+  in the three designs, in place of 0%, 4% and 51%.
 
-## 4.6 Conclusions
+**The software.**
 
-- Use a DGP that encodes what is known about the drug, the population, and
-  the design, and that refuses what it cannot represent.
-- Fix the estimand first; the elements act on the two estimands differently.
-- Closed forms make the consequences of each element exact.
-- Report the elements of section 2.2 and the items of section 4.3.
-- The values are uncalibrated: an illustration of the method, not a planning
-  guide.
+- The results were computed with version 0.2.0 of gxn1, which is under
+  development.
+- A later version may change its defaults.
+- The scripts in the supplementary material state every setting used.
 
-# Appendix A. Longer algebra {-}
+## 4.4 Forms that the data-generating process does not cover
 
-- Variance of the contrast under compound symmetry, with $m_1 = \sum a_t$,
-  $m_2 = \sum a_t^2$, $m_\eta = \sum a_t \eta_t$,
-  $m_{\eta\eta} = \sum a_t^2 \eta_t^2$, $m_{2\eta} = \sum a_t^2 \eta_t$:
+The data-generating process does not cover six forms.
 
-$$
-\begin{aligned}
-\mathrm{Var}(D) = {} & (\sigma_{TV}^2 + \sigma_{BR}^2)\big[\rho_{cs} m_1^2 + (1 - \rho_{cs}) m_2\big]
- + \sigma_{PB}^2 \big[\rho_{cs} m_\eta^2 + (1 - \rho_{cs}) m_{\eta\eta}\big] \\
-& + 2\sigma_{TV}\sigma_{BR}\big[c_\times m_1^2 + (c_1 - c_\times) m_2\big]
- + 2(\sigma_{TV} + \sigma_{BR})\sigma_{PB}\big[c_\times m_1 m_\eta + (c_1 - c_\times) m_{2\eta}\big].
-\end{aligned}
-$$
+a) Outcomes or biomarkers that are not Gaussian, among them binary, count
+and ordinal outcomes. Examples are a
+threshold-crossing outcome [@sturdevant2021] and a binary biomarker
+[@grenet2020].
 
-  - $m_1 = 0$ for the post-baseline contrast.
-- Validity of the construction with a constant cross-visit correlation
-  $c_\times A_{ts}$ between components:
+b) Comparisons of two active treatments, each with its own carryover. This
+needs a second drug process with its own clocks.
 
-$$
-M = K_a \otimes A + K_b \otimes I_n, \qquad K_a = (1 - c_\times) I_3 + c_\times J_3, \qquad K_b = (c_1 - c_\times)(J_3 - I_3).
-$$
+c) The state and distributed-lag forms of carryover (section 2.2.4) in the
+closed forms. gxn1 generates them, but we have not examined whether the closed forms extend to
+them.
 
-  - Positive definite iff $\omega_{\min}(A) > (c_1 - c_\times)/(1 - c_\times)$;
-    0.111 for $c_1 = 0.2$, $c_\times = 0.1$.
-  - Common spacing $s$: $\omega_{\min}(A) \to (1 - \rho^s)/(1 + \rho^s)$;
-    0.111 at weekly spacing ($\rho = 0.8$), 0.016 daily.
-  - Valid for sparse schedules, not dense ones (diaries, wearables).
-  - This paper: 0.281 (crossovers), 0.122 (Hybrid); valid for all three.
-  - Derivations: supplement S6.
+d) The random-coefficient encoding of heterogeneous treatment effect, the
+conventional form in N-of-1 analyses [@zucker1997; @zucker2010;
+@senn2011individual; @araujo2016]. Comparing it with the two encodings of
+this paper, at a matched implied slope, is future work.
+
+e) Tolerance and sensitization at re-exposure. The drug response restarts at
+each exposure, and other rules would be needed.
+
+f) Variation between centers or providers, which Senn adds to the four
+sources of variation within a trial [@senn2016mastering]. gxn1 has no
+center component.
+
+- For N-of-1 trials, gxn1 also does not fit analyses for a single
+  participant.
+- It does not aggregate trials by Bayesian methods.
+- It generates data to which such analyses could be applied.
+
+## 4.5 Conclusions
+
+- In conclusion, four points are to be emphasized.
+- First, the estimand should be fixed before the data-generating process.
+  - The elements of the data-generating process act on different estimands
+    differently.
+- Second, the data-generating process should be built from parts that a
+  trialist can name and set from background knowledge.
+  - Examples are a drug response, a placebo response and a natural course.
+- Third, a data-generating process should refuse what it cannot represent.
+  - It should compute its bounds before any draw.
+- Fourth, where closed forms exist they should be used, both to preview power
+  and to check the simulation.
+- The values in this paper are uncalibrated.
+  - We regard them as an illustration of the method and not as a planning
+    guide.
+
+# Supporting information {-}
+
+- Supplement S-A gives the derivations.
+- S-B gives the element-by-element comparisons.
+- S-C gives the verification details.
+- S-D gives the full list of options.
+- S-E maps a simulation study to the tool and gives a reporting checklist.
+- S-F describes the software, with the code for the Hybrid example.
+- The code for every table and figure will be archived with the paper.
 
 # References {-}
 
 ::: {#refs}
+
 :::

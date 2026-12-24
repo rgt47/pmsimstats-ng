@@ -6,7 +6,19 @@ manuscript.
 
 ## Master source
 
-`report.Rmd` is the single maintained source. Its scope is:
+**Current state (2026-12-24).** `draft.Rmd` is the canonical manuscript and
+`supplement.Rmd` its supplement. `report.Rmd` is a bullet outline of
+`draft.Rmd`, rebuilt on 2026-12-24 with the `bulletize-report` skill. It keeps
+the draft's headings, equations, tables, figure chunks and captions, and
+reduces the prose to bullets that keep every number, citation and
+cross-reference. The previous outline, which predates the null rerun of
+2026-12-17, is `archive/report-2026-12-13-outline.Rmd`. Render the manuscript
+with `bash tools/render.sh analysis/report/02-carryover-sensitivity/draft.Rmd`.
+
+The rest of this section, and the layout and history below, describe earlier
+states of the manuscript, when `report.Rmd` held the prose.
+
+`report.Rmd` was then the single maintained source. Its scope was:
 
 - Architecture B (MVN differential correlation) only.
 - Exponential and Weibull DGP decay forms.
@@ -44,7 +56,8 @@ bash tools/render.sh analysis/report/02-carryover-sensitivity/report.Rmd
 ## Directory layout
 
 ```
-report.Rmd                 master manuscript
+draft.Rmd                  canonical manuscript
+report.Rmd                 bullet outline of draft.Rmd
 supplement.Rmd             supplement
 shared-data.R              data loader for both
 references.bib, vancouver.csl

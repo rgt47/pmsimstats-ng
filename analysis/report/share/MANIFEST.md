@@ -1730,3 +1730,5 @@
 | `supplement-2026-12-17-1644-whitepapers-pre-series-387-gfa858a9d4-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/supplement.Rmd` | `whitepapers-pre-series-387-gfa858a9d4-wip` | 2026-12-17 16:44 PST |
 | `draft-2026-12-17-1645-whitepapers-pre-series-388-g1c7148ecf-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/draft.Rmd` | `whitepapers-pre-series-388-g1c7148ecf-wip` | 2026-12-17 16:45 PST |
 | `methods-summary-2026-12-22-1543-whitepapers-pre-series-395-g7899002c9-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/01-dgp-mean-moderation-vs-mvn/methods-summary.md` | `whitepapers-pre-series-395-g7899002c9-wip` | 2026-12-22 15:43 PST |
+| `draft-2026-12-22-1125-7899002c9.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/01-dgp-mean-moderation-vs-mvn/draft.Rmd` | `7899002c9` | 2026-12-22 11:25 PST |
+| `draft-2026-12-23-1903-02ab14ad5-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/01-dgp-mean-moderation-vs-mvn/draft.Rmd` | `02ab14ad5-wip` | 2026-12-23 19:03 PST |

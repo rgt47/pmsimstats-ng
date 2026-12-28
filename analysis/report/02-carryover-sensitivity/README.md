@@ -6,9 +6,9 @@ manuscript.
 
 ## Master source
 
-**Current state (2026-12-24).** `draft.Rmd` is the canonical manuscript and
+**Current state (2026-12-27).** `draft.Rmd` is the canonical manuscript and
 `supplement.Rmd` its supplement. `report.Rmd` is a bullet outline of
-`draft.Rmd`, rebuilt on 2026-12-24 with the `bulletize-report` skill. It keeps
+`draft.Rmd`, rebuilt on 2026-12-27 with the `bulletize-report` skill. It keeps
 the draft's headings, equations, tables, figure chunks and captions, and
 reduces the prose to bullets that keep every number, citation and
 cross-reference. The previous outline, which predates the null rerun of

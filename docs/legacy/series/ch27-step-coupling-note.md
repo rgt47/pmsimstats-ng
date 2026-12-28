@@ -2,6 +2,24 @@
 
 *2026-10-15 09:59 PDT*
 
+> **Superseded by `docs/d12-carryover-power-collapse.md`**
+> (note added 2026-12-27). The diagnosis, the algebra and the simulation
+> results below still hold. Read them with four changes in mind.
+>
+> - The current default in gxn1 is the proportional profile. This note
+>   recommends graded coupling, now called the decaying profile.
+> - D12 treats the published step rule as a modeling choice and not as a
+>   defect, because the article states no off-drug rule.
+> - The power values assume the published compound-symmetry structure. They
+>   are not the values under the current settings.
+> - The terms 'coupling' and 'coupling gap' are now 'biomarker-response
+>   correlation' and 'on/off correlation difference'. Some file paths,
+>   figure links and paper 01 references below no longer resolve.
+>
+> The published code is covered in
+> `docs/d02-published-process-and-defects.md`. The original of this text is
+> `docs/legacy/55-step-coupling-in-published-code.md`.
+
 **Author:** pmsimstats team  
 **Purpose:** Standalone note for the original authors: step coupling and the coupling gap in the published code.  
 **Prerequisites:** None (standalone)

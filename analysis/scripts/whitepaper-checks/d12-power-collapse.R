@@ -4,7 +4,8 @@
 ## interaction power by carryover half-life under four encodings of the
 ## biomarker (proportional, decaying and constant-after-first-exposure
 ## profiles of the correlation, and the mean shift), in the parallel-group,
-## AB/BA and Hybrid designs of paper 01, with the feasibility bound of each
+## AB/BA and Hybrid designs of paper 01 and in open label followed by
+## blinded discontinuation (OL+BDC), with the feasibility bound of each
 ## profile; the published-like configuration (compound symmetry, constant
 ## cross-process correlation, step profile); the on/off correlation
 ## difference by path; and short Monte Carlo checks of chosen cells.
@@ -55,6 +56,7 @@ designs <- list(
   `Parallel-group` = design_parallel(n_visits = 8, spacing = 2.5, expectancy = 0.5,
                                      name = 'Parallel'),
   `AB/BA` = design_example('CO'),
+  `OL+BDC` = design_example('OL+BDC'),
   Hybrid = design_example('Hybrid'))
 
 int_est <- function(dn, variant = 'E9') {
@@ -99,7 +101,7 @@ res <- do.call(rbind, lapply(seq_len(nrow(grid)), function(i) {
         onoff = onoff_diff(sp, d, g$t_half))
 }))
 res$shortfall <- 1 - res$est / res$target
-stopifnot(nrow(res) == 72, all(is.finite(res$power)))
+stopifnot(nrow(res) == 96, all(is.finite(res$power)))
 write.csv(res, file.path(out_dir, 'power-by-profile.csv'), row.names = FALSE)
 cat('\nClosed-form interaction power, N = 70, c_bm = 0.25, rho = 0.7, c_1 = 0.2\n')
 print(reshape(res[, c('profile', 'design', 't_half', 'power')], idvar = c('profile', 'design'),
@@ -153,7 +155,10 @@ mc_cells <- list(
   list(profile = 'Constant after first exposure', design = 'Hybrid', t_half = 0.5,
        spec = profiles$`Constant after first exposure`),
   list(profile = 'Constant after first exposure', design = 'AB/BA', t_half = 0.5,
-       spec = profiles$`Constant after first exposure`))
+       spec = profiles$`Constant after first exposure`),
+  list(profile = 'Constant after first exposure', design = 'OL+BDC', t_half = 0.5,
+       spec = profiles$`Constant after first exposure`),
+  list(profile = 'Decaying', design = 'OL+BDC', t_half = 1, spec = profiles$Decaying))
 REPS <- 2000L
 mc <- do.call(rbind, lapply(seq_along(mc_cells), function(j) {
   cc <- mc_cells[[j]]
@@ -211,7 +216,7 @@ cols <- c(Proportional = '#1b6ca8', Decaying = '#2e8b57',
 p <- ggplot(pd, aes(t_half, power, colour = profile, shape = profile, linetype = profile)) +
   geom_hline(yintercept = 0.05, colour = 'grey55', linewidth = 0.4) +
   geom_line(linewidth = 0.7) + geom_point(size = 1.9) +
-  facet_wrap(~ design, nrow = 1) +
+  facet_wrap(~ design, nrow = 2) +
   scale_colour_manual(values = cols, name = NULL) +
   scale_shape_manual(values = c(16, 17, 15, 1), name = NULL) +
   scale_linetype_manual(values = c('solid', 'solid', 'dashed', 'dotted'), name = NULL) +
@@ -220,7 +225,7 @@ p <- ggplot(pd, aes(t_half, power, colour = profile, shape = profile, linetype =
   labs(x = 'Carryover half-life (weeks)', y = 'Power of the interaction test') +
   theme_bw(base_size = 10) +
   theme(legend.position = 'bottom', panel.grid.minor = element_blank())
-ggsave(file.path(fig_dir, 'd12-fig1-power-by-half-life.png'), p, width = 7.5, height = 3.4,
+ggsave(file.path(fig_dir, 'd12-fig1-power-by-half-life.png'), p, width = 7.5, height = 5.6,
        dpi = 300)
 cat('\nwrote', file.path(fig_dir, 'd12-fig1-power-by-half-life.png'), '\n')
 sessionInfo()

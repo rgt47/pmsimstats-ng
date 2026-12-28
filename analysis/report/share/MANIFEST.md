@@ -1736,3 +1736,5 @@
 | `supplement-2026-12-24-0937-b5b4f628f-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/01-dgp-mean-moderation-vs-mvn/supplement.Rmd` | `b5b4f628f-wip` | 2026-12-24 09:37 PST |
 | `01-dgp-mean-moderation-vs-mvn-2026-12-27-0923-e18417d1a.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/01-dgp-mean-moderation-vs-mvn/report.Rmd` | `e18417d1a` | 2026-12-27 09:23 PST |
 | `draft-2026-12-27-1741-e18417d1a-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/draft.Rmd` | `e18417d1a-wip` | 2026-12-27 17:41 PST |
+| `02-carryover-sensitivity-2026-12-27-1745-ea5e55bf5.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/analysis/report/02-carryover-sensitivity/report.Rmd` | `ea5e55bf5` | 2026-12-27 17:45 PST |
+| `d12-carryover-power-collapse-2026-12-27-1755-ea5e55bf5-wip.pdf` | `~/prj/res/36-pmsimstats-ng/pmsimstats-ng/docs/d12-carryover-power-collapse.md` | `ea5e55bf5-wip` | 2026-12-27 17:55 PST |

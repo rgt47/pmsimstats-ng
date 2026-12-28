@@ -4,15 +4,15 @@ geometry: 'left=0.5in,right=2in,top=1in,bottom=1in'
 ---
 
 # Why interaction power collapses under carryover, and how a graded biomarker-response correlation prevents it
-*2026-12-16 17:05 PST*
+*2026-12-16 17:05 PST. Revised 2026-12-27 17:55 PST*
 
 pmsimstats team
 
 **Status.** First draft. It has had no referee pass and no review by a
 second author. Every power value in Tables 1 to 4 is a closed form computed
-with gxn1 0.3.0 at commit `84da2cc`. Each Monte Carlo value in Table 5
-carries its replicate count and Monte Carlo standard error (MCSE). Values
-taken from earlier project documents are marked as quoted.
+with gxn1 0.3.0 (Section 9). Each Monte Carlo value in Table 5 carries its
+replicate count and Monte Carlo standard error (MCSE). Values taken from
+earlier project documents are marked as quoted.
 
 **Evidence labels.** *Closed form*: computed exactly by gxn1 for the paired
 contrast, with no simulation. *Simulated*: Monte Carlo with gxn1, with the
@@ -35,8 +35,8 @@ The correlation is therefore as strong off drug as on drug. The analysis
 contrasts on-drug with off-drug visits, and that contrast then carries no
 biomarker signal.
 
-gxn1 lets the correlation decline off drug. We compare four encodings of
-the biomarker in three designs, at $N = 70$ and $c_{bm} = 0.25$. Under the
+gxn1 lets the correlation decline off drug. We compare four encodings of the
+biomarker in four designs, at $N = 70$ and $c_{bm} = 0.25$. Under the
 profile that is constant after the first exposure, Hybrid power falls from
 0.290 without carryover to the test size, 0.050, at every positive
 half-life. Under the decaying profile it falls smoothly, to 0.285, 0.246,
@@ -44,11 +44,18 @@ half-life. Under the decaying profile it falls smoothly, to 0.285, 0.246,
 gxn1 default, behaves in the same way from a lower start.
 
 The collapse is specific to designs in which off-drug visits follow an
-exposure. In the AB/BA crossover the constant profile removes half of the
-signal, and power falls from 0.217 to 0.090. The parallel-group design is
-not affected. The graded profiles do
-not make the test immune to carryover. They make the loss track how much of
-the drug effect persists.
+exposure. Open label followed by blinded discontinuation (OL+BDC) is a
+second such design. Its power falls from 0.214 to 0.050 under the constant
+profile, and to 0.121 at 1 week under the decaying profile. In the AB/BA
+crossover the constant profile removes half of the signal, and power falls
+from 0.217 to 0.090. The parallel-group design is not affected. The graded
+profiles do not make the test immune to carryover. They make the loss track
+how much of the drug effect persists.
+
+This paper concerns how the data are generated. Which analysis to use once
+the correlation declines off drug is a separate question, taken up in paper
+02 (Section 7.4). The published code itself is examined in
+`docs/d02-published-process-and-defects.md` (D2).
 
 ## 2. The quantity that carries the interaction
 
@@ -181,15 +188,20 @@ depends on the design.
   exposure. The on/off correlation difference is 0 on all four paths. The
   slope is zero, and power equals the test size, 0.050, at every positive
   half-life (closed form).
-- **AB/BA.** On the AB path the off-drug visits follow the exposure, and
-  the difference is 0. On the BA path the off-drug visits come before the
-  first exposure. There $\mu_{BR,t} = 0$ and $g_t = 0$, so that path keeps
-  a difference of 1. The pooled difference is 0.5, and power falls from
-  0.217 to 0.090 (closed form). It then drifts to 0.088 at 2 weeks
-  through the path means of Section 2.3.
-- **Parallel-group.** The drug arm is never off drug, and the control arm
-  is never exposed. No visit changes its profile with the half-life.
-  Power is 0.198 at every half-life (closed form).
+- **OL+BDC.** Both paths start on drug and stop once, after week 18 on path
+  1 and week 17 on path 2. Every off-drug visit again follows an exposure.
+  The on/off correlation difference is 0 on both paths, and power equals the
+  test size at every positive half-life (closed form). Power without
+  carryover is 0.214, so the fall is smaller than in the Hybrid design.
+- **AB/BA.** On the AB path the off-drug visits follow the exposure, and the
+  difference is 0. On the BA path the off-drug visits come before the first
+  exposure. There $\mu_{BR,t} = 0$ and $g_t = 0$, so that path keeps a
+  difference of 1. The pooled difference is 0.5, and power falls from 0.217
+  to 0.090 (closed form). It then drifts to 0.088 at 2 weeks through the
+  path means of Section 2.3.
+- **Parallel-group.** The drug arm is never off drug, and the control arm is
+  never exposed. No visit changes its profile with the half-life. Power is
+  0.198 at every half-life (closed form).
 
 `docs/legacy/55`, section 8.1, quotes the article's description of its
 results. Power declined steeply in the N-of-1 design, less but still
@@ -229,6 +241,11 @@ half-life of 0.2 week each such visit keeps at most $2^{-5} = 0.031$ of
 the correlation. The pooled difference is then 0.991, and power moves
 from 0.290 to 0.285. At 1 week the difference is 0.754 and power is
 0.184. At 2 weeks they are 0.551 and 0.120 (closed form).
+
+In OL+BDC the off-drug visits come at most three weeks after the
+discontinuation. The Hybrid design has later ones. The pooled difference in
+OL+BDC is 0.667 at 1 week and 0.438 at 2 weeks, and power is 0.121 and 0.080
+(closed form).
 
 ### 4.2 The proportional profile
 
@@ -279,12 +296,13 @@ reference line and not as a remedy for carryover.
 ### 5.1 Power by profile, design and half-life
 
 All values in this section are closed forms with gxn1 0.3.0. The settings
-are those of paper 01, section 2.5. $N = 70$ is divided equally among
-paths, $c_{bm} = 0.25$, the correlation is separable with $\rho = 0.7$ per
-week and $c_1 = 0.2$, and carryover is anchored. The drug response has no
-variance before the first exposure. Crossover designs use the paired
-contrast. The parallel-group design uses the change from baseline averaged
-over visits. Tests are two-sided at 0.05.
+are those of paper 01, section 2.5, and OL+BDC is the design of paper 02. $N
+= 70$ is divided equally among paths, $c_{bm} = 0.25$, the correlation is
+separable with $\rho = 0.7$ per week and $c_1 = 0.2$, and carryover is
+anchored. The drug response has no variance before the first exposure. The
+crossover and discontinuation designs use the paired contrast. The
+parallel-group design uses the change from baseline averaged over visits.
+Tests are two-sided at 0.05.
 
 | Design | Encoding | 0 | 0.1 | 0.2 | 0.5 | 1 | 2 |
 |--------|--------------|------|------|------|------|------|------|
@@ -292,6 +310,10 @@ over visits. Tests are two-sided at 0.05.
 | | Decaying | 0.290 | 0.289 | 0.285 | 0.246 | 0.184 | 0.120 |
 | | Step | 0.290 | 0.050 | 0.050 | 0.050 | 0.050 | 0.050 |
 | | Mean shift | 0.283 | 0.283 | 0.283 | 0.283 | 0.283 | 0.283 |
+| OL+BDC | Proportional | 0.168 | 0.168 | 0.164 | 0.133 | 0.092 | 0.063 |
+| | Decaying | 0.214 | 0.214 | 0.210 | 0.172 | 0.121 | 0.080 |
+| | Step | 0.214 | 0.050 | 0.050 | 0.050 | 0.050 | 0.050 |
+| | Mean shift | 0.211 | 0.211 | 0.211 | 0.211 | 0.211 | 0.211 |
 | AB/BA | Proportional | 0.120 | 0.120 | 0.120 | 0.119 | 0.113 | 0.100 |
 | | Decaying | 0.217 | 0.217 | 0.217 | 0.216 | 0.206 | 0.182 |
 | | Step | 0.217 | 0.090 | 0.090 | 0.090 | 0.089 | 0.088 |
@@ -309,16 +331,17 @@ exposure. $N = 70$, $c_{bm} = 0.25$, $\rho = 0.7$, $c_1 = 0.2$.
 
 Figure 1 shows the same values. Three results stand out.
 
-- Under the step profile Hybrid power drops to the test size at the first
-  positive half-life and stays there. It does not depend on how long the
-  carryover lasts.
-- Under the decaying and proportional profiles power declines smoothly.
-  Up to a half-life of 0.2 week the Hybrid loss is at most 0.005. At 2
-  weeks the decaying profile keeps 41% of its no-carryover power. The
-  proportional profile also keeps 41%.
-- Without carryover the Hybrid design has the most power of the three
-  designs under every encoding. Under the step profile it has the least at
-  every positive half-life.
+- Under the step profile Hybrid and OL+BDC power drops to the test size at
+  the first positive half-life and stays there. It does not depend on how
+  long the carryover lasts.
+- Under the decaying and proportional profiles power declines smoothly. Up
+  to a half-life of 0.2 week the Hybrid loss is at most 0.005. At 2 weeks
+  the decaying profile keeps 41% of its no-carryover power. The proportional
+  profile also keeps 41%. In OL+BDC the shares are 37% and 38%.
+- Without carryover the Hybrid design has the most power of the four designs
+  under the decaying, step and mean-shift encodings. Under the proportional
+  profile Hybrid and OL+BDC both have 0.168. Under the step profile these
+  two designs have the least power at every positive half-life.
 
 ### 5.2 On/off correlation difference and feasibility bound
 
@@ -333,6 +356,9 @@ computes it with `feasibility_bound()`.
 | Hybrid | Proportional | 0.710 | 0.618 | 0.290 | 0.618 | 0.702 | 0.804 |
 | | Decaying | 1 | 0.906 | 0.551 | 0.480 | 0.518 | 0.561 |
 | | Step | 1 | 0 | 0 | 0.480 | 0.513 | 0.513 |
+| OL+BDC | Proportional | 0.853 | 0.720 | 0.291 | 0.531 | 0.581 | 0.631 |
+| | Decaying | 1 | 0.867 | 0.438 | 0.474 | 0.508 | 0.541 |
+| | Step | 1 | 0 | 0 | 0.474 | 0.513 | 0.513 |
 | AB/BA | Proportional | 0.658 | 0.654 | 0.570 | 0.784 | 0.791 | 0.841 |
 | | Decaying | 1 | 0.996 | 0.912 | 0.616 | 0.620 | 0.643 |
 | | Step | 1 | 0.500 | 0.500 | 0.616 | 0.487 | 0.487 |
@@ -349,16 +375,16 @@ Every bound exceeds 0.25, so every cell of Table 2 is feasible. Three
 results bear on the collapse.
 
 - Under the separable structure the step profile changes the bound only
-  modestly. In the Hybrid design it rises from 0.480 to 0.513. Each change
-  of the profile between visits adds a term to the quadratic form of the
-  bound (paper 01, section 2.2.7). A constant profile changes only once,
-  at the first exposure.
-- In the AB/BA design the step profile lowers the bound from 0.616 to
-  0.487. Under the step rule the AB path has $g_t = 1$ at all eight
-  visits. That is the profile of the drug arm of the parallel-group
-  design, and the AB path shares its bound.
-- Under the graded profiles the bound rises with the half-life, because
-  the profile changes more gradually between visits.
+  modestly. In the Hybrid design it rises from 0.480 to 0.513, and in OL+BDC
+  from 0.474 to 0.513. Each change of the profile between visits adds a term
+  to the quadratic form of the bound (paper 01, section 2.2.7). A constant
+  profile changes only once, at the first exposure.
+- In the AB/BA design the step profile lowers the bound from 0.616 to 0.487.
+  Under the step rule the AB path has $g_t = 1$ at all eight visits. That is
+  the profile of the drug arm of the parallel-group design, and the AB path
+  shares its bound.
+- Under the graded profiles the bound rises with the half-life, because the
+  profile changes more gradually between visits.
 
 Under compound symmetry the picture differs. There the step profile
 raises the Hybrid bound from 0.256 to 0.893 (Table 4). A profile that is
@@ -395,11 +421,15 @@ Table: Closed-form interaction power and feasibility bound in the Hybrid
 design under the published-like configuration, by profile and half-life
 in weeks. $N = 70$, $c_{bm} = 0.25$, compound symmetry, $\rho_{cs} = 0.8$.
 
-Table 4 reproduces Tables 6 and 9 of `docs/legacy/55` to the three
-decimals printed. Those tables were computed from matrices read out of the
-published code at commit `58b32a9`. The agreement confirms, through an
-independent implementation, that the gxn1 step profile is the published
-rule.
+Table 4 agrees with Tables 6 and 9 of `docs/legacy/55` within 0.001. Those
+tables were computed from matrices read out of the published code at commit
+`58b32a9`. Two entries differ in the third decimal. They are the E9b powers
+under the decaying profile at 1 and 2 weeks, 0.472 and 0.327 here against
+0.473 and 0.328 there. The difference comes from the carryover of the mean,
+which is anchored here and recursive in the published code. With recursive
+carryover gxn1 gives 0.473 and 0.328 (closed form). The agreement confirms,
+through an independent implementation, that the gxn1 step profile is the
+published rule.
 
 The published-like configuration has more power without carryover than the
 main settings, 0.721 against 0.290. Under compound symmetry a large
@@ -411,12 +441,11 @@ $-0.130/(n_{off}+1)$ survives on each path, and power stays at 0.081
 
 ## 6. Monte Carlo checks
 
-We checked four closed-form values with 2,000 simulated trials each,
-analyzed by the paired contrast. We also ran the published mixed model on
-data from the published-like configuration. That model is
-`lmerTest::lmer(Sx ~ bm + Db + t + bm * Db + (1 | ptID))` with
-Satterthwaite tests. The closed-form E9b value is a proxy for its power,
-not its exact power.
+We checked six closed-form values with 2,000 simulated trials each, analyzed
+by the paired contrast. We also ran the published mixed model on data from
+the published-like configuration. That model is `lmerTest::lmer(Sx ~ bm + Db
++ t + bm * Db + (1 | ptID))` with Satterthwaite tests. The closed-form E9b
+value is a proxy for its power, not its exact power.
 
 | Encoding | Design | $t_{1/2}$ | Analysis | Reps | MC | MCSE | CF | $z$ |
 |-------------|--------|-----|-------|------|------|------|------|------|
@@ -424,6 +453,8 @@ not its exact power.
 | Decaying | Hybrid | 1 | E9 | 2,000 | 0.178 | 0.009 | 0.184 | -0.60 |
 | Step | Hybrid | 0.5 | E9 | 2,000 | 0.045 | 0.005 | 0.050 | -0.97 |
 | Step | AB/BA | 0.5 | E9 | 2,000 | 0.088 | 0.006 | 0.090 | -0.20 |
+| Step | OL+BDC | 0.5 | E9 | 2,000 | 0.045 | 0.005 | 0.050 | -1.19 |
+| Decaying | OL+BDC | 1 | E9 | 2,000 | 0.115 | 0.007 | 0.121 | -0.80 |
 | PL step | Hybrid | 0 | lmer | 1,000 | 0.681 | 0.015 | 0.654 | |
 | PL step | Hybrid | 0.2 | lmer | 1,000 | 0.095 | 0.009 | 0.081 | |
 | PL decaying | Hybrid | 0.2 | lmer | 1,000 | 0.675 | 0.015 | 0.647 | |
@@ -431,27 +462,28 @@ not its exact power.
 Table: Monte Carlo against closed form, $N = 70$, $c_{bm} = 0.25$. Reps:
 fitted replicates. MCSE: Monte Carlo standard error of the simulated
 power. $z$: the difference from the closed form over the MCSE. The seed
-is fixed per cell. CF: closed form, for the E9 contrast in rows 1 to 4
-and for the E9b proxy in rows 5 to 7. PL: published-like configuration.
+is fixed per cell. CF: closed form, for the E9 contrast
+in rows 1 to 6 and for the E9b proxy in rows 7 to 9. PL: published-like configuration.
 E9: paired contrast. lmer: published mixed model.
 
-The four contrast checks agree with the closed forms within one MCSE.
-Under the step profile in the Hybrid design the simulated rejection rate
-was 0.045 (MCSE 0.005, 2,000 trials). The mean simulated slope was
-0.0002, against an exact value of zero. In the AB/BA design the simulated
-mean slope was $-0.066$, against $-0.065$ in closed form.
+The six contrast checks agree with the closed forms within 1.2 MCSE. Under
+the step profile in the Hybrid design the simulated rejection rate was 0.045
+(MCSE 0.005, 2,000 trials). The mean simulated slope was 0.0002, against an
+exact value of zero. In OL+BDC the rate was 0.045 (MCSE 0.005, 2,000 trials)
+and the mean slope 0.0011. In the AB/BA design the simulated mean slope was
+$-0.066$, against $-0.065$ in closed form.
 
-The mixed model reproduces the collapse. On the published-like
-configuration its power was 0.681 (MCSE 0.015) without carryover and
-0.095 (MCSE 0.009) at 0.2 week under the step profile, from 1,000 trials
-each. With the decaying profile at 0.2 week it was 0.675 (MCSE 0.015).
-Its mean interaction estimate under the step profile at 0.2 week was
-$-0.030$, against the E9b remnant of $-0.029$. The mixed model had 0.014
-to 0.028 more power than the E9b proxy in these cells. The proxy is
-therefore close but not exact. All 3,000 mixed-model fits returned a
-result. These values agree with an earlier run on the published code
-itself, which gave 0.670 without carryover and 0.100 at 0.1 week from
-500 trials per cell (quoted, `docs/legacy/55`, section 7.3, run C).
+The mixed model reproduces the collapse. On the published-like configuration
+its power was 0.681 (MCSE 0.015) without carryover and 0.095 (MCSE 0.009) at
+0.2 week under the step profile, from 1,000 trials each. With the decaying
+profile at 0.2 week it was 0.675 (MCSE 0.015). Its mean interaction estimate
+under the step profile at 0.2 week was $-0.030$, against the E9b remnant of
+$-0.029$. The mixed model had 0.014 to 0.028 more power than the E9b proxy
+in these cells. The proxy is therefore close but not exact. All 3,000
+mixed-model fits returned a result. These values agree with an earlier run
+on the published code itself, which gave 0.670 without carryover and 0.100
+at 0.1 week from 500 trials per cell (quoted, `docs/legacy/55`, section 7.3,
+run C). D2, section 3.4, tabulates the three runs on the published code.
 
 ## 7. Interpretation
 
@@ -465,16 +497,16 @@ then has no biomarker slope to estimate. Any analysis that identifies the
 interaction from the on/off difference loses it. A mixed model with a
 binary drug indicator is such an analysis, as Table 5 shows.
 
-The step profile is one reading of a modeling choice. The article does
-not state a rule for the correlation off drug (quoted, `docs/legacy/55`,
-section 3). A test of whether the expected response is nonzero is a
-natural way to switch the correlation on at the first exposure. Its effect
-under carryover is not visible from the code. A later revision of the
-published code replaced the test with a graded ratio of consecutive means
-(quoted, `docs/legacy/54`, section 3.3, and `docs/legacy/55`, section
-4.5). We do not regard the step profile as an error in the published
-analysis. It is a specification, and the closed forms make its
-implications for power plain.
+The step profile is one reading of a modeling choice. The article does not
+state a rule for the correlation off drug (quoted, `docs/legacy/55`, section
+3). A test of whether the expected response is nonzero is a natural way to
+switch the correlation on at the first exposure. Its effect under carryover
+is not visible from the code. A later revision of the published code
+replaced the test with a graded ratio of consecutive means (quoted,
+`docs/legacy/54`, section 3.3, and `docs/legacy/55`, section 4.5). D2,
+section 7, describes that revision. We do not regard the step profile as an
+error in the published analysis. It is a specification, and the closed forms
+make its implications for power plain.
 
 ### 7.2 What the graded profiles assume
 
@@ -494,15 +526,32 @@ stated as a profile, and a user may supply a profile of their own.
 ### 7.3 Consequences for planning
 
 Under a graded profile, carryover costs power gradually. A trial planned
-without carryover can compute the cost from the closed form at the
-expected half-life. Two features of a design reduce it. Off-drug visits
-placed later after a discontinuation keep less of the correlation.
-Placebo-first paths have off-drug visits before any exposure, where the
-correlation is zero under every profile. The AB/BA design has both
-features. Under the decaying profile it kept 84% of its no-carryover
-power at 2 weeks. The Hybrid design kept 41%. The Hybrid design still had
-more power up to a half-life of 0.5 week. The choice of design therefore
-depends on the half-life expected for the drug.
+without carryover can compute the cost from the closed form at the expected
+half-life. Two features of a design reduce it. Off-drug visits placed later
+after a discontinuation keep less of the correlation. Placebo-first paths
+have off-drug visits before any exposure, where the correlation is zero
+under every profile. The AB/BA design has both features. Under the decaying
+profile it kept 84% of its no-carryover power at 2 weeks. The Hybrid design
+kept 41% and OL+BDC 37%. The Hybrid design still had more power up to a
+half-life of 0.5 week. The choice of design therefore depends on the
+half-life expected for the drug.
+
+### 7.4 From the generating process to the analysis
+
+A graded profile leaves a signal in the data. It does not make an analysis
+use that signal well. An analysis with a binary drug indicator still loses
+power as the half-life grows, because it treats off-drug visits as free of
+drug effect.
+
+Paper 02 (`analysis/report/02-carryover-sensitivity/draft.Rmd`, section 3.2)
+simulates mixed models under the decaying profile. It weights off-drug
+visits by the residual exposure, $2^{-t_{sd}/t_{1/2}}$. At $c_{bm} = 0.45$
+and a half-life of 1 week, with the weight set at the true half-life, this
+drug term recovers part of the power lost to carryover. The share is 31 to
+34 percent in the Hybrid design and 29 to 38 percent in OL+BDC (quoted, 500
+trials per setting, $N = 35$ and 70). Most of the loss remains. Those powers
+come from mixed models at a larger $c_{bm}$ and are not comparable with the
+closed forms here.
 
 ## 8. Limits
 
@@ -510,26 +559,28 @@ depends on the half-life expected for the drug.
   joint normality. The pooled power is an approximation that treats path
   differences as extra residual variance (paper 01, section 2.3.3). The
   Monte Carlo checks of Section 6 agree with it in the cells tested.
-- **What was simulated.** Only the cells of Table 5 were simulated here.
-  No other value was checked by Monte Carlo in this paper. The mixed-model
-  runs cover the published-like configuration in the Hybrid design only.
-- **The paired contrast is not the trial's analysis.** The closed forms
-  are for the paired contrast. We did not study a mixed model with a
-  continuous drug indicator that decays at an assumed half-life. Its power
-  under each profile is not covered here.
-- **Agreement with paper 01.** Every closed-form power in Table 2 at
-  half-lives of 0, 0.2, 0.5, 1 and 2 weeks agrees with the values stored
-  for paper 01 to within $5 \times 10^{-16}$. The 0.1-week column is new.
-- **Settings.** All results are at $N = 70$, $c_{bm} = 0.25$ and the
-  process parameters of paper 01. We did not examine other effect sizes,
-  correlation structures, carryover families or designs, apart from the
+- **What was simulated.** Only the cells of Table 5 were simulated here. No
+  other value was checked by Monte Carlo in this paper. The mixed-model runs
+  cover the published-like configuration in the Hybrid design only.
+- **The paired contrast is not the trial's analysis.** The closed forms are
+  for the paired contrast. We did not study a mixed model with a continuous
+  drug indicator that decays at an assumed half-life. Paper 02 studies it
+  under the decaying profile (Section 7.4). Its power under the step and
+  proportional profiles is not covered in either paper.
+- **Agreement with paper 01.** Paper 01 does not include OL+BDC. For the
+  other three designs, every closed-form power in Table 2 at half-lives of
+  0, 0.2, 0.5, 1 and 2 weeks agrees with the values stored for paper 01 to
+  within $5 \times 10^{-16}$. The 0.1-week column is new.
+- **Settings.** All results are at $N = 70$, $c_{bm} = 0.25$ and the process
+  parameters of paper 01. We did not examine other effect sizes, correlation
+  structures, carryover families or designs, apart from the
   compound-symmetry configuration of Section 5.3.
-- **The published code.** We did not run the published code here.
-  Statements about it are quoted from `docs/legacy/53`, `docs/legacy/54`
-  and `docs/legacy/55`, which inspected commit `58b32a9`. Table 4 agrees
-  with the values those documents computed from that code.
-- **The biology.** This paper shows what each profile implies for power.
-  It does not show which profile describes a real biomarker.
+- **The published code.** We did not run the published code here. Statements
+  about it are quoted from `docs/legacy/53`, `docs/legacy/54` and
+  `docs/legacy/55`, which inspected commit `58b32a9`. Table 4 agrees with
+  the values those documents computed from that code.
+- **The biology.** This paper shows what each profile implies for power. It
+  does not show which profile describes a real biomarker.
 
 ## 9. Reproduce
 
@@ -541,16 +592,17 @@ Rscript analysis/scripts/whitepaper-checks/d12-power-collapse.R
 ```
 
 It loads gxn1 with `pkgload::load_all('~/prj/sfw/20-gxn1/gxn1')`, or from
-the path in `GXN1_PATH`. The run used gxn1 0.3.0 at commit `84da2cc`,
-which differs from the 0.3.0 release commit `8cc8fdb` only in
-`.gitignore`. The
-profiles are the rules `'proportional'`, `'graded'`, `'step'` and `'mean'`
-of `spec_construct()`. The designs come from `design_example()` and
-`design_parallel()`, and the bound from `feasibility_bound()`. The outputs
-are in `analysis/data/whitepaper-checks/d12/`, and the figure is
-`docs/figures/d12-fig1-power-by-half-life.png`. The script also compares
-its values with the stored paper 01 results
-(`compare-paper01.csv`).
+the path in `GXN1_PATH`. The stored output is from gxn1 0.3.0 at commit
+`d07842d`. The first version of this paper used commit `84da2cc`. The R code
+of the package is the same at both, and every value carried over from the
+first version is unchanged. The profiles are the rules `'proportional'`,
+`'graded'`, `'step'` and `'mean'` of `spec_construct()`. The designs come
+from `design_example()` and `design_parallel()`, and the bound from
+`feasibility_bound()`. The recursive check of Section 5.3 uses
+`spec_hendrickson(carryover = 'recursive')`. The outputs are in
+`analysis/data/whitepaper-checks/d12/`, and the figure is
+`docs/figures/d12-fig1-power-by-half-life.png`. The script also compares its
+values with the stored paper 01 results (`compare-paper01.csv`).
 
 ## References
 

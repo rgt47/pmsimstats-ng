@@ -1,6 +1,13 @@
 # Paper 01: DGP architectures for biomarker-treatment interaction
 *2026-07-31 11:51 PDT*
 
+> **This paper has moved (2026-12-28).** The current manuscript, scripts and
+> data are in the repository `rgt47/dgptutorial`, which will be made public
+> with the paper. The local copy is
+> `~/prj/res/39-dgp-tutorial/dgptutorial`.
+> The files in this folder are an outdated copy, kept for history. Do not
+> edit or render them.
+
 Directory conventions and draft lineage for the
 mean-moderation-versus-MVN manuscript.
 

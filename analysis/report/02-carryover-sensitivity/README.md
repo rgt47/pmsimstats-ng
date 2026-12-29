@@ -1,6 +1,13 @@
 # Paper 02: carryover-mitigation analysis strategies
 *2026-07-30 17:12 PDT*
 
+> **This paper has moved (2026-12-28).** The current manuscript, scripts and
+> data are in the repository `rgt47/nof1analysis-simulation`, which will be made public
+> with the paper. The local copy is
+> `~/prj/res/40-nof1analysis-simulation/nof1analysis-simulation`.
+> The files in this folder are an outdated copy, kept for history. Do not
+> edit or render them.
+
 Directory conventions and draft lineage for the carryover-sensitivity
 manuscript.
 

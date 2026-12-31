@@ -155,8 +155,8 @@
   \renewcommand{\headrulewidth}{0pt}%
   \renewcommand{\footrulewidth}{0.4pt}}
 \renewcommand{\stampsource}{\textasciitilde{}/\allowbreak{}prj/\allowbreak{}res/\allowbreak{}36-pmsimstats-ng/\allowbreak{}pmsimstats-ng/\allowbreak{}analysis/\allowbreak{}report/\allowbreak{}23-m5-calibrated-dropout/\allowbreak{}report.Rmd}
-\renewcommand{\stamptime}{2026-12-12 07:18 PST}
-\renewcommand{\stampversion}{\detokenize{a11a242f3-wip}}
+\renewcommand{\stamptime}{2026-12-30 18:24 PST}
+\renewcommand{\stampversion}{\detokenize{a82d50efc-wip}}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{booktabs}
@@ -200,7 +200,7 @@
 \makeatother
 \subtitle{First draft of manuscript M5}
 \author{pmsimstats team}
-\date{December 12, 2026}
+\date{December 30, 2026}
 
 \begin{document}
 \maketitle
@@ -241,11 +241,11 @@ Section \ref{sec-process} defines the process. Section \ref{sec-calibration} sta
 
 We asked three questions. Does the process produce the dropout rate that is stated? Does it behave as theory predicts under each mechanism? Does it reproduce the dropout cells already stored for paper 02 and the printed effect of dropout in Figure 4 of Hendrickson et al.?
 
-The outcome comes from the extended data-generating process (DGP) of paper 01 in the Hybrid design. The Hybrid design is open-label titration, blinded discontinuation and then a brief crossover. The parameters are those of Hendrickson et al.~The biomarker-response correlation is 0.25 unless stated. The correlation between components at the same visit is \(c_1 = 0.2\) in every study here. Table \ref{tab:settings} gives the settings that differ between studies. Two of them differ from the base specification of the manuscript series, which has \(\rho = 0.7\) and \(c_1 = 0.2\) at every lag.
+The outcome comes from the extended data-generating process (DGP) of paper 01 in the Hybrid design. The Hybrid design is open-label titration, blinded discontinuation and then a brief crossover. The parameters are those of Hendrickson et al.~The biomarker-response correlation is 0.25 unless stated. The correlation between components at the same visit is \(c_1 = 0.2\) in every study here. Table \ref{tab:settings} gives the settings that differ between studies. The base specification of the manuscript series has \(\rho = 0.7\) and \(c_1 = 0.2\). At visits \(d\) weeks apart, its correlation between components is \(c_1 \rho^{d}\). The paper 02 comparison matches these correlations. The other studies differ from them in at least one setting.
 
 \begin{table}[!h]
 \centering
-\caption{\label{tab:settings}Settings of the DGP by study, as stated in paper 16. $\rho$ is the first-order autoregressive correlation within a component. $c_\times$ is the correlation between components at different visits. The values were read from the text of paper 16 and not from the stored files, which do not record them.}
+\caption{\label{tab:settings}Settings of the DGP by study. $\rho$ is the correlation within a component at visits one week apart. At visits $d$ weeks apart it is $\rho^{d}$, and the correlation between two components is $c_\times \rho^{d}$. In the Figure 4 comparison both correlations are constant at every $d > 0$. The values were read from the gxn1 scripts. The stored files do not record them.}
 \centering
 \begin{tabular}[t]{llll}
 \toprule
@@ -253,7 +253,8 @@ Study & $\rho$ & $c_\times$ & Estimand\\
 \midrule
 Calibration, known mean, population & 0.8 & 0.1 & Mean outcome by visit\\
 Paper 02 comparison & 0.7 & 0.2 & Rejection rate of A4 and A4b\\
-Figure 4 comparison & original DGP & original DGP & Power of a random-intercept model\\
+Complete-data comparison & 0.5, 0.7, 0.9 & 0.2 & Rejection rate of A4 and A4b\\
+Figure 4 comparison & 0.7, constant & 0.1, constant & Power of a random-intercept model\\
 Base specification & 0.7 & 0.2 & Not applicable\\
 \bottomrule
 \end{tabular}
@@ -306,19 +307,27 @@ Field & Logistic & Rank & Hendrickson\\
 \end{table}
 
 \textbf{The logistic form.} The hazard is
-\[\operatorname{logit} h_{it} = a + \sum_{j} c_j\, z_{ijt},\]
+\[
+\operatorname{logit} h_{it} = a + \sum_{j} c_j\, z_{ijt},
+\]
 where \(z_{ijt}\) is predictor \(j\) at visit \(t\), standardized with the mean and standard deviation of a reference draw. The intercept \(a\) is solved for the target rate.
 
 \textbf{The rank form.} The form scales a base hazard \(h\) by a rank fraction \(r_{it}\):
-\[h_{it} = h \quad \text{(no rank)}, \qquad
-h_{it} = \min(2\,h\,r_{it},\, 1) \quad \text{(rank of the baseline or of the previous worsening)}.\]
+\[
+h_{it} = h \quad \text{(no rank)}, \qquad
+h_{it} = \min(2\,h\,r_{it},\, 1) \quad \text{(rank of the baseline or of the previous worsening)}.
+\]
 The rank fraction is taken among the participants of the reference draw. The worsening at the previous visit is \(y_{i,t-1} - BL_i\). The first eligible visit keeps \(h\). With the occasion unit, \(h\) is the rate. With the patient unit, \(h = 1 - (1 - \text{rate})^{1/n_e}\), where \(n_e\) is the number of eligible visits.
 
 \textbf{The Hendrickson form.} The form combines a flat part and a part that follows the outcome:
-\[h_{it} = 1 - (1 - h_{1t})(1 - h_{2it}), \qquad
+\[
+h_{it} = 1 - (1 - h_{1t})(1 - h_{2it}), \qquad
 h_{1t} = \beta_0 (1 - \beta_1)\,\frac{w_t}{\bar w}, \qquad
-h_{2it} = \beta_0 \beta_1\,\frac{p_{it}}{\bar p},\]
-\[p_{it} = w_t\,(100 + D_{it})^{e}, \qquad D_{it} = BL_i - Y_{it}.\]
+h_{2it} = \beta_0 \beta_1\,\frac{p_{it}}{\bar p},
+\]
+\[
+p_{it} = w_t\,(100 + D_{it})^{e}, \qquad D_{it} = BL_i - Y_{it}.
+\]
 Here \(w_t\) is the number of weeks since the previous visit and \(D_{it}\) is the improvement from baseline. The exponent \(e\) is 2 in every preset. The mean \(\bar w\) is taken over the visits and \(\bar p\) over the participants and visits of the reference draw. Both parts are capped at 1. The second part depends on the current outcome \(Y_{it}\), so it is not at random. The parameter \(\beta_0\) is a per-visit parameter. It is not a calibrated target, so the realized rate depends on the design and the outcomes.
 
 \subsection{Mechanisms and presets}\label{mechanisms-and-presets}
@@ -330,7 +339,7 @@ A preset is a named setting of the specification. Table \ref{tab:presets} lists 
 \caption{\label{tab:presets}Dropout presets. The row \texttt{hendrickson\_*} stands for five presets, none, balanced, flat, biased and high. Their class is a mixture of a completely random part and a part that depends on the current outcome. The code of commit 58b32a9, which this paper uses, raises that part with improvement from baseline. Hendrickson et al. describe it as rising with worsening. The rate is the stated rate of the preset.}
 \centering
 \resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{
-\begin{tabular}[t]{lllp{4.2cm}lllllp{4.2cm}lllllp{4.2cm}lllllp{4.2cm}lllllp{4.2cm}lllllp{4.2cm}ll}
+\begin{tabular}[t]{lll>{\raggedright\arraybackslash}p{4.2cm}ll}
 \toprule
 Preset & Form & Class & Hazard depends on & Unit & Rate\\
 \midrule
@@ -616,7 +625,7 @@ The checks have limits.
 \item
   Of the 140 cells of Figure 4, 50 could not be run. The printed values were transcribed by hand. The power shortfall of 0.034 is unexplained.
 \item
-  The calibration and interaction studies use \(\rho = 0.8\) and \(c_\times = 0.1\). The comparison with paper 02 uses \(\rho = 0.7\) and \(c_\times = 0.2\). Neither is the base specification, which has \(c_1 = 0.2\) at every lag. We state the values as in paper 16 and did not check them in the package scripts.
+  The calibration, known-mean and population studies use \(\rho = 0.8\) and \(c_\times = 0.1\). These differ from the base specification. The comparison with paper 02 matches its correlations. The complete-data comparison matches them only at \(\rho = 0.7\). The Figure 4 comparison uses correlations that do not decay with time. We read these values in the package scripts. The stored files do not record them.
 \item
   The stored files do not record seeds or the commit of every file.
 \end{enumerate}
@@ -642,7 +651,7 @@ We draw three conclusions.
 
 \section{Availability of code and data}\label{sec-avail}
 
-The Rmd runs no simulation. It reads copies of the output files of \texttt{gxn1} in \texttt{analysis/report/16-missing-data-process/data/}. These are \texttt{missing-presets.csv}, \texttt{missing-spec-fields.csv}, \texttt{missing-calibration.csv}, \texttt{missing-population.csv}, \texttt{missing-paper02-dropout-reps1500.csv}, \texttt{missing-script77-reps2500.csv} and \texttt{missing-figure4-published-reps2000.csv}. The scripts that produced them are \texttt{01-missing-calibration.R}, \texttt{02-missing-population.R}, \texttt{03-missing-paper02-dropout.R}, \texttt{05-missing-paper02-script77.R}, \texttt{06-missing-figure4.R} and \texttt{09-missing-presets.R} in \texttt{analysis/scripts} of \texttt{gxn1}. The stored cells of paper 02 are in \texttt{analysis/data/carryover-sensitivity/published/a5-baseline/all.rds}. The code is in \texttt{gxn1} version 0.0.0.9000, at {[}GXN1 RELEASE URL{]}. The data files do not record seeds, and only the preset and field files record commit cf06687. The output of the 500-replicate comparison with paper 02 is not available, and neither is a code DOI.
+The Rmd runs no simulation. It reads copies of the output files of \texttt{gxn1} in \texttt{analysis/report/archive/16-missing-data-process/data/}. These are \texttt{missing-presets.csv}, \texttt{missing-spec-fields.csv}, \texttt{missing-calibration.csv}, \texttt{missing-population.csv}, \texttt{missing-paper02-dropout-reps1500.csv}, \texttt{missing-script77-reps2500.csv} and \texttt{missing-figure4-published-reps2000.csv}. The scripts that produced them are \texttt{01-missing-calibration.R}, \texttt{02-missing-population.R}, \texttt{03-missing-paper02-dropout.R}, \texttt{05-missing-paper02-script77.R}, \texttt{06-missing-figure4.R} and \texttt{09-missing-presets.R} in \texttt{analysis/scripts} of \texttt{gxn1}. The stored cells of paper 02 are in \texttt{analysis/data/carryover-sensitivity/published/a5-baseline/all.rds}. The code is in \texttt{gxn1} version 0.0.0.9000, at {[}GXN1 RELEASE URL{]}. The data files do not record seeds, and only the preset and field files record commit cf06687. The output of the 500-replicate comparison with paper 02 is not available, and neither is a code DOI.
 
 The markers in the text are these.
 
